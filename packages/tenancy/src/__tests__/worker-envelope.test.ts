@@ -57,9 +57,31 @@ describe("M02-E14 installation-bound worker envelopes", () => {
 
   it("rejects stale, future and replayed work", () => {
     const envelope = createWorkerEnvelope(input, SECRET);
-    expectCode(envelope, "STALE_ENVELOPE", { now: 2000 });
-    expectCode(envelope, "STALE_ENVELOPE", { now: 900 });
+    expectCode(envelope, "STALE_ENVELOPE", { now: 1000 + 301_000 });
+    expectCode(envelope, "STALE_ENVELOPE", { now: 1000 - 31_000 });
     expectCode(envelope, "REPLAY", { seenNonces: new Set(["nonce-1"]) });
+  });
+
+  it("uses seconds for maxAgeSeconds and allows bounded future clock skew", () => {
+    const envelope = createWorkerEnvelope(input, SECRET);
+    // 60 seconds old is inside the default 300-second window.
+    expect(verifyWorkerEnvelope(envelope, { ...context, now: 1000 + 60_000 })).toBe(
+      envelope,
+    );
+    // 10 seconds of future clock skew is tolerated.
+    expect(verifyWorkerEnvelope(envelope, { ...context, now: 1000 - 10_000 })).toBe(
+      envelope,
+    );
+    // A custom window is still interpreted in seconds.
+    expectCode(envelope, "STALE_ENVELOPE", {
+      now: 1000 + 31_000,
+      maxAgeSeconds: 30,
+    });
+    expect(verifyWorkerEnvelope(envelope, {
+      ...context,
+      now: 1000 + 29_000,
+      maxAgeSeconds: 30,
+    })).toBe(envelope);
   });
 
   it("rejects revoked principals", () => {

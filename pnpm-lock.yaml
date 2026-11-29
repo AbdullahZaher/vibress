@@ -587,6 +587,9 @@ importers:
       '@vibress/tags':
         specifier: workspace:*
         version: link:../../packages/domains/tags
+      '@vibress/tenancy':
+        specifier: workspace:*
+        version: link:../../packages/tenancy
       '@vibress/webhooks':
         specifier: workspace:*
         version: link:../../packages/domains/webhooks

@@ -172,3 +172,10 @@ The line above was accurate when written, before the independent auditor was app
 - Final full unit suite: 384 files / 2768 tests passed, exit 0; raw log `M02-RUNTIME-FINAL-UNIT-LOG.txt`.
 - Agent 06 P2/P3 closure: candidate SHA/tree and CI pinned here; S3 count corrected to 18 PASS lines; BullMQ limitations disclosed in its report.
 - Formal closure and merge into `main` remain BLOCKED pending owner authorization.
+
+## 2026-11-29 — Local M02 Track A atomic receipt execution (no remote CI)
+
+- Candidate base: `90ba116569f4ea393414b7d4114348f8ff24c3ff` (`integration/m02-track-a-atomic-receipts`, worktree `/Users/abdullahzaher/vibress-m02a`); no push, PR, merge or GitHub Actions run.
+- Executed locally: 82/82 tenancy unit tests, 15/15 real PostgreSQL 16 receipt tests, 5/5 real BullMQ+PostgreSQL worker tests, 4/4 focused typechecks, 4/4 focused lints, populated 0058→0059 upgrade with FK/RESTRICT/idempotency proof, and a real multi-process fault drill (15/15 executed assertions, 2 NOT_EXECUTED).
+- Raw evidence: `M02A-RECEIPT-FAULT-DRILL-LOG.txt` (SHA-256 `4ce78be4fc3d003fea58a3687274430ea6e9467088ac8c3808a8005a4c2a529d`) and `M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md`.
+- Bounded outcome only: `LOCALLY_EXECUTED`, `INDEPENDENT_REVIEW_PENDING`; retention/tombstone policy and signing-key revocation registry remain unimplemented. M02, Wave 1 and Production remain NO-GO with `RISK_ACCEPTANCE_NONE`.

@@ -1,6 +1,9 @@
 # M02 — Atomic Worker SQL Receipts: Engineering Slice
 
-**Status:** IMPLEMENTED_IN_DRAFT / NOT EXECUTED / NOT ACCEPTED
+**Status:** LOCALLY_EXECUTED / NOT_ACCEPTED / INDEPENDENT_REVIEW_PENDING
+**Production:** PRODUCTION_NO_GO
+**Risk acceptance:** RISK_ACCEPTANCE_NONE
+**Executed evidence:** [M02A atomic receipt execution report](M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md) and raw [fault drill log](M02A-RECEIPT-FAULT-DRILL-LOG.txt).
 **Prepared by:** Agent 01 (implementer, not independent auditor)
 **Baseline:** `6326a37a8e34315358ea37f1ee75bfaf4523329a` / tree `a82e7fbe0b099ed3f0d4d3b3315ecee3cf49456d`
 **Draft PR:** [#217](https://github.com/AbdullahZaher/vibress/pull/217)
@@ -28,4 +31,4 @@ The receipt INSERT and protected SQL operation share one Unit of Work and one SQ
 4. Resolve retention/tombstone/backup requirements before permitting deletion of receipt-bearing tenants.
 5. Complete full milestone CI, AppSec/DBA/IAM/SRE/QA assessments, independent Agent 06 recertification, and human governance.
 
-**No outcome represented in this document is a real runtime test result.**
+**No outcome represented in this document was a real runtime test result when it was authored.** It has since been superseded by the executed report linked above: real PostgreSQL 16 (15/15), real BullMQ + PostgreSQL (5/5), a populated 0058→0059 upgrade, and a multi-process drill (15/15 executed assertions, 2 pending). The historical "required next safety gates" list is resolved as follows: gates 1–3 executed in the linked report; gates 4 and 5 remain open and are not authorized here.

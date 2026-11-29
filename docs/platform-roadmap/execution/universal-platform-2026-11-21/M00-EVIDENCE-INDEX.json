@@ -3,11 +3,11 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "248bc916536b57073099dd99e9df05afbbb484b502db3bdebcf2980c8119a0f3"
+      "sha256": "e0cb4b58944747d8da6aca30e1c4703dbb7660013591e69e24e39caa0e56140e"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
-      "sha256": "d0aa339efda00c65ec51c1240492ab3f08175ddb8373833ea609f5b7ce59a2d1"
+      "sha256": "f50bd9ac9638f97060bd376089e9342a2c53b2ac9916fbb2f6e9497b5b2972a1"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/POSTGRES-SECURITY-INVENTORY.json",
@@ -356,6 +356,7 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-API-WORKER-AUTHORIZATION-CERTIFICATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-API-WORKER-CONCURRENCY-CERTIFICATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-API-WORKER-TENANT-ISOLATION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-ATOMIC-WORKER-IDEMPOTENCY-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-BACKUP-RESTORE-AUTHORITY-DRILL.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-BACKUP-RESTORE-DRILL-LOG.txt",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-BULLMQ-LIVE-INSTALLATION-ISOLATION.md",
@@ -372,6 +373,7 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-INDEPENDENT-RECERTIFICATION-HANDOFF.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-INDEPENDENT-RECERTIFICATION-VERDICT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-LIVE-OIDC-INTEGRATION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-MULTI-WORKER-FAULT-INJECTION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-OIDC-IAM-AND-REVOCATION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-OIDC-INTEGRATION-LOG.txt",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-PG16-RLS-DRILL-LOG.txt",
@@ -387,6 +389,8 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-DATA-LIFECYCLE-VERIFICATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-LIFECYCLE-INTEGRATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-INTEGRATION.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-RECEIPT-FAULT-DRILL-LOG.txt",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-FINAL-SCOPE-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D02-BACKFILL-PITR-DRILL-REPORT.md",
@@ -422,6 +426,9 @@
       "scripts/platform/evidence/m00-evidence-index.mjs",
       "scripts/platform/execution/epic-ledger.mjs",
       "scripts/platform/inventory/repository-inventory.mjs",
+      "scripts/platform/m02a/receipt-fault-drill.mts",
+      "scripts/platform/m02a/receipt-fault-drill.sh",
+      "scripts/platform/m02a/receipt-worker-process.mts",
       "scripts/platform/m03/backfill-pitr-drill.sh",
       "scripts/platform/security/pg-security-inventory.mjs",
       "scripts/validate-docs-links.mjs",
@@ -430,7 +437,9 @@
       "scripts/verify-m00-evidence.mjs",
       "scripts/verify-platform-roadmap.mjs",
       "tests/architecture/m00-boundary-contract.test.ts",
-      "tests/fixtures/cms-studio/fixture-pack.ts"
+      "tests/fixtures/cms-studio/fixture-pack.ts",
+      "tests/integration/m02-atomic-worker-receipts.test.ts",
+      "tests/integration/m02-platform-action-worker.test.ts"
     ]
   },
   "explicitSkips": [],

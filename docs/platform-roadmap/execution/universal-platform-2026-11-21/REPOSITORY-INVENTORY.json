@@ -169,7 +169,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 74,
+      "sourceFileCount": 77,
       "dependencies": [
         "@vibress/analytics",
         "@vibress/api-contracts",
@@ -194,6 +194,7 @@
         "@vibress/studio-renderer",
         "@vibress/subscriptions",
         "@vibress/tags",
+        "@vibress/tenancy",
         "@vibress/webhooks"
       ]
     }
@@ -467,7 +468,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 14,
+      "exportCount": 16,
       "nxTags": [
         "type:platform"
       ],
@@ -863,7 +864,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 8,
+      "exportCount": 9,
       "nxTags": [
         "type:platform"
       ],
@@ -872,7 +873,8 @@
       ],
       "dependents": [
         "@vibress/database",
-        "@vibress/platform-reference"
+        "@vibress/platform-reference",
+        "@vibress/worker"
       ]
     },
     {
@@ -1778,7 +1780,7 @@
     "journalEntries": 59,
     "latestTag": "0059_platform_worker_effect_receipts",
     "journalLatestTag": "0059_platform_worker_effect_receipts",
-    "digest": "a7d2286020110491cd00d57a91defa98d9a4c292c764b0efbfca7ebef4ca8645",
+    "digest": "cbe36b076c7211f06e55954abb3f5543cdc3399137df6c0cab7ed1d1a04203f5",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2074,8 +2076,8 @@
       },
       {
         "name": "0059_platform_worker_effect_receipts.sql",
-        "bytes": 2867,
-        "sha256": "3544e642eea4d9bae30a5709453c7aa99e1664fad71b6554f93788c29a6a6dce"
+        "bytes": 2950,
+        "sha256": "48f00646edf31c730ca0fef5f0d667fe1dbf53e9c3266acbf53bb8b9e9b41ad9"
       }
     ]
   },
@@ -2102,6 +2104,7 @@
       "apps/worker/src/processors/analytics-worker.ts",
       "apps/worker/src/processors/email-delivery-worker.ts",
       "apps/worker/src/processors/outbox-dispatcher.ts",
+      "apps/worker/src/processors/platform-action-worker.ts",
       "apps/worker/src/processors/plugin-event-worker.ts",
       "apps/worker/src/processors/plugin-receipt-metrics.ts",
       "apps/worker/src/processors/search-content-source.ts",
@@ -2167,7 +2170,7 @@
     {
       "packageName": "@vibress/queue",
       "entryKind": "typescript-source",
-      "exportCount": 14
+      "exportCount": 16
     },
     {
       "packageName": "@vibress/schema-engine",
@@ -2252,7 +2255,7 @@
     {
       "packageName": "@vibress/tenancy",
       "entryKind": "typescript-source",
-      "exportCount": 8
+      "exportCount": 9
     },
     {
       "packageName": "@vibress/testing",

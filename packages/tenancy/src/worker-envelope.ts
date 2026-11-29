@@ -95,8 +95,12 @@ export function verifyWorkerEnvelope(
   if (context.revokedPrincipalIds?.has(envelope.principalId)) {
     throw new WorkerEnvelopeError("PRINCIPAL_REVOKED", "principal was revoked");
   }
-  const maxAge = context.maxAgeSeconds ?? 300;
-  if (context.now - envelope.issuedAt > maxAge || envelope.issuedAt > context.now + 30) {
+  const maxAgeMs = (context.maxAgeSeconds ?? 300) * 1000;
+  // Allow a bounded future clock skew (30 seconds), not 30 milliseconds.
+  if (
+    context.now - envelope.issuedAt > maxAgeMs ||
+    envelope.issuedAt > context.now + 30_000
+  ) {
     throw new WorkerEnvelopeError("STALE_ENVELOPE", "envelope is outside its acceptance window");
   }
   if (context.seenNonces?.has(envelope.nonce)) {

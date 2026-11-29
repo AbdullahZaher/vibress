@@ -53,6 +53,7 @@ CREATE POLICY "platform_worker_effect_receipts_insert_scope"
   WITH CHECK (
     "application_id" = NULLIF(current_setting('vibress.application_id', true), '')
     AND "tenant_id" = NULLIF(current_setting('vibress.tenant_id', true), '')
+    AND "principal_id" = NULLIF(current_setting('vibress.principal_id', true), '')
   );
 
 -- A runtime role may receive only separately approved SELECT and INSERT.

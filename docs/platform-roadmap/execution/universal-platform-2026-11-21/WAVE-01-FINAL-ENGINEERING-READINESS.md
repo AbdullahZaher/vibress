@@ -11,7 +11,7 @@ Existing M00/M01 restricted and conditional historical decisions are preserved. 
 
 ### Remaining engineering blockers
 
-- Twenty mandatory real multi-Worker atomicity/fault-injection cases.
+- Twenty mandatory real multi-Worker atomicity/fault-injection cases — **locally executed for the atomic receipt slice**: 15/15 executed drill assertions plus PG16 identity cases; 2 sub-items remain NOT_EXECUTED (retention boundary, signing-key revocation registry). See `M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md`. Independent recertification is still pending.
 - Concurrent installation/application/tenant/principal API->Worker authorization with actual revocation ordering.
 - Real SQL/S3/queue export, retention, legal-hold, deletion, recovery and no-resurrection proof.
 - Complete milestone-end acceptance matrix, raw logs and digest attestations.
