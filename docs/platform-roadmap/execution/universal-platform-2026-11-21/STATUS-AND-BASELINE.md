@@ -193,3 +193,4 @@ The line above was accurate when written, before the independent auditor was app
 - Executed a NON-DESTRUCTIVE drill on disposable PostgreSQL/S3/Redis: 7/7 PASS (verified-scope denial, deterministic export manifest, S3 prefix inventory, BullMQ inventory, legal-hold/retention reconciliation, receipt RESTRICT deletion denial, reconciliation idempotency).
 - Evidence: `M02C-TENANT-OFFBOARDING-DRILL-LOG.txt` (SHA-256 `1ba60306c67df38b7864b645130e41de915c19b5c75b72653da704ed733d3ad9`, exit 0) and `M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md`.
 - No tenant/object/job deletion, tombstone, legal-hold release, backup erasure, production grant, remote upload or CI was performed. `backupErasureClaim` remains `NOT_CLAIMED`; destructive offboarding stays governance-gated.
+- Frozen candidate: `ba451486935a3d84e64f0e365a4e7ccd7c8b0cca` / tree `2771e6d90f57583624030a555704f6244d4fbbb9`; no Agent 06 review, CI attribution, merge or owner authorization exists for this candidate.

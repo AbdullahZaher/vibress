@@ -4,6 +4,7 @@
 **Production:** `PRODUCTION_NO_GO`
 **Risk acceptance:** `RISK_ACCEPTANCE_NONE`
 **Backup erasure:** `NOT_CLAIMED`
+**Frozen candidate:** `ba451486935a3d84e64f0e365a4e7ccd7c8b0cca` / tree `2771e6d90f57583624030a555704f6244d4fbbb9`
 **Author:** Agent 01 (implementer). No independent certification is claimed.
 
 ## Executed
