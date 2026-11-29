@@ -4,6 +4,7 @@
 **Production:** `PRODUCTION_NO_GO`
 **Risk acceptance:** `RISK_ACCEPTANCE_NONE`
 **Author:** Agent 01 (implementer). No independent certification is claimed.
+**Frozen candidate:** `50829d1389fa2f86f34f941400617515d264b513` / tree `4a9cf808a4529a5e16ae5b40f0b39993e1418b91`
 
 ## Scope executed
 
