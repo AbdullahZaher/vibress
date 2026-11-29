@@ -1,24 +1,22 @@
 # M02 — Concurrent API and Worker Authorization
 
-**Status:** NOT EXECUTED against live concurrent API/Worker/PostgreSQL processes.
+**Status:** LOCALLY_EXECUTED_WITH_GAP / `INDEPENDENT_REVIEW_PENDING`
+**Executed report:** `M02B-CONCURRENT-AUTHORIZATION-EXECUTION-REPORT.md`
+**Raw log:** `M02B-CONCURRENT-AUTHORIZATION-DRILL-LOG.txt` (SHA-256 `bcbb9af58ceb60dbf33b795472555ec080ca78748076ae7c312d9512e3da7162`, exit 0).
 
-Baseline source review confirmed `packages/tenancy/src/executor.ts`, `scope.ts`, `authorization.ts`, `unit-of-work.ts`, and the existing CMS API's raw `x-tenant-id` stripping. These are contract/enforcement-path observations, **not a multi-installation integration certificate**.
-
-Draft [PR #217](https://github.com/AbdullahZaher/vibress/pull/217) requires an explicit `assertCurrentAuthority(tx, envelope)` in the same PostgreSQL transaction before the effect. The existing membership reader is a separate read-only role and the required membership/revocation lock/epoch ordering is **not yet integrated**. Treat concurrent revocation as unresolved.
+Baseline source review confirmed `packages/tenancy/src/executor.ts`, `scope.ts`, `authorization.ts`, `unit-of-work.ts`, and the existing CMS API's raw `x-tenant-id` stripping. Those are contract observations, not an integration certificate. The new drill uses the real `executePlatformActionJob` with an explicit `assertCurrentAuthority(tx, envelope)` inside the same PostgreSQL transaction, two independent nonowner roles and two installation-bound BullMQ queues.
 
 | Mandatory probe | Result |
 |---|---|
-| Concurrent tenants/installations and distinct API principals | NOT EXECUTED |
-| Shared pool reuse after rollback; no GUC leakage | NOT EXECUTED |
-| Nested principal switch under real request overlap | NOT EXECUTED |
-| Async context across awaits | NOT EXECUTED |
-| Worker execution concurrent with membership revocation | NOT EXECUTED |
-| Role-cache change and stale membership version | NOT EXECUTED |
-| Retry after authorization change | NOT EXECUTED |
-| API -> outbox -> worker with tenant/installation identity | NOT EXECUTED |
-| Multiple Worker processes using independent DB roles | NOT EXECUTED |
-| Field denial, rule precedence, forged queue scope negatives | NOT EXECUTED |
+| Concurrent tenants/installations and distinct API principals | PASS |
+| Shared pool reuse after rollback; no GUC leakage | PASS (real-PG UoW suite) |
+| Nested principal switch under real request overlap | PASS (bounded nested-transaction proof) |
+| Async context across awaits | PASS (real-PG UoW suite) |
+| Worker execution concurrent with membership revocation | PASS |
+| Role-cache change and stale membership version | PASS |
+| Retry after authorization change | PASS |
+| API -> outbox -> worker with tenant/installation identity | NOT EXECUTED — no real HTTP/outbox/dispatcher wiring; M04 runtime unactivated |
+| Multiple Worker processes using independent DB roles | PASS |
+| Field denial, rule precedence, forged queue scope negatives | PASS (tenancy unit suite + drill) |
 
-No M04 generated REST/Admin runtime was activated. No caller-controlled installation/tenant header may be treated as authority. **No unauthorized effect may commit** remains an acceptance requirement, not a proven result for this slice.
-
-**Decision:** BLOCKED pending actual API/Worker integration, RLS/ACL and IAM race tests.
+No M04 generated REST/Admin runtime was activated. No caller-controlled installation/tenant header is treated as authority. **Decision:** 9/10 probes have bounded local evidence; formal M02 closure, independent review, R26/F-012/R35 and human governance remain pending. Production NO-GO, risk acceptance NONE.

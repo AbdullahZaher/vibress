@@ -1,0 +1,32 @@
+M02B_CONCURRENT_AUTHORIZATION_DRILL
+run_at_utc=2026-11-29T17:04:12Z
+node=v24.22.3 pnpm=11.22.0
+postgres=PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+redis=redis_version:7.4.12
+coordinator_sha256=d7e3b98f7803ea0cbf602c3101a8568a8dcad419e1787d0f7356b5c3b38faecf
+worker_sha256=329aabbdc98db0ce679e98e6789f08ec8c6115107cb9437eb54094b38da94cb4
+working_tree_sha=7a461175a59dec54cef9380616c84f131cff5f4b
+working_tree_delta_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+working_tree_status_sha256=796214968e1c0968dbf01daa2be26546331c0d810251525d7bc0b77461c6bf40
+--- migrations ---
+$ tsx src/migrate.ts
+Running migrations from /Users/abdullahzaher/vibress-m02a/packages/database/migrations...
+Migrations completed successfully.
+migration_exit=0
+--- drill ---
+M02B concurrent authorization drill run=f894b703
+[role-a] READY role-a 67338
+[role-b] READY role-b 67351
+PASS 1/9 concurrent tenants and independent DB roles: states=completed,completed roles=vibress_m02b_role_a,vibress_m02b_role_b
+[role-b] FAILED role-b platform-action-ebed2720ce780b0b62a362fa3ab2b1ca4f651cef8ae030f9e36df54b83c0beb0-71e347eb-8695-4563-a431-21ccfff4089c envelope does not belong to the receiving application/installation
+PASS 10 forged queue scope fails closed: state=failed
+[role-a-revocation] READY role-a-revocation 67428
+[role-a-revocation] FAILED role-a-revocation platform-action-2477cb98b81d02594907603f735621e8809fa453431a110d552a371ad2aee149-c4b774e5-3f46-4cb7-a565-4610340b7ec7 authority revoked
+PASS 5 concurrent revocation blocks the in-flight Worker: state=failed effects=0
+[role-a-revocation] FAILED role-a-revocation platform-action-bdab68ab6f391b5a03ccd3ee16e71f2c8d40c72b3e61487b04a6229ccb984593-0ea10e57-d9a0-451a-85cd-68dd35ddc0e8 stale membership version (expected 1, have 2)
+PASS 6 stale membership version is rejected: state=failed effects=0
+[role-a-version-2] READY role-a-version-2 67489
+PASS 7 retry after authorization change commits once: state=completed effects=1
+SUMMARY 5/5 PASS
+drill_exit=0
+sha256=bcbb9af58ceb60dbf33b795472555ec080ca78748076ae7c312d9512e3da7162

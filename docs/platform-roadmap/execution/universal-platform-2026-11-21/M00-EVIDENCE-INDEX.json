@@ -3,7 +3,7 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "e0cb4b58944747d8da6aca30e1c4703dbb7660013591e69e24e39caa0e56140e"
+      "sha256": "d6af691da600655a87c82678a8a9ef30174c68a1591ab22436eb301136685300"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
@@ -362,6 +362,7 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-BULLMQ-LIVE-INSTALLATION-ISOLATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-BULLMQ-REDIS-ACL-ISOLATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-COMPLETE-IMPLEMENTATION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-CONCURRENT-API-WORKER-AUTHORIZATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-FINAL-INDEPENDENT-RECERTIFICATION-HANDOFF.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-FINAL-INTEGRATED-SECURITY-VERIFICATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-FINAL-MILESTONE-VERIFICATION.md",
@@ -391,6 +392,8 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-INTEGRATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-RECEIPT-FAULT-DRILL-LOG.txt",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02B-CONCURRENT-AUTHORIZATION-DRILL-LOG.txt",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02B-CONCURRENT-AUTHORIZATION-EXECUTION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-FINAL-SCOPE-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D02-BACKFILL-PITR-DRILL-REPORT.md",
@@ -426,6 +429,9 @@
       "scripts/platform/evidence/m00-evidence-index.mjs",
       "scripts/platform/execution/epic-ledger.mjs",
       "scripts/platform/inventory/repository-inventory.mjs",
+      "scripts/platform/m02a/concurrent-authorization-drill.mts",
+      "scripts/platform/m02a/concurrent-authorization-drill.sh",
+      "scripts/platform/m02a/concurrent-worker-process.mts",
       "scripts/platform/m02a/receipt-fault-drill.mts",
       "scripts/platform/m02a/receipt-fault-drill.sh",
       "scripts/platform/m02a/receipt-worker-process.mts",
@@ -439,7 +445,8 @@
       "tests/architecture/m00-boundary-contract.test.ts",
       "tests/fixtures/cms-studio/fixture-pack.ts",
       "tests/integration/m02-atomic-worker-receipts.test.ts",
-      "tests/integration/m02-platform-action-worker.test.ts"
+      "tests/integration/m02-platform-action-worker.test.ts",
+      "tests/integration/platform-tenant-isolation.test.ts"
     ]
   },
   "explicitSkips": [],
