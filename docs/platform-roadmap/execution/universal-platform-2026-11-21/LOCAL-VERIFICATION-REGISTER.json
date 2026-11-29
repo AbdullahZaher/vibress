@@ -8,28 +8,40 @@
       "command": "pnpm --filter @vibress/tenancy test",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "files": 8, "tests": 82 }
+      "counts": {
+        "files": 8,
+        "tests": 82
+      }
     },
     {
       "id": "M02A-PG16-RECEIPTS",
       "command": "pnpm vitest run --config vitest.config.ts tests/integration/m02-atomic-worker-receipts.test.ts",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "files": 1, "tests": 15 }
+      "counts": {
+        "files": 1,
+        "tests": 15
+      }
     },
     {
       "id": "M02A-BULLMQ-WORKER",
       "command": "pnpm vitest run --config vitest.config.ts tests/integration/m02-platform-action-worker.test.ts",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "files": 1, "tests": 5 }
+      "counts": {
+        "files": 1,
+        "tests": 5
+      }
     },
     {
       "id": "M02A-FAULT-DRILL",
       "command": "./scripts/platform/m02a/receipt-fault-drill.sh",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "assertions": 15, "notExecuted": 2 },
+      "counts": {
+        "assertions": 15,
+        "notExecuted": 2
+      },
       "evidence": "M02A-RECEIPT-FAULT-DRILL-LOG.txt",
       "logSha256": "4ce78be4fc3d003fea58a3687274430ea6e9467088ac8c3808a8005a4c2a529d"
     },
@@ -45,14 +57,19 @@
       "command": "pnpm vitest run --config vitest.config.ts tests/integration/platform-tenant-isolation.test.ts",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "files": 1, "tests": 24 }
+      "counts": {
+        "files": 1,
+        "tests": 24
+      }
     },
     {
       "id": "M02B-CONCURRENT-DRILL",
       "command": "./scripts/platform/m02a/concurrent-authorization-drill.sh",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "assertions": 5 },
+      "counts": {
+        "assertions": 5
+      },
       "evidence": "M02B-CONCURRENT-AUTHORIZATION-DRILL-LOG.txt",
       "logSha256": "bcbb9af58ceb60dbf33b795472555ec080ca78748076ae7c312d9512e3da7162"
     },
@@ -61,7 +78,9 @@
       "command": "VIBRESS_M02C_CONFIRM=1 ./scripts/platform/m02a/tenant-offboarding-drill.sh",
       "result": "PASS_BOUNDED",
       "exitCode": 0,
-      "counts": { "assertions": 7 },
+      "counts": {
+        "assertions": 7
+      },
       "evidence": "M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
       "logSha256": "1ba60306c67df38b7864b645130e41de915c19b5c75b72653da704ed733d3ad9"
     },
@@ -70,14 +89,18 @@
       "command": "pnpm --filter @vibress/{tenancy,queue,worker,database} typecheck",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "packages": 4 }
+      "counts": {
+        "packages": 4
+      }
     },
     {
       "id": "LINT",
       "command": "pnpm --filter @vibress/{tenancy,queue,worker,database} lint",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "packages": 4 },
+      "counts": {
+        "packages": 4
+      },
       "notes": "NX project-graph cache warning only"
     },
     {
@@ -98,7 +121,16 @@
       "command": "node scripts/generate-repository-inventory.mjs --check",
       "result": "PASS",
       "exitCode": 0,
-      "counts": { "boundaryViolations": 0 }
+      "counts": {
+        "boundaryViolations": 0
+      }
+    },
+    {
+      "id": "FINAL-CANDIDATE-REVERIFY",
+      "command": "pnpm --filter @vibress/{tenancy,queue,worker,database} test",
+      "result": "PASS",
+      "exitCode": 0,
+      "notes": "tenancy 82/82; queue/worker/database have no test script"
     }
   ]
 }
