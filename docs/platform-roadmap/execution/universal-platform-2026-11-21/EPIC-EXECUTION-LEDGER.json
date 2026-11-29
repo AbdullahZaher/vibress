@@ -1663,14 +1663,20 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D03-TRUSTED-OWNER-APPROVAL-PACKAGE.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-DEPENDENCY-RECOVERY-HANDOFF.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-ENGINEERING-READINESS-REPORT.md",
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-END-TO-END.md",
+          "scripts/platform/m02a/tenant-offboarding-drill.mts",
+          "scripts/platform/m02a/tenant-offboarding-drill.sh"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Track C bounded local execution: 7/7 PASS for verified-scope denial, export manifest, S3 prefix inventory, queue inventory, legal-hold reconciliation and receipt RESTRICT fail-closed deletion denial. No destructive deletion, tombstone, legal-hold release or backup erasure; backupErasureClaim=NOT_CLAIMED. No formal closure."
         ]
       },
       "independentReview": {
@@ -2173,14 +2179,20 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D03-TRUSTED-OWNER-APPROVAL-PACKAGE.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-DEPENDENCY-RECOVERY-HANDOFF.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-ENGINEERING-READINESS-REPORT.md",
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-END-TO-END.md",
+          "scripts/platform/m02a/tenant-offboarding-drill.mts",
+          "scripts/platform/m02a/tenant-offboarding-drill.sh"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Track C bounded local execution: 7/7 PASS for verified-scope denial, export manifest, S3 prefix inventory, queue inventory, legal-hold reconciliation and receipt RESTRICT fail-closed deletion denial. No destructive deletion, tombstone, legal-hold release or backup erasure; backupErasureClaim=NOT_CLAIMED. No formal closure."
         ]
       },
       "independentReview": {
@@ -2364,7 +2376,12 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D03-TRUSTED-OWNER-APPROVAL-PACKAGE.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-DEPENDENCY-RECOVERY-HANDOFF.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-ENGINEERING-READINESS-REPORT.md",
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-END-TO-END.md",
+          "scripts/platform/m02a/tenant-offboarding-drill.mts",
+          "scripts/platform/m02a/tenant-offboarding-drill.sh"
         ],
         "testNames": [
           "bounded tenant lifecycle contracts (M02-E11)"
@@ -2376,7 +2393,8 @@
           "11 unit tests pass and tenancy typecheck passes. Pure contracts only: no disposable PG/S3/queue drill executed, no backup erasure claimed.",
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Track C bounded local execution: 7/7 PASS for verified-scope denial, export manifest, S3 prefix inventory, queue inventory, legal-hold reconciliation and receipt RESTRICT fail-closed deletion denial. No destructive deletion, tombstone, legal-hold release or backup erasure; backupErasureClaim=NOT_CLAIMED. No formal closure."
         ]
       },
       "independentReview": {
@@ -2393,7 +2411,7 @@
         "url": null
       },
       "blockers": [
-        "Disposable infrastructure-backed export/retention/offboarding drill not executed; Agent 02/04/05 verdicts pending."
+        "Destructive SQL/S3/queue deletion, progress journal, durable tombstone, legal-hold release and backup retention obligations remain unimplemented and governance-gated; no owner approval or independent review."
       ]
     },
     {
@@ -2559,14 +2577,20 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D03-TRUSTED-OWNER-APPROVAL-PACKAGE.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-DEPENDENCY-RECOVERY-HANDOFF.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-ENGINEERING-READINESS-REPORT.md",
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-OWNER-DECISION.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-END-TO-END.md",
+          "scripts/platform/m02a/tenant-offboarding-drill.mts",
+          "scripts/platform/m02a/tenant-offboarding-drill.sh"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Track C bounded local execution: 7/7 PASS for verified-scope denial, export manifest, S3 prefix inventory, queue inventory, legal-hold reconciliation and receipt RESTRICT fail-closed deletion denial. No destructive deletion, tombstone, legal-hold release or backup erasure; backupErasureClaim=NOT_CLAIMED. No formal closure."
         ]
       },
       "independentReview": {

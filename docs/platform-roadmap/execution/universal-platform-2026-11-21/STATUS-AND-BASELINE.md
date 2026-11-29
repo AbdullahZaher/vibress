@@ -187,3 +187,9 @@ The line above was accurate when written, before the independent auditor was app
 - Executed locally: real-PG tenant unit-of-work suite 24/24, tenancy unit suite 82/82, and a two-role BullMQ/PG drill 5/5. Nine of ten mandatory probes have bounded evidence; API→outbox→Worker remains NOT EXECUTED because no real HTTP/outbox/dispatcher wiring exists in this candidate.
 - Evidence: `M02B-CONCURRENT-AUTHORIZATION-DRILL-LOG.txt` (SHA-256 `bcbb9af58ceb60dbf33b795472555ec080ca78748076ae7c312d9512e3da7162`, exit 0) and `M02B-CONCURRENT-AUTHORIZATION-EXECUTION-REPORT.md`.
 - Formal M02 closure, independent review and all governance gates remain pending; Production NO-GO, risk acceptance NONE.
+
+## 2026-11-29 — Local M02 Track C bounded offboarding execution (no remote CI)
+
+- Executed a NON-DESTRUCTIVE drill on disposable PostgreSQL/S3/Redis: 7/7 PASS (verified-scope denial, deterministic export manifest, S3 prefix inventory, BullMQ inventory, legal-hold/retention reconciliation, receipt RESTRICT deletion denial, reconciliation idempotency).
+- Evidence: `M02C-TENANT-OFFBOARDING-DRILL-LOG.txt` (SHA-256 `1ba60306c67df38b7864b645130e41de915c19b5c75b72653da704ed733d3ad9`, exit 0) and `M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md`.
+- No tenant/object/job deletion, tombstone, legal-hold release, backup erasure, production grant, remote upload or CI was performed. `backupErasureClaim` remains `NOT_CLAIMED`; destructive offboarding stays governance-gated.

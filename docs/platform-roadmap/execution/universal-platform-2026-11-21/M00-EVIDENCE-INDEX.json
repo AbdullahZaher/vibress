@@ -3,7 +3,7 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "d6af691da600655a87c82678a8a9ef30174c68a1591ab22436eb301136685300"
+      "sha256": "67308d0201c79c17f81bbbe88709e2997a16d2f560f6cd84d60a4b6db1e55e9b"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
@@ -389,11 +389,14 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-S3-SECURITY-TEST-HARDENING.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-DATA-LIFECYCLE-VERIFICATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-LIFECYCLE-INTEGRATION.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-END-TO-END.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02-TENANT-OFFBOARDING-INTEGRATION.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02A-RECEIPT-FAULT-DRILL-LOG.txt",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02B-CONCURRENT-AUTHORIZATION-DRILL-LOG.txt",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02B-CONCURRENT-AUTHORIZATION-EXECUTION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-DRILL-LOG.txt",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D01-FINAL-SCOPE-DECISION-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D02-BACKFILL-PITR-DRILL-REPORT.md",
@@ -435,6 +438,8 @@
       "scripts/platform/m02a/receipt-fault-drill.mts",
       "scripts/platform/m02a/receipt-fault-drill.sh",
       "scripts/platform/m02a/receipt-worker-process.mts",
+      "scripts/platform/m02a/tenant-offboarding-drill.mts",
+      "scripts/platform/m02a/tenant-offboarding-drill.sh",
       "scripts/platform/m03/backfill-pitr-drill.sh",
       "scripts/platform/security/pg-security-inventory.mjs",
       "scripts/validate-docs-links.mjs",

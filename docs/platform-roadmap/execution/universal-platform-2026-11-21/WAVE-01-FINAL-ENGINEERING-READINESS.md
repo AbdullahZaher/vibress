@@ -13,7 +13,7 @@ Existing M00/M01 restricted and conditional historical decisions are preserved. 
 
 - Twenty mandatory real multi-Worker atomicity/fault-injection cases — **locally executed for the atomic receipt slice**: 15/15 executed drill assertions plus PG16 identity cases; 2 sub-items remain NOT_EXECUTED (retention boundary, signing-key revocation registry). See `M02A-ATOMIC-RECEIPT-EXECUTION-REPORT.md`. Independent recertification is still pending.
 - Concurrent installation/application/tenant/principal API->Worker authorization with actual revocation ordering — **locally executed for the Worker side**: two independent DB roles, membership-version fence and concurrent revocation proved; full API→outbox→Worker wiring remains NOT EXECUTED. See `M02B-CONCURRENT-AUTHORIZATION-EXECUTION-REPORT.md`.
-- Real SQL/S3/queue export, retention, legal-hold, deletion, recovery and no-resurrection proof.
+- Real SQL/S3/queue export, retention, legal-hold, deletion, recovery and no-resurrection proof — **bounded local evidence**: manifest/S3/queue inventory, legal-hold reconciliation and receipt RESTRICT fail-closed denial executed (7/7); actual destructive deletion and backup erasure remain governance-gated. See `M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md`.
 - Complete milestone-end acceptance matrix, raw logs and digest attestations.
 - Specialist A02/A03/A04/A05/A11 assessment and genuinely independent Agent 06 recertification of a frozen integrated SHA.
 
