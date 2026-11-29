@@ -6,6 +6,7 @@
 **Implementation branch:** `integration/m02-track-a-atomic-receipts`
 **Worktree:** `/Users/abdullahzaher/vibress-m02a`
 **Parent candidate:** `90ba116569f4ea393414b7d4114348f8ff24c3ff` (PR #217 tip)
+**Frozen local implementation candidate:** `60f61bc3981abc2dadf3e7ed6e38b9d5a6a25417` / tree `ef5104989935aa18d1b24ff106bc6e91993d75cf`
 **Baseline:** `6326a37a8e34315358ea37f1ee75bfaf4523329a`
 **Author:** Agent 01 (implementer). No independent certification is claimed here.
 
