@@ -210,3 +210,12 @@ The line above was accurate when written, before the independent auditor was app
 - The heavier `c03-m03-resource-outbox.test.ts` lab fixture was attempted on disposable PG16 port 5434 but hung locally and was terminated with **zero assertions executed**; it is not counted. The committed test and its 60-second hook timeout were not modified.
 - No durable inbox/consumer-dedup table exists; consumer dedup in the executed suite is test-local. Tenant-scoped outbox-to-worker replay and the duplicate-webhook/queue-loss/worker-crash fault matrix remain unimplemented.
 - Evidence: `M06-OUTBOX-LOCAL-EVIDENCE.md`; candidate `2d61baccaff98f77e37c6563b7576a3ae120e087`, docs commit `831730ce6d49d99c61e8e544e0d5cf725c07a260`. No push, CI run, runtime activation or exactly-once claim.
+
+## 2026-11-30 — Wave 1/2 local integration candidate (no remote CI)
+
+- Created isolated worktree `/Users/abdullahzaher/vibress-integration`, branch `integration/wave1-wave2-20261130`, merging the M02 line (`6a6ec8b2`) with the M03/M04 line (`831730ce`) at merge commit `5704dc5392c907398fbcd2f2b8af994ad2e400a5` / tree `cc21f585be580edc46cea76014f9f9280dc0580c`.
+- Resolved a real migration-history collision: both lines added a different migration at journal index 58 (`0059_`). The M03 `0059_platform_schema_execution_registry`, `0060_platform_schema_authenticated_approvals` and `0061_legacy_cms_publication_identity` keep their identities; the M02 receipt migration content is unchanged and moves to `0062_platform_worker_effect_receipts` (journal idx 61). Migration 0061 was not modified.
+- Fresh disposable PostgreSQL 16.16 applied all **62** migrations; `platform_worker_effect_receipts`, the M03 schema registry and the legacy CMS identity tables coexist.
+- Executed locally: tenancy 82/82, schema-engine 126/126, M04 consumer 21/21, atomic receipts 15/15, platform-action worker 5/5, architecture 9/9, outbox 15/15; plugin-sdk build, six package typechecks and six package lints exit 0; evidence, traceability and inventory validators exit 0.
+- Evidence: `WAVE1-WAVE2-INTEGRATION-REPORT.md`; docs/inventory commit `a60d82b414c7db939f4be3d86473718583084135` / tree `a54e4c84f6a17bf4965ca6b236c6cdf10bcfe200`.
+- No full repository sweep, milestone-end or wave-end acceptance cycle, independent review, CI run, merge authorization or production grant exists. `PRODUCTION_NO_GO` and `RISK_ACCEPTANCE_NONE` preserved.

@@ -2085,7 +2085,8 @@
           "scripts/platform/m02a/concurrent-authorization-drill.mts",
           "scripts/platform/m02a/concurrent-worker-process.mts",
           "scripts/platform/m02a/concurrent-authorization-drill.sh",
-          "tests/integration/platform-tenant-isolation.test.ts"
+          "tests/integration/platform-tenant-isolation.test.ts",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
@@ -2093,7 +2094,8 @@
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review."
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review.",
+          "Integrated Wave 1/2 candidate a60d82b4 merges the M02 receipt migration (renumbered 0062, content unchanged) with M03 migrations 0059-0061; all 62 migrations applied on fresh PG16 and the receipt suite passed 15/15."
         ]
       },
       "independentReview": {
@@ -3320,12 +3322,14 @@
       },
       "evidence": {
         "sourcePaths": [
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
-          "Offline CRUD contract compiler integrated on M04 branch (candidate 2d61bacc): schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS. Runtime DISABLED; extended M03 field kinds fail closed; no live executor."
+          "Offline CRUD contract compiler integrated on M04 branch (candidate 2d61bacc): schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS. Runtime DISABLED; extended M03 field kinds fail closed; no live executor.",
+          "Integrated Wave 1/2 candidate a60d82b4 re-ran schema-engine 126/126 and M04 consumer 21/21 with the M02 line present; runtime remains DISABLED."
         ]
       },
       "independentReview": {
@@ -4265,12 +4269,14 @@
       },
       "evidence": {
         "sourcePaths": [
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
-          "Executed 15/15 real-PostgreSQL outbox tests on M04 candidate: atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, backoff, permanent failure, relay delivery, retention. No durable inbox/consumer-dedup table exists; the heavy c03 lab test executed zero assertions locally and is not counted."
+          "Executed 15/15 real-PostgreSQL outbox tests on M04 candidate: atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, backoff, permanent failure, relay delivery, retention. No durable inbox/consumer-dedup table exists; the heavy c03 lab test executed zero assertions locally and is not counted.",
+          "Integrated Wave 1/2 candidate a60d82b4 re-ran the outbox suite 15/15 with the M03 migrations present; durable inbox remains unimplemented."
         ]
       },
       "independentReview": {

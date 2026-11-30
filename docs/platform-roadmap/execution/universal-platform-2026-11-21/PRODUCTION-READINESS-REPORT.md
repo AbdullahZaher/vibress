@@ -4,6 +4,7 @@
 **Starting baseline:** `6326a37a8e34315358ea37f1ee75bfaf4523329a`
 **PR #217 tip:** `90ba116569f4ea393414b7d4114348f8ff24c3ff`
 **Final local candidate (M02 line):** `ba451486935a3d84e64f0e365a4e7ccd7c8b0cca` / tree `2771e6d90f57583624030a555704f6244d4fbbb9`
+**Integrated Wave 1/2 candidate:** `a60d82b414c7db939f4be3d86473718583084135` / tree `a54e4c84f6a17bf4965ca6b236c6cdf10bcfe200` (merge `5704dc53`, M02 + M03/M04, receipt migration renumbered to 0062) on `integration/wave1-wave2-20261130` in `/Users/abdullahzaher/vibress-integration`
 **M04 local candidate:** `b22e1c9fe4c2bd6c9a319a6961b8e4358dd805e6` (code `2d61baccaff98f77e37c6563b7576a3ae120e087` / tree `6965ce138f3fa4f92e5ecb6e7558989f3666cf8d`) on `experiment/m04-api-admin-generation-20261130` in `/Users/abdullahzaher/vibress-m04`
 **Latest docs commit:** `ef8a9e398f12d5aa8cfbec4bea69ad47e255b763`
 
@@ -11,7 +12,7 @@
 
 | Status | Value | Meaning |
 |---|---|---|
-| `LOCAL_ENGINEERING_READY` | **PARTIAL** | M02 Tracks A/B/C and M04 offline API/Admin contracts have bounded local evidence; 76 of 140 epics remain NOT_STARTED and no milestone-end or wave-end full acceptance cycle has been run |
+| `LOCAL_ENGINEERING_READY` | **PARTIAL** | M02 Tracks A/B/C, M04 offline API/Admin contracts and the integrated Wave 1/2 candidate have bounded local evidence; 76 of 140 epics remain NOT_STARTED and no milestone-end or wave-end full acceptance cycle has been run |
 | `INDEPENDENT_CERTIFICATION_PENDING` | **YES** | No genuinely independent Agent 06 verdict exists for any locally frozen candidate in this cycle |
 | `REMOTE_CI_PENDING` | **YES** | No push, PR, merge or GitHub Actions run was performed |
 | `RELEASE_AUTHORIZATION_PENDING` | **YES** | No Project Owner authorization for submission, merge or release |
@@ -26,7 +27,8 @@
 - M02 Track C: 7/7 non-destructive inventory, manifest, legal-hold and RESTRICT fail-closed drill; destructive offboarding pending.
 - M04 offline contracts: schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; runtime DISABLED and enforcement NOT_IMPLEMENTED.
 - M06 transactional outbox: 15/15 real-PG outbox tests (atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, retry, relay, retention); durable inbox not implemented.
-- Typecheck 4/4 (M02), M04 package typechecks/lints clean, traceability/evidence/inventory validators exit 0.
+- Integrated Wave 1/2 candidate: 62 migrations apply on fresh PG16, receipt table present, tenancy 82/82, schema-engine 126/126, M04 consumer 21/21, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15; six package typechecks/lints clean.
+- Typecheck 4/4 (M02), M04 package typechecks/lints clean, integration package checks 6/6, traceability/evidence/inventory validators exit 0.
 
 ## Blocking gaps
 

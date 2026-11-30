@@ -3,7 +3,7 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "d93d5f19ac13dbd929594334c04c434f601d0139cf348983d3a2ed995a884ef1"
+      "sha256": "83b3a1157b9939999b6f891615adc20aeac520445c94cd717db54748373a0a22"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
@@ -417,6 +417,7 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-FINAL-SECURITY-READINESS.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-INDEPENDENT-CERTIFICATION-HANDOFF.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE-01-M00-M02.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md",
       "examples/external-crm-consumer/src/app.ts",
       "packages/database/src",
       "packages/schema-engine/src",
