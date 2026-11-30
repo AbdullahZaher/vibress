@@ -194,3 +194,12 @@ The line above was accurate when written, before the independent auditor was app
 - Evidence: `M02C-TENANT-OFFBOARDING-DRILL-LOG.txt` (SHA-256 `1ba60306c67df38b7864b645130e41de915c19b5c75b72653da704ed733d3ad9`, exit 0) and `M02C-TENANT-OFFBOARDING-EXECUTION-REPORT.md`.
 - No tenant/object/job deletion, tombstone, legal-hold release, backup erasure, production grant, remote upload or CI was performed. `backupErasureClaim` remains `NOT_CLAIMED`; destructive offboarding stays governance-gated.
 - Frozen candidate: `ba451486935a3d84e64f0e365a4e7ccd7c8b0cca` / tree `2771e6d90f57583624030a555704f6244d4fbbb9`; no Agent 06 review, CI attribution, merge or owner authorization exists for this candidate.
+
+## 2026-11-30 — Local M04 offline API/Admin contract integration (no remote CI)
+
+- Created isolated worktree `/Users/abdullahzaher/vibress-m04`, branch `experiment/m04-api-admin-generation-20261130`, based on M03 local line `8651f27d`.
+- Reused accepted M04 experiment commits by local merge: `cf5d106a` (pure CRUD contracts, `7e6cfdb7`) and `79c8dd28` (external clean consumer, `5a772368`). No push, PR, merge to `main` or GitHub Actions run.
+- Executed locally: schema-engine 126/126, M04 consumer 21/21, architecture boundaries 9/9, both package typechecks and lints exit 0, and the external clean consumer PASS with local tarballs, strict TypeScript and independent OpenAPI 3.1 validation (`documents=2`, `invalid_controls=6`).
+- Real integration defect fixed: M03 extended `FieldDefinition` after M04-S01, leaving the CRUD compiler non-exhaustive; unsupported field kinds now fail closed with `INVALID_CONTRACT`. Regression test observed RED (`TypeError`) then GREEN.
+- Evidence: `M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md`; code candidate `2d61baccaff98f77e37c6563b7576a3ae120e087` / tree `6965ce138f3fa4f92e5ecb6e7558989f3666cf8d`; docs commit `b22e1c9fe4c2bd6c9a319a6961b8e4358dd805e6`.
+- Contracts are `runtime: DISABLED` and authorization enforcement is `REQUIRED_NOT_IMPLEMENTED`; there is no live REST route, Admin runtime or transport SDK. M04 remains formally open; `PRODUCTION_NO_GO` and `RISK_ACCEPTANCE_NONE` preserved.

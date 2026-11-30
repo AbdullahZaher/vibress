@@ -3314,15 +3314,19 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Offline CRUD contract compiler integrated on M04 branch (candidate 2d61bacc): schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS. Runtime DISABLED; extended M03 field kinds fail closed; no live executor."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3354,15 +3358,19 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "OpenAPI 3.1 documents validated by an independent jsonschema validator in a clean external consumer (documents=2, invalid_controls=6). No HTTP routes, authenticated exposure or runtime error model."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3394,15 +3402,19 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Generated TypeScript declarations and mock-only adapter verified in a clean external consumer using local tarballs only. No real transport SDK, scopes or live error model."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3433,15 +3445,19 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Admin metadata and sanitized mock renderer tested; no host-rendered Admin forms, list, detail or relations."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3636,15 +3652,19 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Contract-level budgets encoded and tested (page size 25, input/output byte caps, field caps, relation depth 0, count/filter/sort/export disabled). No runtime enforcement or observability."
+        ]
       },
       "independentReview": {
         "verdict": null,
