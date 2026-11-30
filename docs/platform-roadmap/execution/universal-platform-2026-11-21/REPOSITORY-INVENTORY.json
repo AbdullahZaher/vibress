@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 594,
+      "sourceFileCount": 597,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",
@@ -440,7 +440,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 11,
+      "exportCount": 12,
       "nxTags": [
         "type:platform"
       ],
@@ -1807,11 +1807,11 @@
     ]
   },
   "migrations": {
-    "count": 64,
-    "journalEntries": 64,
-    "latestTag": "0064_platform_runtime_rls_hardening",
-    "journalLatestTag": "0064_platform_runtime_rls_hardening",
-    "digest": "7be2dce28fbe874ad24a8e93e74261a075bee303cab6578aa54fdd7f1c912604",
+    "count": 65,
+    "journalEntries": 65,
+    "latestTag": "0065_platform_visual_and_cloud_persistence",
+    "journalLatestTag": "0065_platform_visual_and_cloud_persistence",
+    "digest": "b115bdae50b003ad3a04cd5b6e8818f3275c4f6e698abf0aaf41c11a24f7c03b",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2134,6 +2134,11 @@
         "name": "0064_platform_runtime_rls_hardening.sql",
         "bytes": 3335,
         "sha256": "3df7cc49c79a18d0d9e76c5554abc9bf7a5392a88513b8f11c9c62874409c932"
+      },
+      {
+        "name": "0065_platform_visual_and_cloud_persistence.sql",
+        "bytes": 2241,
+        "sha256": "3b9b93fdc116ba32919bb36a1a7d74e8724885a0845aa5b2b9372de2bcea3590"
       }
     ]
   },
@@ -2211,7 +2216,7 @@
     {
       "packageName": "@vibress/platform-kernel",
       "entryKind": "typescript-source",
-      "exportCount": 11
+      "exportCount": 12
     },
     {
       "packageName": "@vibress/plugin-core",
