@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createSigningKeyRegistry,
   createWorkerEnvelope,
   verifyWorkerEnvelope,
   WorkerEnvelopeError,
@@ -94,5 +95,52 @@ describe("M02-E14 installation-bound worker envelopes", () => {
   it("refuses replay across installations with a different signing key", () => {
     const envelope = createWorkerEnvelope(input, "installation-b-key");
     expectCode(envelope, "INVALID_SIGNATURE", { secret: SECRET });
+  });
+
+  it("supports installation-scoped key rotation and rejects revoked or expired keys", () => {
+    const registry = createSigningKeyRegistry([
+      {
+        keyId: "key-v1",
+        installationId: "install-a",
+        secret: "secret-v1",
+        status: "grace",
+        expiresAt: 10_000,
+      },
+      {
+        keyId: "key-v2",
+        installationId: "install-a",
+        secret: "secret-v2",
+        status: "active",
+      },
+      {
+        keyId: "key-revoked",
+        installationId: "install-a",
+        secret: "secret-revoked",
+        status: "revoked",
+      },
+      {
+        keyId: "key-other",
+        installationId: "install-b",
+        secret: "secret-other",
+        status: "active",
+      },
+    ]);
+
+    const envV2 = createWorkerEnvelope({ ...input, keyId: "key-v2" }, "secret-v2");
+    expect(verifyWorkerEnvelope(envV2, { ...context, keyRegistry: registry, now: 5_000 })).toBe(
+      envV2,
+    );
+
+    const envV1 = createWorkerEnvelope({ ...input, keyId: "key-v1" }, "secret-v1");
+    expect(verifyWorkerEnvelope(envV1, { ...context, keyRegistry: registry, now: 5_000 })).toBe(
+      envV1,
+    );
+    expectCode(envV1, "KEY_EXPIRED", { keyRegistry: registry, now: 10_001 });
+
+    const envRevoked = createWorkerEnvelope({ ...input, keyId: "key-revoked" }, "secret-revoked");
+    expectCode(envRevoked, "KEY_REVOKED", { keyRegistry: registry, now: 5_000 });
+
+    const envOtherInstall = createWorkerEnvelope({ ...input, keyId: "key-other" }, "secret-other");
+    expectCode(envOtherInstall, "UNKNOWN_KEY", { keyRegistry: registry, now: 5_000 });
   });
 });

@@ -7,8 +7,12 @@ import {
   type VerifiedPrincipal,
 } from "@vibress/platform-kernel";
 import {
+  advanceOffboardingJournal,
+  assertNotTombstoned,
   buildExportManifest,
   buildOffboardingPlan,
+  createOffboardingJournal,
+  createTenantTombstone,
   LifecycleContractError,
   reconcileOffboarding,
   validateRetentionPolicy,
@@ -206,5 +210,50 @@ describe("bounded tenant lifecycle contracts (M02-E11)", () => {
     });
     expect(reconcileOffboarding(plan, ["QUEUE"]).complete).toBe(false);
     expect(reconcileOffboarding(plan, ["QUEUE", "SEARCH_INDEX"]).complete).toBe(true);
+  });
+
+  it("tracks idempotent offboarding journal recovery and enforces tenant tombstones", () => {
+    const plan = buildOffboardingPlan(scope(), {
+      applicationId,
+      tenantId: tenantA,
+      exportRequired: true,
+      surfaces: ["POSTGRES", "OBJECT_STORAGE", "QUEUE"],
+      retention: [retention("POSTGRES", false), retention("OBJECT_STORAGE", true), retention("QUEUE", false)],
+    });
+    let journal = createOffboardingJournal(plan);
+    expect(journal.find((e) => e.surface === "OBJECT_STORAGE")?.status).toBe("SKIPPED_LEGAL_HOLD");
+    expect(() => advanceOffboardingJournal(journal, "OBJECT_STORAGE", { status: "DELETED" })).toThrow(
+      /legal hold/,
+    );
+
+    journal = advanceOffboardingJournal(journal, "POSTGRES", {
+      status: "FAILED",
+      error: "transient connection reset",
+    });
+    expect(journal.find((e) => e.surface === "POSTGRES")).toMatchObject({
+      status: "FAILED",
+      attemptCount: 1,
+      lastError: "transient connection reset",
+    });
+
+    journal = advanceOffboardingJournal(journal, "POSTGRES", { status: "DELETED" });
+    // Idempotent retry after DELETED does not increment attemptCount.
+    const retried = advanceOffboardingJournal(journal, "POSTGRES", { status: "DELETED" });
+    expect(retried.find((e) => e.surface === "POSTGRES")?.attemptCount).toBe(2);
+
+    const tombstone = createTenantTombstone({
+      installationId: "install-1",
+      applicationId,
+      tenantId: tenantA,
+      offboardedAt: 1_700_000_000_000,
+      reason: "tenant requested offboarding",
+    });
+    expect(tombstone.backupErasureClaim).toBe("NOT_CLAIMED");
+    expect(() => assertNotTombstoned([tombstone], "install-1", applicationId, tenantA)).toThrow(
+      /tombstoned/,
+    );
+    // Other installations or tenants are unaffected.
+    expect(() => assertNotTombstoned([tombstone], "install-2", applicationId, tenantA)).not.toThrow();
+    expect(() => assertNotTombstoned([tombstone], "install-1", applicationId, tenantB)).not.toThrow();
   });
 });

@@ -87,17 +87,23 @@ export async function runAtomicWorkerSqlEffect(
   options: AtomicWorkerSqlEffectOptions,
 ): Promise<AtomicWorkerEffectOutcome> {
   // A local Set or file-backed nonce cache is never an atomic replay guard.
+  const {
+    secret,
+    keyRegistry,
+    expectedApplicationId,
+    expectedInstallationId,
+    now,
+    maxAgeSeconds,
+    revokedPrincipalIds,
+  } = options.verification;
   const envelope = verifyWorkerEnvelope(options.envelope, {
-    secret: options.verification.secret,
-    expectedApplicationId: options.verification.expectedApplicationId,
-    expectedInstallationId: options.verification.expectedInstallationId,
-    now: options.verification.now,
-    ...(options.verification.maxAgeSeconds === undefined
-      ? {}
-      : { maxAgeSeconds: options.verification.maxAgeSeconds }),
-    ...(options.verification.revokedPrincipalIds === undefined
-      ? {}
-      : { revokedPrincipalIds: options.verification.revokedPrincipalIds }),
+    ...(secret === undefined ? {} : { secret }),
+    ...(keyRegistry === undefined ? {} : { keyRegistry }),
+    expectedApplicationId,
+    expectedInstallationId,
+    now,
+    ...(maxAgeSeconds === undefined ? {} : { maxAgeSeconds }),
+    ...(revokedPrincipalIds === undefined ? {} : { revokedPrincipalIds }),
   });
   assertVerifiedScope(options.scope);
   if (
@@ -202,4 +208,61 @@ export async function runAtomicWorkerSqlEffect(
     }
     return { status: "already_committed" as const, operationDigest: digest };
   });
+}
+
+export interface PruneWorkerReceiptsOptions {
+  readonly scope: VerifiedScope;
+  readonly installationId: string;
+  readonly unitOfWork: TenantUnitOfWorkRunner;
+  readonly retentionDays: number;
+  readonly legalHold: boolean;
+  readonly now?: Date;
+}
+
+/**
+ * Bounded retention pruning for expired worker receipts.
+ * Fails closed if legalHold is active or retentionDays < 1.
+ */
+export async function pruneExpiredWorkerReceipts(
+  options: PruneWorkerReceiptsOptions,
+): Promise<{ readonly deletedCount: number; readonly cutoffIso: string }> {
+  assertVerifiedScope(options.scope);
+  if (options.legalHold) {
+    throw new AtomicWorkerEffectError(
+      "INVALID_EFFECT",
+      "cannot prune worker receipts while legal hold is active",
+    );
+  }
+  if (!Number.isInteger(options.retentionDays) || options.retentionDays < 1) {
+    throw new AtomicWorkerEffectError(
+      "INVALID_EFFECT",
+      "retentionDays must be an integer >= 1",
+    );
+  }
+  if (!options.installationId.trim()) {
+    throw new AtomicWorkerEffectError("INVALID_EFFECT", "installationId is required");
+  }
+  const now = options.now ?? new Date();
+  const cutoff = new Date(now.getTime() - options.retentionDays * 86_400_000);
+  const cutoffIso = cutoff.toISOString();
+  const deletedCount = await options.unitOfWork.run(options.scope, async (tx) => {
+    const result = await tx.query<{ readonly nonce: string }>(
+      [
+        "DELETE FROM platform_worker_effect_receipts",
+        "WHERE installation_id = $1",
+        "  AND application_id = $2",
+        "  AND tenant_id = $3",
+        "  AND recorded_at < $4",
+        "RETURNING nonce",
+      ].join("\n"),
+      [
+        options.installationId,
+        options.scope.applicationId,
+        options.scope.tenantId,
+        cutoffIso,
+      ],
+    );
+    return result.rows.length;
+  });
+  return { deletedCount, cutoffIso };
 }

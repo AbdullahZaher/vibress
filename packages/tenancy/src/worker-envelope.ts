@@ -15,6 +15,7 @@ export interface WorkerEnvelopeInput {
   readonly nonce: string;
   readonly issuedAt: number;
   readonly payload: unknown;
+  readonly keyId?: string;
 }
 
 export interface WorkerEnvelope {
@@ -28,7 +29,54 @@ export interface WorkerEnvelope {
   readonly nonce: string;
   readonly issuedAt: number;
   readonly payload: unknown;
+  readonly keyId?: string;
   readonly signature: string;
+}
+
+export interface SigningKeyRecord {
+  readonly keyId: string;
+  readonly installationId: string;
+  readonly secret: string;
+  readonly status: "active" | "grace" | "revoked";
+  readonly expiresAt?: number;
+}
+
+export interface SigningKeyRegistry {
+  resolve(installationId: string, keyId: string, now: number): string;
+}
+
+export function createSigningKeyRegistry(
+  records: readonly SigningKeyRecord[],
+): SigningKeyRegistry {
+  const byScope = new Map<string, SigningKeyRecord>();
+  for (const record of records) {
+    const scopeKey = `${record.installationId}\0${record.keyId}`;
+    if (byScope.has(scopeKey)) {
+      throw new WorkerEnvelopeError(
+        "DUPLICATE_KEY",
+        `duplicate signing key ${record.keyId} for installation ${record.installationId}`,
+      );
+    }
+    byScope.set(scopeKey, Object.freeze({ ...record }));
+  }
+  return {
+    resolve(installationId: string, keyId: string, now: number): string {
+      const record = byScope.get(`${installationId}\0${keyId}`);
+      if (!record) {
+        throw new WorkerEnvelopeError(
+          "UNKNOWN_KEY",
+          `signing key ${keyId} is not registered for installation ${installationId}`,
+        );
+      }
+      if (record.status === "revoked") {
+        throw new WorkerEnvelopeError("KEY_REVOKED", `signing key ${keyId} has been revoked`);
+      }
+      if (record.expiresAt !== undefined && now > record.expiresAt) {
+        throw new WorkerEnvelopeError("KEY_EXPIRED", `signing key ${keyId} has expired`);
+      }
+      return record.secret;
+    },
+  };
 }
 
 export class WorkerEnvelopeError extends Error {
@@ -67,7 +115,8 @@ export function createWorkerEnvelope(
 }
 
 export interface WorkerVerificationContext {
-  readonly secret: string;
+  readonly secret?: string;
+  readonly keyRegistry?: SigningKeyRegistry;
   readonly expectedApplicationId: string;
   readonly expectedInstallationId: string;
   readonly now: number;
@@ -107,7 +156,17 @@ export function verifyWorkerEnvelope(
     throw new WorkerEnvelopeError("REPLAY", "envelope nonce was already consumed");
   }
   const { signature, ...claims } = envelope;
-  const expected = sign(canonical(claims), context.secret);
+  const verificationSecret = context.keyRegistry
+    ? context.keyRegistry.resolve(
+        context.expectedInstallationId,
+        envelope.keyId ?? "default",
+        context.now,
+      )
+    : context.secret;
+  if (!verificationSecret) {
+    throw new WorkerEnvelopeError("MISSING_KEY", "verification secret or keyRegistry is required");
+  }
+  const expected = sign(canonical(claims), verificationSecret);
   const actualBuffer = Buffer.from(signature, "hex");
   const expectedBuffer = Buffer.from(expected, "hex");
   if (

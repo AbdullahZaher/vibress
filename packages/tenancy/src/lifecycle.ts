@@ -234,3 +234,127 @@ export function reconcileOffboarding(
     reasons: Object.freeze(reasons),
   });
 }
+
+export type OffboardingJournalStatus =
+  | "PENDING"
+  | "EXPORTED"
+  | "DELETED"
+  | "FAILED"
+  | "SKIPPED_LEGAL_HOLD";
+
+export interface OffboardingJournalEntry {
+  readonly surface: LifecycleSurface;
+  readonly status: OffboardingJournalStatus;
+  readonly attemptCount: number;
+  readonly lastError?: string;
+}
+
+export interface TenantTombstone {
+  readonly installationId: string;
+  readonly applicationId: ApplicationId;
+  readonly tenantId: TenantId;
+  readonly offboardedAt: number;
+  readonly reason: string;
+  readonly backupErasureClaim: BackupErasureClaim;
+  readonly digest: string;
+}
+
+export function createOffboardingJournal(
+  plan: OffboardingPlan,
+): readonly OffboardingJournalEntry[] {
+  const holdBySurface = new Map(plan.retention.map((r) => [r.surface, r.legalHold]));
+  return Object.freeze(
+    plan.surfaces.map((surface) =>
+      Object.freeze({
+        surface,
+        status: holdBySurface.get(surface) ? ("SKIPPED_LEGAL_HOLD" as const) : ("PENDING" as const),
+        attemptCount: 0,
+      }),
+    ),
+  );
+}
+
+export function advanceOffboardingJournal(
+  journal: readonly OffboardingJournalEntry[],
+  surface: LifecycleSurface,
+  outcome:
+    | { readonly status: "EXPORTED" | "DELETED" }
+    | { readonly status: "FAILED"; readonly error: string },
+): readonly OffboardingJournalEntry[] {
+  const targetSurface = requireSurface(surface);
+  let found = false;
+  const next = journal.map((entry) => {
+    if (entry.surface !== targetSurface) return entry;
+    found = true;
+    if (entry.status === "SKIPPED_LEGAL_HOLD") {
+      throw new LifecycleContractError(`cannot advance ${targetSurface}: legal hold active`);
+    }
+    if (entry.status === "DELETED") {
+      // Idempotent retry: already deleted surfaces stay DELETED without incrementing failures.
+      return entry;
+    }
+    return Object.freeze({
+      surface: entry.surface,
+      status: outcome.status,
+      attemptCount: entry.attemptCount + 1,
+      ...(outcome.status === "FAILED" ? { lastError: outcome.error } : {}),
+    });
+  });
+  if (!found) {
+    throw new LifecycleContractError(`surface ${targetSurface} is not in offboarding journal`);
+  }
+  return Object.freeze(next);
+}
+
+export function createTenantTombstone(input: {
+  readonly installationId: string;
+  readonly applicationId: ApplicationId;
+  readonly tenantId: TenantId;
+  readonly offboardedAt: number;
+  readonly reason: string;
+  readonly backupErasureClaim?: BackupErasureClaim;
+}): TenantTombstone {
+  if ((input.backupErasureClaim ?? "NOT_CLAIMED") !== "NOT_CLAIMED") {
+    throw new LifecycleContractError("backup erasure must never be claimed");
+  }
+  if (!input.installationId || !input.reason.trim()) {
+    throw new LifecycleContractError("installationId and reason are required for tombstone");
+  }
+  const body = stableStringify({
+    installationId: input.installationId,
+    applicationId: input.applicationId,
+    tenantId: input.tenantId,
+    offboardedAt: input.offboardedAt,
+    reason: input.reason,
+    backupErasureClaim: "NOT_CLAIMED",
+  });
+  const digest = createHash("sha256").update(body).digest("hex");
+  return Object.freeze({
+    installationId: input.installationId,
+    applicationId: input.applicationId,
+    tenantId: input.tenantId,
+    offboardedAt: input.offboardedAt,
+    reason: input.reason,
+    backupErasureClaim: "NOT_CLAIMED" as const,
+    digest,
+  });
+}
+
+export function assertNotTombstoned(
+  tombstones: readonly TenantTombstone[],
+  installationId: string,
+  applicationId: ApplicationId,
+  tenantId: TenantId,
+): void {
+  const match = tombstones.find(
+    (t) =>
+      t.installationId === installationId &&
+      t.applicationId === applicationId &&
+      t.tenantId === tenantId,
+  );
+  if (match) {
+    throw new LifecycleContractError(
+      `tenant ${tenantId} is tombstoned (${match.digest.slice(0, 12)}) and cannot be resurrected`,
+    );
+  }
+}
