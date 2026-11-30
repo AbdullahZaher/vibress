@@ -122,11 +122,14 @@ describe("Epic execution traceability ledger (M00-E06)", () => {
 
   it("rejects assessment drift from the checklist source", () => {
     const registry = clone(committed);
-    epicById(registry, "M02-E01").assessment = "CERTIFIED_RESTRICTED";
+    const target = epicById(registry, "M02-E01");
+    const checklistAssessment = target.assessment;
+    const mutated = checklistAssessment === "CERTIFIED_RESTRICTED" ? "NOT_ACCEPTED" : "CERTIFIED_RESTRICTED";
+    target.assessment = mutated;
     const { errors } = validateLedger(registry, parsedWave, parsedMilestones);
     expect(errors).toEqual(
       expect.arrayContaining([
-        "M02-E01: assessment drift (ledger CERTIFIED_RESTRICTED, checklist IMPLEMENTED_RESTRICTED); run --write",
+        `M02-E01: assessment drift (ledger ${mutated}, checklist ${checklistAssessment}); run --write`,
       ]),
     );
   });
