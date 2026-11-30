@@ -2,6 +2,8 @@
 
 These instructions are mandatory for every AI engineering task in the Vibress ecosystem.
 
+Read [AGENTS.md](AGENTS.md) for the AI-native operating and evidence-based governance model. The technical engineering requirements in this file remain mandatory; governance and release holds may change only through the applicable authorized decision process.
+
 Vibress is a production-grade, self-hostable publishing platform and CMS. Treat it as a long-lived global platform in the same product category as mature systems such as WordPress, Ghost, and Drupal — not as a small application, prototype, internal dashboard, or disposable codebase.
 
 The governing principle is:
