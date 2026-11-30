@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "toolchain": {
-    "node": ">=24.0.0 <25",
+    "node": ">=24.22.3 <25",
     "pnpm": ">=11.17.0",
     "packageManager": "pnpm@11.22.0"
   },
@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 581,
+      "sourceFileCount": 582,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",
@@ -279,7 +279,9 @@
         "@vibress/config",
         "@vibress/observability",
         "@vibress/platform-kernel",
+        "@vibress/schema-engine",
         "@vibress/security",
+        "@vibress/studio-core",
         "@vibress/tenancy"
       ],
       "dependents": [
@@ -333,7 +335,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 7,
+      "exportCount": 8,
       "nxTags": [
         "type:platform"
       ],
@@ -391,6 +393,23 @@
       ]
     },
     {
+      "directory": "packages/m04-consumer-tests",
+      "packageName": "@vibress/m04-consumer-tests",
+      "version": "1.2.0",
+      "private": true,
+      "hasBuildScript": false,
+      "entryKind": "none",
+      "exportCount": 0,
+      "nxTags": [
+        "type:platform"
+      ],
+      "dependencies": [
+        "@vibress/platform-kernel",
+        "@vibress/schema-engine"
+      ],
+      "dependents": []
+    },
+    {
       "directory": "packages/observability",
       "packageName": "@vibress/observability",
       "version": "1.2.0",
@@ -425,6 +444,7 @@
       "dependencies": [],
       "dependents": [
         "@vibress/database",
+        "@vibress/m04-consumer-tests",
         "@vibress/platform-reference",
         "@vibress/schema-engine",
         "@vibress/tenancy"
@@ -488,14 +508,17 @@
       "private": true,
       "hasBuildScript": true,
       "entryKind": "typescript-source",
-      "exportCount": 2,
+      "exportCount": 9,
       "nxTags": [
         "type:platform"
       ],
       "dependencies": [
         "@vibress/platform-kernel"
       ],
-      "dependents": []
+      "dependents": [
+        "@vibress/database",
+        "@vibress/m04-consumer-tests"
+      ]
     },
     {
       "directory": "packages/security",
@@ -613,6 +636,7 @@
       "dependents": [
         "@vibress/admin",
         "@vibress/api",
+        "@vibress/database",
         "@vibress/studio-cards",
         "@vibress/studio-html",
         "@vibress/studio-markdown",
@@ -1760,8 +1784,8 @@
   ],
   "summary": {
     "applications": 6,
-    "packages": 70,
-    "privatePackages": 70,
+    "packages": 71,
+    "privatePackages": 71,
     "publicPackages": 0,
     "builtPackages": 40
   },
@@ -1776,11 +1800,11 @@
     ]
   },
   "migrations": {
-    "count": 59,
-    "journalEntries": 59,
-    "latestTag": "0059_platform_worker_effect_receipts",
-    "journalLatestTag": "0059_platform_worker_effect_receipts",
-    "digest": "cbe36b076c7211f06e55954abb3f5543cdc3399137df6c0cab7ed1d1a04203f5",
+    "count": 62,
+    "journalEntries": 62,
+    "latestTag": "0062_platform_worker_effect_receipts",
+    "journalLatestTag": "0062_platform_worker_effect_receipts",
+    "digest": "b66f6d2fefd839fb068eb32cf19035c6738f2ee17dcb258ea79c7d95a2a3ab7e",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2075,7 +2099,22 @@
         "sha256": "d0f838493ea87fd7c6c69df5645c9ebfa5e9467ebf4794ce30e97e9c5248a2e8"
       },
       {
-        "name": "0059_platform_worker_effect_receipts.sql",
+        "name": "0059_platform_schema_execution_registry.sql",
+        "bytes": 3009,
+        "sha256": "aaad8ee36b98c5111a09465dc1d6904c65e7c161c5e06b2f2e6cf6a1c1d96cf3"
+      },
+      {
+        "name": "0060_platform_schema_authenticated_approvals.sql",
+        "bytes": 15279,
+        "sha256": "c633ff4d4abadd1a4fd044cc142a5e00eace8d2a2ecfe3ac918141202bcedee8"
+      },
+      {
+        "name": "0061_legacy_cms_publication_identity.sql",
+        "bytes": 6689,
+        "sha256": "ac89cba8e5d7a740202783e2502db76f95e3fa2eabde0916e8f9feacc7dd569f"
+      },
+      {
+        "name": "0062_platform_worker_effect_receipts.sql",
         "bytes": 2950,
         "sha256": "48f00646edf31c730ca0fef5f0d667fe1dbf53e9c3266acbf53bb8b9e9b41ad9"
       }
@@ -2140,7 +2179,7 @@
     {
       "packageName": "@vibress/events",
       "entryKind": "typescript-source",
-      "exportCount": 7
+      "exportCount": 8
     },
     {
       "packageName": "@vibress/i18n",
@@ -2175,7 +2214,7 @@
     {
       "packageName": "@vibress/schema-engine",
       "entryKind": "typescript-source",
-      "exportCount": 2
+      "exportCount": 9
     },
     {
       "packageName": "@vibress/security",
