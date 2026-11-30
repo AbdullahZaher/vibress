@@ -32,3 +32,6 @@ export * from "./event-envelope";
 export * from "./outbox-repository";
 export * from "./event-writer";
 export * from "./outbox-dispatcher";
+export * from "./scoped-outbox";
+export * from "./durable-workflow";
+export * from "./pg-workflow-store";

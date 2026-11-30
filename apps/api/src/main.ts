@@ -80,11 +80,14 @@ import { translationRoutes } from "./routes/translations";
 import { whatsNewRoutes } from "./routes/whats-new";
 import { distributionRoutes } from "./routes/distribution";
 import { openApiDocsRoutes } from "./routes/docs";
+import { registerPlatformVisualBuilderRoutes } from "./routes/platform-visual-builder";
+import { requireStaffSession, validateOrigin } from "./middleware/auth";
 import { storageService, themeService, pluginsService } from "./services";
 import { getConfig } from "@vibress/config";
 import { verifyTrustedPluginRelease, verifyOperatorReleaseAdmission } from "./plugins/operator-release-preflight";
 import {
   SITE_AUTH_COOKIE_NAME,
+  hasPermission,
   signSiteAuthToken,
 } from "@vibress/security";
 import { evaluatePublicSiteAccess } from "./middleware/public-site-privacy";
@@ -431,6 +434,31 @@ export const buildApp = () => {
 
   // Developer Platform OpenAPI 3.1 Documentation & Swagger UI
   fastify.register(openApiDocsRoutes);
+
+  // Visual Builder API (authorized runtime configuration only)
+  if (process.env.VIBRESS_ENABLE_VISUAL_BUILDER === "true") {
+    const installationId = process.env.VIBRESS_INSTALLATION_ID?.trim() || "default-installation";
+    registerPlatformVisualBuilderRoutes(fastify, {
+      pool: getDbPool(),
+      preHandler: requireStaffSession,
+      validateOrigin,
+      resolveRequestContext: async (request) => {
+        if (!request.user || !request.publicationContext) return null;
+        const roles = request.roles ?? [];
+        const perms = request.permissions ?? [];
+        const granted: string[] = [];
+        if (hasPermission(perms, "visual_builder.read", roles)) granted.push("visual_builder.read");
+        if (hasPermission(perms, "visual_builder.write", roles)) granted.push("visual_builder.write");
+        return {
+          installationId,
+          applicationId: request.publicationContext.workspaceId,
+          tenantId: request.publicationContext.publicationId,
+          principalId: request.user.id,
+          permissions: granted,
+        };
+      },
+    });
+  }
 
   fastify.addHook("onClose", async () => {
     await closePluginEventQueue();

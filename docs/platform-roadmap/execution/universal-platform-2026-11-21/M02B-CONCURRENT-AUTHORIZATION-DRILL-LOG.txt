@@ -1,0 +1,32 @@
+M02B_CONCURRENT_AUTHORIZATION_DRILL
+run_at_utc=2026-11-30T05:38:50Z
+node=v24.22.3 pnpm=11.22.0
+postgres=PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+redis=redis_version:7.4.12
+coordinator_sha256=d7e3b98f7803ea0cbf602c3101a8568a8dcad419e1787d0f7356b5c3b38faecf
+worker_sha256=329aabbdc98db0ce679e98e6789f08ec8c6115107cb9437eb54094b38da94cb4
+working_tree_sha=2782ddb4e0517360473c67ec10b163eb2d6749a9
+working_tree_delta_sha256=974cc9d1357219431585594f7481b1a302a24278c096020108a5b95b4ef1b6c2
+working_tree_status_sha256=7eef23302eb22bf54a08620be6669a897edf3d27a64fd2bb118ef5b7b62302f4
+--- migrations ---
+$ tsx src/migrate.ts
+Running migrations from /Users/abdullahzaher/vibress-integration/packages/database/migrations...
+Migrations completed successfully.
+migration_exit=0
+--- drill ---
+M02B concurrent authorization drill run=18a4832e
+[role-a] READY role-a 96619
+[role-b] READY role-b 96629
+PASS 1/9 concurrent tenants and independent DB roles: states=completed,completed roles=vibress_m02b_role_a,vibress_m02b_role_b
+[role-b] FAILED role-b platform-action-f09ace549a0df7656682ae1a58f04cafb3d062cc6b5305132465e7f03d735ee1-9d3a266e-eca3-48b6-bd11-af197d910ed4 envelope does not belong to the receiving application/installation
+PASS 10 forged queue scope fails closed: state=failed
+[role-a-revocation] READY role-a-revocation 96638
+[role-a-revocation] FAILED role-a-revocation platform-action-3960176842cafd28b7bc61d18db3f4ecc1a54737dbdf07af3aa18ca5f149c6c1-b2f4edfa-2b5c-4551-bbb4-baf475e4dffc authority revoked
+PASS 5 concurrent revocation blocks the in-flight Worker: state=failed effects=0
+[role-a-revocation] FAILED role-a-revocation platform-action-3765cfab5b929f663d1dee1520b503d62a7d077b1460b21f7fe29aa0d9b6113b-c1cb1d0d-aff1-446b-aaf9-35a5dce4f099 stale membership version (expected 1, have 2)
+PASS 6 stale membership version is rejected: state=failed effects=0
+[role-a-version-2] READY role-a-version-2 96650
+PASS 7 retry after authorization change commits once: state=completed effects=1
+SUMMARY 5/5 PASS
+drill_exit=0
+sha256=3cacd06bb630a6cad72da88052d38479ec1e3157f69465044608489b1d6710e4

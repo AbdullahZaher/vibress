@@ -4,6 +4,7 @@ import type { PluginAdminDomainWorkflowV1 } from "./native-domain-workflow";
 export type { PluginAdminDomainWorkflowV1 } from "./native-domain-workflow";
 import type { PluginAdminDataResourceV1, PluginAdminDataActionV1 } from "./native-admin-data";
 export type { PluginAdminDataResourceV1, PluginAdminDataActionV1 } from "./native-admin-data";
+export * from "./app-platform-sdk.js";
 export type { PluginNativeAdminPageV1, PluginNativeAdminComponentV1 } from "./native-admin-ui";
 export {
   defineNativeAdminPageV1,

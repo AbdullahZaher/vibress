@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+
+// Exercise the built Admin application against the authenticated API and disposable PG16.
+// Automated accessibility checks verify landmarks/labels/keyboard only, not complete WCAG 2.2 AA conformance.
+const BASE = "http://localhost:7777";
+
+test("authenticated Admin Visual Builder: load, edit, save, reload persistence, conflict recovery, auth denial, RTL, keyboard, IME, preview", async ({
+  page,
+  request,
+}) => {
+  // 1. Authorization denial: unauthenticated API requests must fail closed with 401
+  const unauthGet = await request.get(`${BASE}/api/platform/v1/visual-builder/apps/crm-app`);
+  expect(unauthGet.status()).toBe(401);
+  const unauthPut = await request.put(`${BASE}/api/platform/v1/visual-builder/apps/crm-app`, {
+    data: { expectedEpoch: 0, ir: { irVersion: 1, studioDocumentVersion: 1, appId: "crm-app", forms: [], pages: [] } },
+  });
+  expect(unauthPut.status()).toBe(401);
+
+  // 2. Authenticate via Admin UI
+  await page.goto(`${BASE}/admin/`);
+  const email = page.locator("#email");
+  await expect(email.or(page.locator("#admin-main")).first()).toBeVisible({ timeout: 15000 });
+  if (await email.isVisible()) {
+    await email.fill("owner@example.com");
+    await page.locator("#password").fill("OwnerPass123!");
+    await page.locator('button[type="submit"]').click();
+    await expect(email).toHaveCount(0, { timeout: 15000 });
+  }
+  await expect(page.locator("#admin-main")).toBeVisible();
+
+  // 3. Open Visual Builder workspace
+  await page.goto(`${BASE}/admin/visual-builder`);
+  const workspace = page.getByTestId("visual-builder-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(page.getByTestId("visual-builder-loading")).toHaveCount(0, { timeout: 10000 });
+
+  // Capture current epoch before editing
+  const epochTextBefore = (await page.getByTestId("visual-builder-epoch").textContent()) ?? "";
+  const epochBefore = Number(epochTextBefore.match(/(\d+)/)?.[1] ?? "0");
+
+  // 4. Toggle Arabic/RTL via keyboard (ensure we end in RTL regardless of prior persisted state)
+  const toggle = workspace.getByRole("button", { name: "Toggle RTL Locale" });
+  if ((await workspace.getAttribute("dir")) === "rtl") {
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(workspace).toHaveAttribute("dir", "ltr");
+  }
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(workspace).toHaveAttribute("dir", "rtl");
+  await expect(workspace.getByRole("heading", { name: "منشئ التطبيقات المرئي" })).toBeVisible();
+
+  // 5. IME composition & table filter
+  const filter = workspace.getByRole("searchbox", { name: "Filter Contacts" });
+  await filter.dispatchEvent("compositionstart");
+  await expect(filter).toHaveAttribute("data-composing", "true");
+  await filter.dispatchEvent("compositionend");
+  await expect(filter).toHaveAttribute("data-composing", "false");
+  await filter.fill("Layla");
+  await expect(workspace.getByRole("row")).toHaveCount(1);
+  await expect(workspace.getByText("Layla Hassan")).toBeVisible();
+
+  // 6. Isolated iframe preview & export
+  await expect(workspace.locator('iframe[title="Isolated App Preview"]')).toHaveAttribute("sandbox", "allow-scripts");
+  await workspace.getByRole("button", { name: /Export Visual IR|تصدير النموذج المرئي/ }).click();
+  await expect(workspace.getByTestId("exported-ir")).toContainText('"dir": "rtl"');
+
+  // 7. Save to PG16 and verify epoch increments
+  await page.getByTestId("visual-builder-save").click();
+  await expect(page.getByTestId("visual-builder-status")).toBeVisible({ timeout: 10000 });
+  const expectedNewEpoch = epochBefore + 1;
+  await expect(page.getByTestId("visual-builder-epoch")).toContainText(String(expectedNewEpoch));
+
+  // 8. Reload page and verify durable persistence from PG16
+  await page.reload();
+  await expect(page.getByTestId("visual-builder-workspace")).toBeVisible();
+  await expect(page.getByTestId("visual-builder-loading")).toHaveCount(0, { timeout: 10000 });
+  await expect(page.getByTestId("visual-builder-workspace")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByTestId("visual-builder-epoch")).toContainText(String(expectedNewEpoch));
+
+  // 9. Concurrent edit conflict: advance epoch via authenticated browser context, then save stale UI state
+  const concurrentRes = await page.evaluate(async (expectedEpoch) => {
+    const getRes = await fetch("/api/platform/v1/visual-builder/apps/crm-app", { credentials: "include" });
+    const current = await getRes.json();
+    const putRes = await fetch("/api/platform/v1/visual-builder/apps/crm-app", {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedEpoch, ir: current.ir_json }),
+    });
+    return putRes.status;
+  }, expectedNewEpoch);
+  expect(concurrentRes).toBe(200);
+
+  // Stale UI save must hit 409 CONFLICT_RECOVERABLE and offer reload
+  await page.getByTestId("visual-builder-save").click();
+  const conflictAlert = page.getByTestId("visual-builder-error");
+  await expect(conflictAlert).toBeVisible({ timeout: 10000 });
+  const reloadBtn = page.getByTestId("visual-builder-reload-latest");
+  await expect(reloadBtn).toBeVisible();
+  await reloadBtn.click();
+  await expect(page.getByTestId("visual-builder-epoch")).toContainText(String(expectedNewEpoch + 1));
+});

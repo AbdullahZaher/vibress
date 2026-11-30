@@ -67,5 +67,8 @@ export function validatePluginManifest(manifest: unknown): PluginManifest {
 export * from "./sandbox";
 export * from "./extension-host";
 export * from "./bundled-registry";
+export * from "./unified-module";
+export * from "./module-lifecycle";
+export * from "./marketplace";
 
 

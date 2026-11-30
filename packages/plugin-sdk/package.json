@@ -17,6 +17,7 @@
     }
   },
   "scripts": {
+    "test": "vitest run",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsc",

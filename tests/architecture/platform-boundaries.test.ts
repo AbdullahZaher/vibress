@@ -101,6 +101,34 @@ describe("platform dependency boundaries", () => {
     expect(violations).toEqual([]);
   });
 
+  it("keeps M04 pure compilation inside the merged schema-engine boundary", () => {
+    const sources = readSources(path.join(ROOT, "packages/schema-engine/src"));
+    expect(scan(sources, {packageDir: "packages/schema-engine", label: "schema-engine",
+      allowedBareSpecifiers: ["@vibress/platform-kernel"]})).toEqual([]);
+    const crud = sources.find(file => file.path.endsWith("/crud-contracts.ts"));
+    expect(crud).toBeDefined();
+    expect(specifiers(crud!.content).sort()).toEqual(["./planning", "./schema", "node:crypto", "node:util"]);
+  });
+
+  it("keeps the M04 independent consumer project on public exports and mock-only dependencies", () => {
+    const pkg = "packages/m04-consumer-tests";
+    const sources = readSources(path.join(ROOT, pkg, "src"));
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, pkg, "package.json"), "utf8")) as {private:boolean; nx:{tags:string[]}; dependencies?:unknown; devDependencies:Record<string,string>};
+    expect(manifest.private).toBe(true);
+    expect(manifest.nx.tags).toEqual(["type:platform"]);
+    expect(manifest.dependencies).toBeUndefined();
+    expect(Object.keys(manifest.devDependencies).sort()).toEqual(["@types/node","@vibress/platform-kernel","@vibress/schema-engine","ajv","ajv-formats","typescript","vitest"]);
+    expect(scan(sources,{packageDir:pkg,label:"M04 consumer",allowedBareSpecifiers:["@vibress/platform-kernel","@vibress/schema-engine","vitest","typescript","ajv/dist/2020","ajv-formats"]})).toEqual([]);
+    for (const file of ["m04-crm-consumer.ts","m04-openapi-document.ts","m04-consumer.test.ts"]) {
+      const found = sources.find(source => source.path.endsWith("/"+file));
+      expect(found).toBeDefined();
+      expect(specifiers(found!.content)).toContain("@vibress/schema-engine");
+    }
+    expect(sources.map(source=>source.content).join("\n")).not.toMatch(/pg_signal_backend|SECURITY DEFINER|DATABASE_URL|schema-operator-experimental|fetch\s*\(/);
+    expect(fs.existsSync(path.join(ROOT,"packages/schema-engine/src/__tests__/m04-consumer.test.ts"))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT,"packages/schema-engine/src/__tests__/fixtures/m04-openapi-document.ts"))).toBe(false);
+  });
+
   it("keeps tenancy dependent only on the kernel", () => {
     const violations = scan(
       readSources(path.join(ROOT, "packages/tenancy/src")),
@@ -169,5 +197,26 @@ describe("platform dependency boundaries", () => {
     expect(() =>
       listTypeScriptFiles(path.join(ROOT, "packages/non-existent-package/src")),
     ).toThrow(/Required source directory does not exist/);
+  });
+});
+
+describe("M03-S03 experimental execution architecture", () => {
+  it("keeps operator and session supervisor out of public database exports and serving source imports", () => {
+    const forbidden=/platform-schema-migration-operator|schema-operator-experimental-(?:supervisor|session|recovery-epoch|durable-authority|anchor|lifecycle|offline-lock)/;
+    const index=fs.readFileSync(path.join(ROOT,"packages/database/src/index.ts"),"utf8");
+    expect(index).not.toMatch(forbidden);
+    const cli=fs.readFileSync(path.join(ROOT,"packages/database/src/schema-operator-cli.ts"),"utf8");
+    expect(cli).toContain("DisposableDurableRecoveryAuthority.open");
+    expect(cli).not.toContain("superviseDisposableSchemaOperation");
+    for(const directory of ["apps","packages"]) {
+      const sources=fs.readdirSync(path.join(ROOT,directory),{withFileTypes:true})
+        .filter(entry=>entry.isDirectory() && fs.existsSync(path.join(ROOT,directory,entry.name,"src")))
+        .flatMap(entry=>listTypeScriptFiles(path.join(ROOT,directory,entry.name,"src")))
+        .map(file=>({path:path.relative(ROOT,file).split(path.sep).join("/"),content:fs.readFileSync(file,"utf8")}));
+      for(const file of sources) {
+        if(file.path.startsWith("packages/database/src/") && /\/(?:platform-schema-migration-operator|schema-operator-cli|schema-operator-experimental-[\w-]+)\.ts$/.test(file.path)) continue;
+        expect(specifiers(file.content).filter(s=>forbidden.test(s)),file.path).toEqual([]);
+      }
+    }
   });
 });

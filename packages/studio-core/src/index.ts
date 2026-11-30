@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { inspectEditableStudioNode } from "./editable-node-schemas";
 export * from "./editable-node-schemas";
+export * from "./visual-app-ir";
 import {
   checkDocumentResourceLimits,
   StudioMigrationError,

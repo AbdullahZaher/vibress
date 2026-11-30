@@ -37,7 +37,8 @@
     "@vibress/settings": "workspace:*",
     "@vibress/studio-renderer": "workspace:*",
     "@vibress/plugins": "workspace:*",
-    "@vibress/api-contracts": "workspace:*"
+    "@vibress/api-contracts": "workspace:*",
+    "@vibress/tenancy": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

@@ -5,11 +5,13 @@ import {
   QueueOptions,
   WorkerOptions,
   Job,
+  QueueEvents,
 } from "bullmq";
+import { createHash } from "node:crypto";
 import { getBullMqRedisConnection } from "@vibress/cache";
 import { getActiveTraceContext, withSpan } from "@vibress/observability";
 
-export { Queue, Worker, Job, getBullMqRedisConnection };
+export { Queue, Worker, Job, QueueEvents, getBullMqRedisConnection };
 
 function buildTraceparent(traceCtx: {
   traceId: string;
@@ -54,9 +56,45 @@ export const QUEUE_NAMES = {
   SEARCH: "vibress-search",
   ANALYTICS: "vibress-analytics",
   PLUGIN_EVENTS: "vibress-plugin-events",
+  PLATFORM_ACTIONS: "vibress-platform-actions",
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
+
+/**
+ * M02 Track A — tenant/application-scoped platform action delivery.
+ *
+ * The envelope is opaque here; @vibress/tenancy authenticates it. Keeping the
+ * queue contract free of tenancy types avoids a package cycle.
+ */
+export interface PlatformActionQueueJob {
+  readonly envelope: unknown;
+  readonly traceparent?: string;
+}
+
+/**
+ * Stable BullMQ job id for one signed operation identity. BullMQ de-duplicates
+ * only while the job record exists; the PostgreSQL receipt is the durable
+ * guard across crashes, queue restores and completed-job eviction.
+ */
+export function platformActionJobId(identity: {
+  readonly installationId: string;
+  readonly applicationId: string;
+  readonly tenantId: string;
+  readonly nonce: string;
+}): string {
+  const digest = createHash("sha256")
+    .update(
+      [
+        identity.installationId,
+        identity.applicationId,
+        identity.tenantId,
+        identity.nonce,
+      ].join("\u0000"),
+    )
+    .digest("hex");
+  return `platform-action-${digest}`;
+}
 
 export type JobScope =
   | { scope: "publication"; publicationId: string }

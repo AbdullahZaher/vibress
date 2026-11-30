@@ -1,0 +1,27 @@
+M02C_TENANT_OFFBOARDING_DRILL_NON_DESTRUCTIVE
+run_at_utc=2026-11-29T17:16:49Z
+node=v24.22.3 pnpm=11.22.0
+postgres=PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+redis=redis_version:7.4.12
+s3_image=docker.io/pgsty/silo:RELEASE.2026-09-16T00-00-00Z@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
+source_sha256=d81ed7b5df2d25d755b8c705832d87250a39103a9dd8526e9eed049723419684
+working_tree_sha=377043785833dd050aa89109e56be7484f14b3dd
+working_tree_delta_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+--- migrations ---
+$ tsx src/migrate.ts
+Running migrations from /Users/abdullahzaher/vibress-m02a/packages/database/migrations...
+Migrations completed successfully.
+migration_exit=0
+e53bd82fbcd0503201ca98d8d49527f9c2927e342fc2795af4361c95f58cdb66
+--- drill ---
+M02C offboarding drill run=069b18df
+PASS 1 authorized request rejects cross-tenant lifecycle scope: assertLifecycleScope denied app A/tenant A scope for tenant B
+PASS 2 SQL export manifest is deterministic and count-accurate: digest=fe19ba662c2a549b count=2
+PASS 3 S3 object inventory is scoped to the requested tenant prefix: tenantA_objects=1 tenantB_objects=0
+PASS 4 BullMQ queued/delayed/dead-letter inventory is readable: waiting=1 delayed=1 failed=0
+PASS 5 retention/legal-hold and idempotent reconciliation fail closed: hold_complete=false reconciled=true
+PASS 9 retained receipt blocks tenant deletion (no resurrection path): FK RESTRICT enforced
+PASS 6/10 destructive deletion, legal-hold release and backup erasure NOT EXECUTED: governance-gated; backupErasureClaim=NOT_CLAIMED; no tombstone implemented
+SUMMARY 7/7 PASS
+drill_exit=0
+sha256=1ba60306c67df38b7864b645130e41de915c19b5c75b72653da704ed733d3ad9
