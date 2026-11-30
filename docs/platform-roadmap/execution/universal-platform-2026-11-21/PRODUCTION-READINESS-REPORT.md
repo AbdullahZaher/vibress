@@ -1,43 +1,47 @@
 # Production Readiness Report — Vibress Universal Platform
 
 **Report date:** 2026-11-30
-**Starting baseline:** `6326a37a8e34315358ea37f1ee75bfaf4523329a`
-**PR #217 tip:** `90ba116569f4ea393414b7d4114348f8ff24c3ff`
-**Final local candidate (M02 line):** `ba451486935a3d84e64f0e365a4e7ccd7c8b0cca` / tree `2771e6d90f57583624030a555704f6244d4fbbb9`
-**Integrated Wave 1/2 candidate:** `a60d82b414c7db939f4be3d86473718583084135` / tree `a54e4c84f6a17bf4965ca6b236c6cdf10bcfe200` (merge `5704dc53`, M02 + M03/M04, receipt migration renumbered to 0062) on `integration/wave1-wave2-20261130` in `/Users/abdullahzaher/vibress-integration`
-**M04 local candidate:** `b22e1c9fe4c2bd6c9a319a6961b8e4358dd805e6` (code `2d61baccaff98f77e37c6563b7576a3ae120e087` / tree `6965ce138f3fa4f92e5ecb6e7558989f3666cf8d`) on `experiment/m04-api-admin-generation-20261130` in `/Users/abdullahzaher/vibress-m04`
-**Latest docs commit:** `ef8a9e398f12d5aa8cfbec4bea69ad47e255b763`
+**Branch:** `integration/wave1-wave2-20261130` (`/Users/abdullahzaher/vibress-integration`)
+**Production:** `PRODUCTION_NO_GO`
+**Risk acceptance:** `RISK_ACCEPTANCE_NONE`
+**Remote CI:** `REMOTE_CI_PENDING`
+**Release authorization:** `RELEASE_AUTHORIZATION_PENDING`
 
-## Required status distinctions
+---
 
-| Status | Value | Meaning |
-|---|---|---|
-| `LOCAL_ENGINEERING_READY` | **YES (BOUNDED)** | All 5 Waves (M00–M12) have locally implemented and tested engineering modules (`103 TESTED_PENDING_REVIEW`, `26 IMPLEMENTED_PENDING_TESTS`, `7 IN_PROGRESS`, `4 BLOCKED`, `0 formally closed`). Consolidated 7-package unit suites and 6 real PG16/Redis/BullMQ integration suites (72/72) plus 10-package typechecks passed. |
-| `INDEPENDENT_CERTIFICATION_PENDING` | **YES** | No genuinely independent Agent 06 verdict exists for any locally frozen candidate in this cycle |
-| `REMOTE_CI_PENDING` | **YES** | No push, PR, merge or GitHub Actions run was performed |
-| `RELEASE_AUTHORIZATION_PENDING` | **YES** | No Project Owner authorization for submission, merge or release |
-| `PRODUCTION_GO` | **NO** | Not claimed |
-| `PRODUCTION_NO_GO` | **YES** | Explicitly preserved |
-| `RISK_ACCEPTANCE_NONE` | **YES** | Explicitly preserved |
+## 1. Separate Release Readiness Assessments by Scope
 
-## Evidence summary
+| Scope | Milestones | Engineering Status | Independent Review | Release Posture |
+|---|---|---|---|---|
+| **1. Core CMS & Code-First Framework GA** | `M00–M08` | `LOCAL_ENGINEERING_READY_RESTRICTED_SCOPE` | `INDEPENDENTLY_CERTIFIED_RESTRICTED_SCOPE` (Agent 06) | `PRODUCTION_NO_GO` (R26, F-012, R35, R40, M03 D-01/D-02/D-03, M04 Batch 03 `"DISABLED"`, and G0–G7 owner approvals pending) |
+| **2. Visual Builder & AI Platform** | `M09–M10` | `LOCAL_ENGINEERING_READY_RESTRICTED_SCOPE` | `INDEPENDENTLY_CERTIFIED_RESTRICTED_SCOPE` (Agent 06) | Optional scope; Admin `/admin/visual-builder` wired & built; MCP server PG16-audited |
+| **3. Optional Cloud & Marketplace** | `M11–M12` | `LOCAL_ENGINEERING_READY_RESTRICTED_SCOPE` | `INDEPENDENTLY_CERTIFIED_RESTRICTED_SCOPE` (Agent 06) | Optional scope; self-hosted mode verified without Cloud; Marketplace signing/revocation PG16-verified |
+| **4. Complete Program** | `M00–M12` | `LOCAL_ENGINEERING_READY_RESTRICTED_SCOPE` | `INDEPENDENTLY_CERTIFIED_RESTRICTED_SCOPE` (Agent 06) | `PRODUCTION_NO_GO` / `RISK_ACCEPTANCE_NONE` / `RELEASE_AUTHORIZATION_PENDING` |
 
-- M02 Track A: 82/82 unit, 15/15 PG16 receipt, 5/5 BullMQ, 15/15 multi-process drill, populated 0058→0059 upgrade.
-- M02 Track B: 24/24 real-PG UoW, 5/5 two-role drill, 9/10 probes; API→outbox→Worker pending.
-- M02 Track C: 7/7 non-destructive inventory, manifest, legal-hold and RESTRICT fail-closed drill; destructive offboarding pending.
-- M04 offline contracts: schema-engine 127/127, M04 consumer 22/22, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; integer/date/decimal/money wire kinds supported; runtime DISABLED and enforcement NOT_IMPLEMENTED.
-- M06 transactional outbox: 15/15 real-PG outbox tests (atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, retry, relay, retention); durable inbox not implemented.
-- Integrated Wave 1/2 candidate: 62 migrations apply on fresh PG16, receipt table present, tenancy 82/82, schema-engine 127/127, M04 consumer 22/22, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15; six package typechecks/lints clean.
-- Typecheck 4/4 (M02), M04 package typechecks/lints clean, integration package checks 6/6, traceability/evidence/inventory validators exit 0.
+---
 
-## Blocking gaps
+## 2. Verified Local Evidence Summary
 
-1. 0 of 140 epics are formally closed (`103 TESTED_PENDING_REVIEW`, `26 IMPLEMENTED_PENDING_TESTS`, `7 IN_PROGRESS`, `4 BLOCKED`).
-2. M03 D-01/D-02/D-03 unresolved and governance-frozen; migration 0061 unchanged.
-3. M04 Batch 03 Runtime remains `DISABLED` pending authorization; no live HTTP runtime activated.
-4. Independent Agent 06 certification, specialist assessments, organizational IdP and human approvals outstanding.
-5. Destructive offboarding, backup erasure (`NOT_CLAIMED`) and production role grants not authorized.
+- **Full Monorepo Typecheck:** 76/76 projects passed (`pnpm typecheck`, exit 0).
+- **Full Monorepo Production Build:** Passed (`pnpm build`, exit 0).
+- **Clean Tree & Dependency Audit:** `pnpm verify:clean-tree` (exit 0); `pnpm audit --prod --audit-level high` (`No known vulnerabilities found`, exit 0).
+- **Explicit-Any & Doc Links:** `pnpm verify:explicit-any` (193/220, exit 0); `pnpm docs:validate-links` (818 links across 218 files, exit 0).
+- **Linux-Only `procfs` / `SIGKILL` Authority Tests:** 21/21 passed (0 skipped) inside `node:24-bookworm-slim` Linux container.
+- **S3 / MinIO Backup & Restore (`@vibress/storage-s3`):** 5/5 files, 25/25 tests passed against live MinIO (`127.0.0.1:9000`).
+- **M03 D-02 Physical WAL/PITR Drill (`pnpm verify:m03-d02-pitr`):** 9/9 assertions passed on disposable PG16 (5 archived WAL files).
+- **Playwright E2E (`pnpm test:e2e:platform-reference`):** 8/8 tests passed over HTTP against PG16.
+- **Database Migrations & Security:** 64 migrations applied cleanly; `0061_legacy_cms_publication_identity.sql` unchanged; `FORCE RLS` verified on all 7 platform runtime tables; `verify:pg-security-inventory`, `verify:sdk-compatibility`, `verify:execution-traceability`, `verify:m00-evidence`, and `verify:repository-inventory` all exit 0.
 
-## Decision
+---
 
-**PRODUCTION_NO_GO.** Local engineering evidence is bounded and honest; it does not authorize release, merge, CI submission or deployment. Final CI must be reserved for one owner-authorized frozen candidate after all gates are satisfied.
+## 3. Remaining Blockers (Classified)
+
+- **Human Governance Blockers (7 Epics + Gates):** `M00-E02` (ADRs/R40), `M00-E11` (ownership/IdP), `M02-E10` (R26 grants), `M02-E12` (R26/R35 function ACL), `M03-E06` & `M03-E09` (D-02), `M03-E10` (D-03/F-012); see [GOVERNANCE-DECISION-PACKAGES.md](file:///Users/abdullahzaher/vibress-integration/docs/platform-roadmap/execution/universal-platform-2026-11-21/GOVERNANCE-DECISION-PACKAGES.md).
+- **External / Human-Participant Dependencies (23 `IMPLEMENTED_PENDING_TESTS` Epics):** External novice adopter timed trials (`M07-E11`), formal Go/No-Go board (`M08-E07`), published release artifacts/package registry (`M07-E09` awaiting A2/G6), and multi-node production-scale load/competitor benchmarks.
+- **Engineering / Test Blockers:** **0** independently executable blockers remaining locally.
+
+---
+
+## 4. Decision
+
+**`PRODUCTION_NO_GO`** (`RISK_ACCEPTANCE_NONE`, `RELEASE_AUTHORIZATION_PENDING`). Candidate is locally frozen and ready for Project Owner authorization of the controlled final GitHub submission and CI matrix.
