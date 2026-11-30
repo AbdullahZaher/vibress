@@ -47,11 +47,40 @@ M03 extended `FieldDefinition` with `integer`, `date`, `decimal`, `money`, `json
 
 The architecture and external-consumer runs used disposable local PostgreSQL 16 (`vibress_m04_arch` on `127.0.0.1:55433`) and locally packed artifacts only. No registry publish and no remote CI run occurred.
 
+## Follow-on: CRM-critical field kinds (integration candidate)
+
+On the integrated Wave 1/2 candidate, the offline compiler now supports four
+additional M03 field kinds with exact wire semantics:
+
+| Kind | Wire contract | Validation |
+|---|---|---|
+| `integer` | JSON integer within the safe-integer range | safe integer, bounds |
+| `date` | string, `format: date`, `YYYY-MM-DD` | real calendar date, leap years, year ≥ 0001 |
+| `decimal` | exact decimal string bounded by `precision`/`scale` | no exponent, no float, no excess digits |
+| `money` | object `{ amount: exact decimal string, currency: ^[A-Z]{3}$ }` | exact amount plus explicit currency, no extra keys |
+
+`json`, `media`, `localized` and `studio` remain fail-closed with
+`INVALID_CONTRACT`; they need a bounded JSON value schema and structural
+limits before they can be exposed.
+
+Executed on the integration candidate `4a5dc184` / tree `772c50bc`:
+
+| Check | Result |
+|---|---|
+| Schema-engine suite | **127/127 passed** (12 files) |
+| M04 consumer/OpenAPI suite | **22/22 passed** (2 files), 34-case internal/independent corpus |
+| Architecture boundaries | **9/9 passed** |
+| Schema-engine + consumer typecheck/lint | exit 0 |
+| External clean consumer | **PASS** — `documents=2`, `invalid_controls=6` |
+
+The external consumer fixture now includes all four kinds, so the independently
+validated OpenAPI document and generated TypeScript declarations cover them.
+
 ## Epic mapping (honest partial scope)
 
 | Epic | What exists | What does not exist | Status |
 |---|---|---|---|
-| M04-E01 CRUD operations compiler | Five bounded operations, validation, optimistic concurrency, pagination limits | Runtime executor, real filters/sort/export, extended field kinds | TESTED_PENDING_REVIEW (partial) |
+| M04-E01 CRUD operations compiler | Five bounded operations, validation, optimistic concurrency, pagination limits; integer/date/decimal/money wire kinds | Runtime executor, real filters/sort/export; JSON/media/localized/studio kinds remain fail-closed | TESTED_PENDING_REVIEW (partial) |
 | M04-E02 REST/OpenAPI generator | Offline OpenAPI 3.1 documents validated independently | HTTP routes, authenticated exposure, runtime errors | IN_PROGRESS |
 | M04-E03 Typed application SDK | Generated declarations and mock adapter in a clean external consumer | Real transport SDK, scopes, live error model | IN_PROGRESS |
 | M04-E04 Host-rendered Admin UI | Admin metadata and sanitized mock renderer | Host-rendered forms/list/detail/relations | IN_PROGRESS |

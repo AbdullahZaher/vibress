@@ -23,6 +23,7 @@ evidence that the merged candidate applies and passes its focused suites.
 - Merged: `831730ce6d49d99c61e8e544e0d5cf725c07a260` (M03/M04 line, includes M03 schema execution, authenticated approvals, legacy CMS identity and M04 contracts)
 - Merge commit: `5704dc5392c907398fbcd2f2b8af994ad2e400a5` / tree `cc21f585be580edc46cea76014f9f9280dc0580c`
 - Docs/inventory commit: `a60d82b414c7db939f4be3d86473718583084135` / tree `a54e4c84f6a17bf4965ca6b236c6cdf10bcfe200`
+- M04 field-kind code candidate: `4a5dc184124ae1ed00ea1800fef99537cd9400bc` / tree `772c50bc84f80225cf9dbdc4f8e27de33616e5d9`
 
 No push, PR, remote merge, GitHub Actions run, deployment or production change
 was performed.
@@ -62,12 +63,17 @@ All runs used Node `v24.22.3` and pnpm `11.22.0`.
 | Suite | Result |
 |---|---|
 | `@vibress/tenancy` | 82/82 |
-| `@vibress/schema-engine` | 126/126 |
-| `@vibress/m04-consumer-tests` | 21/21 |
+| `@vibress/schema-engine` | 127/127 |
+| `@vibress/m04-consumer-tests` | 22/22 (34-case internal/independent corpus) |
 | `tests/integration/m02-atomic-worker-receipts.test.ts` | 15/15 |
 | `tests/integration/m02-platform-action-worker.test.ts` | 5/5 |
 | `tests/architecture/platform-boundaries.test.ts` | 9/9 |
 | `tests/integration/outbox.test.ts` | 15/15 |
+
+The M04 follow-on adds exact wire contracts for `integer`, `date`, `decimal`
+and `money` (amount plus ISO-style currency). `json`, `media`, `localized` and
+`studio` remain fail-closed. The external clean consumer was re-run after the
+change: **PASS**, `documents=2`, `invalid_controls=6`.
 
 ### Static checks
 

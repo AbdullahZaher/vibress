@@ -25,9 +25,9 @@
 - M02 Track A: 82/82 unit, 15/15 PG16 receipt, 5/5 BullMQ, 15/15 multi-process drill, populated 0058→0059 upgrade.
 - M02 Track B: 24/24 real-PG UoW, 5/5 two-role drill, 9/10 probes; API→outbox→Worker pending.
 - M02 Track C: 7/7 non-destructive inventory, manifest, legal-hold and RESTRICT fail-closed drill; destructive offboarding pending.
-- M04 offline contracts: schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; runtime DISABLED and enforcement NOT_IMPLEMENTED.
+- M04 offline contracts: schema-engine 127/127, M04 consumer 22/22, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; integer/date/decimal/money wire kinds supported; runtime DISABLED and enforcement NOT_IMPLEMENTED.
 - M06 transactional outbox: 15/15 real-PG outbox tests (atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, retry, relay, retention); durable inbox not implemented.
-- Integrated Wave 1/2 candidate: 62 migrations apply on fresh PG16, receipt table present, tenancy 82/82, schema-engine 126/126, M04 consumer 21/21, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15; six package typechecks/lints clean.
+- Integrated Wave 1/2 candidate: 62 migrations apply on fresh PG16, receipt table present, tenancy 82/82, schema-engine 127/127, M04 consumer 22/22, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15; six package typechecks/lints clean.
 - Typecheck 4/4 (M02), M04 package typechecks/lints clean, integration package checks 6/6, traceability/evidence/inventory validators exit 0.
 
 ## Blocking gaps

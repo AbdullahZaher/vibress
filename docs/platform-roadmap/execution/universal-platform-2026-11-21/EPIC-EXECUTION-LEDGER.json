@@ -3316,9 +3316,9 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
+        "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
         "pullRequest": null,
-        "branch": "experiment/m04-api-admin-generation-20261130"
+        "branch": "integration/wave1-wave2-20261130"
       },
       "evidence": {
         "sourcePaths": [
@@ -3329,7 +3329,8 @@
         "ciRunUrls": [],
         "notes": [
           "Offline CRUD contract compiler integrated on M04 branch (candidate 2d61bacc): schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS. Runtime DISABLED; extended M03 field kinds fail closed; no live executor.",
-          "Integrated Wave 1/2 candidate a60d82b4 re-ran schema-engine 126/126 and M04 consumer 21/21 with the M02 line present; runtime remains DISABLED."
+          "Integrated Wave 1/2 candidate a60d82b4 re-ran schema-engine 126/126 and M04 consumer 21/21 with the M02 line present; runtime remains DISABLED.",
+          "Integration candidate 4a5dc184 adds exact wire contracts for integer, date, decimal and money (amount plus ISO-style currency): schema-engine 127/127, M04 consumer 22/22, external consumer PASS. JSON/media/localized/studio remain fail-closed; runtime DISABLED; no live executor."
         ]
       },
       "independentReview": {
@@ -3362,18 +3363,20 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
+        "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
         "pullRequest": null,
-        "branch": "experiment/m04-api-admin-generation-20261130"
+        "branch": "integration/wave1-wave2-20261130"
       },
       "evidence": {
         "sourcePaths": [
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
-          "OpenAPI 3.1 documents validated by an independent jsonschema validator in a clean external consumer (documents=2, invalid_controls=6). No HTTP routes, authenticated exposure or runtime error model."
+          "OpenAPI 3.1 documents validated by an independent jsonschema validator in a clean external consumer (documents=2, invalid_controls=6). No HTTP routes, authenticated exposure or runtime error model.",
+          "OpenAPI 3.1 document on integration candidate 4a5dc184 includes integer/date/decimal/money schemas and was re-validated by the independent external consumer (documents=2, invalid_controls=6). No HTTP routes or authenticated exposure."
         ]
       },
       "independentReview": {
@@ -3406,18 +3409,20 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
+        "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
         "pullRequest": null,
-        "branch": "experiment/m04-api-admin-generation-20261130"
+        "branch": "integration/wave1-wave2-20261130"
       },
       "evidence": {
         "sourcePaths": [
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
-          "Generated TypeScript declarations and mock-only adapter verified in a clean external consumer using local tarballs only. No real transport SDK, scopes or live error model."
+          "Generated TypeScript declarations and mock-only adapter verified in a clean external consumer using local tarballs only. No real transport SDK, scopes or live error model.",
+          "Generated TypeScript declarations on integration candidate 4a5dc184 cover integer/date/decimal/money and were compiled and executed in the clean external consumer using local tarballs only. No real transport SDK or live error model."
         ]
       },
       "independentReview": {
@@ -3449,18 +3454,20 @@
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
+        "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
         "pullRequest": null,
-        "branch": "experiment/m04-api-admin-generation-20261130"
+        "branch": "integration/wave1-wave2-20261130"
       },
       "evidence": {
         "sourcePaths": [
-          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md"
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
         "testNames": [],
         "ciRunUrls": [],
         "notes": [
-          "Admin metadata and sanitized mock renderer tested; no host-rendered Admin forms, list, detail or relations."
+          "Admin metadata and sanitized mock renderer tested; no host-rendered Admin forms, list, detail or relations.",
+          "Admin metadata on integration candidate 4a5dc184 maps integer to number, date to date and money to money widgets; sanitized mock renderer still only. No host-rendered Admin runtime."
         ]
       },
       "independentReview": {

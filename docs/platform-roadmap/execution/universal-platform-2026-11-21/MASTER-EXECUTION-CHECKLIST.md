@@ -184,9 +184,9 @@
 - M02 Track A atomic receipts: 15/15 PG16 receipt tests, 5/5 BullMQ worker tests, 15/15 multi-process drill (2 sub-items pending).
 - M02 Track B authorization: 24/24 real-PG UoW tests, 5/5 two-role concurrency drill, 9/10 probes covered; API→outbox→Worker not executed.
 - M02 Track C offboarding: 7/7 non-destructive SQL/S3/Redis inventory, manifest, legal-hold and RESTRICT fail-closed proof; destructive gates not executed.
-- M04 offline API/Admin contracts: schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; runtime DISABLED, enforcement NOT_IMPLEMENTED.
+- M04 offline API/Admin contracts: schema-engine 127/127, M04 consumer 22/22, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; integer/date/decimal/money kinds supported; runtime DISABLED, enforcement NOT_IMPLEMENTED.
 - M06 transactional outbox: 15/15 real-PG tests; durable inbox, tenant-scoped replay and fault matrix remain open.
-- Wave 1/2 integration candidate: 62 migrations on fresh PG16 with the M02 receipt migration renumbered to 0062; tenancy 82/82, schema-engine 126/126, M04 consumer 21/21, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15.
+- Wave 1/2 integration candidate: 62 migrations on fresh PG16 with the M02 receipt migration renumbered to 0062; tenancy 82/82, schema-engine 127/127, M04 consumer 22/22, receipts 15/15, worker 5/5, architecture 9/9, outbox 15/15.
 - Frozen local candidates: `60f61bc3`, `50829d13`, `ba451486`, M04 `2d61bacc`, integrated `a60d82b4` (see STATUS-AND-BASELINE.md for full SHAs and trees).
 
 No push, PR, merge, CI run, production grant, deletion, publication or deployment was performed. No Epic is formally closed. Independent review remains pending.
