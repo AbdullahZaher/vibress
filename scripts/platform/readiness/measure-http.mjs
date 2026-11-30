@@ -15,19 +15,25 @@ if (process.env.READINESS_CRM_ORIGIN || process.env.READINESS_CRM_TOKEN) {
   const crm = new URL(process.env.READINESS_CRM_ORIGIN ?? "");
   const tenant = process.env.READINESS_CRM_TENANT;
   if (!loopback(crm) || !process.env.READINESS_CRM_TOKEN || !tenant) throw new Error("CRM workload requires a loopback fixture, synthetic bearer token and tenant");
+  if (process.env.READINESS_REQUIRE_SAME_STACK === "1" && crm.origin !== origin.origin) throw new Error("CRM and CMS must share the staging TLS origin");
   scenarios.push({ name: "crm-customers", url: new URL("/crm/customers", crm), p95Ms: 250, p99Ms: 500,
     headers: { Authorization: `Bearer ${process.env.READINESS_CRM_TOKEN}`, "x-tenant-id": tenant } });
 }
+const profile = process.env.READINESS_PROFILE ?? "short";
+if (!["short", "extended"].includes(profile)) throw new Error("Unknown readiness profile");
+// The extended local profile sustains the previous fixture rate for 10 minutes
+// and triples the diagnostic burst window; it does not raise the load ceiling.
+const extended = profile === "extended";
 const phases = [
-  { name: "load", seconds: 15, concurrency: 4, capRps: 12, minRps: 8, maxErrorRate: 0 },
-  { name: "stress", seconds: 20, concurrency: 16, capRps: 48 },
-  { name: "short-soak", seconds: 120, concurrency: 6, capRps: 18, minRps: 12, maxErrorRate: 0 },
+  { name: "load", seconds: extended ? 60 : 15, concurrency: 4, capRps: 12, minRps: 8, maxErrorRate: 0 },
+  { name: "stress", seconds: extended ? 60 : 20, concurrency: 16, capRps: 48 },
+  { name: extended ? "extended-local-soak" : "short-soak", seconds: extended ? 600 : 120, concurrency: 6, capRps: 18, minRps: 12, maxErrorRate: 0 },
 ];
 // This intentionally measures a small single-host workload, not regional
 // latency or a capacity claim. Separate status accounting exposes throttling.
 const selected = process.env.READINESS_SCENARIO ? scenarios.filter(({ name }) => name === process.env.READINESS_SCENARIO) : scenarios;
 if (selected.length === 0) throw new Error("Unknown readiness workload");
-console.log(JSON.stringify({ profile: "local-readiness-v1", budgets: selected.map(({ name, p95Ms, p99Ms }) => ({ name, p95Ms, p99Ms })), phases }));
+console.log(JSON.stringify({ profile: `local-readiness-v1-${profile}`, budgets: selected.map(({ name, p95Ms, p99Ms }) => ({ name, p95Ms, p99Ms })), phases }));
 const percentile = (values, p) => values.length ? Number(values[Math.ceil(p * values.length) - 1].toFixed(2)) : null;
 let failed = false;
 for (const scenario of selected) {

@@ -107,7 +107,7 @@ function readIfExists(file) {
 }
 
 /** Parse all Wave checklists. Returns parsed epics plus structural issues. */
-export function parseWaveDocs(repoRoot) {
+export function parseWaveDocs(repoRoot, read = readIfExists) {
   const epics = [];
   const issues = [];
   const seen = new Map();
@@ -115,7 +115,7 @@ export function parseWaveDocs(repoRoot) {
 
   for (const wave of WAVES) {
     const file = path.join(repoRoot, EXECUTION_DOCS_DIR, wave.file);
-    const body = readIfExists(file);
+    const body = read(file);
     if (body === null) {
       issues.push(`${wave.file}: wave checklist is missing`);
       continue;
@@ -168,23 +168,23 @@ export function parseWaveDocs(repoRoot) {
 }
 
 /** Parse the normative milestone specifications and verify the same Epic set. */
-export function parseMilestoneDocs(repoRoot) {
+export function parseMilestoneDocs(repoRoot, read = readIfExists, list = (directory) => fs.existsSync(directory) ? fs.readdirSync(directory) : null) {
   const epics = new Map();
   const issues = [];
   const directory = path.join(repoRoot, MILESTONE_DOCS_DIR);
-  if (!fs.existsSync(directory)) {
+  const available = list(directory);
+  if (!available) {
     return { epics, issues: [`${MILESTONE_DOCS_DIR}: milestone directory is missing`] };
   }
   for (const milestone of MILESTONES) {
     const prefix = `${milestone.id}-`;
-    const file = fs
-      .readdirSync(directory)
-      .find((name) => name.startsWith(prefix) && name.endsWith(".md"));
+    const file = available.find((name) => name.startsWith(prefix) && name.endsWith(".md"));
     if (!file) {
       issues.push(`${MILESTONE_DOCS_DIR}: missing specification for ${milestone.id}`);
       continue;
     }
-    const body = fs.readFileSync(path.join(directory, file), "utf8");
+    const body = read(path.join(directory, file));
+    if (body === null) { issues.push(`${file}: specification is not a regular file`); continue; }
     for (const match of body.matchAll(/^### (M\d{2}-E\d{2}) — (.+)$/gm)) {
       const [, id, title] = match;
       if (epics.has(id)) issues.push(`${file}: duplicate Epic ${id}`);
@@ -511,9 +511,9 @@ export function renderMarkdownLedger(registry) {
   return lines.join("\n");
 }
 
-export function loadRegistry(repoRoot) {
+export function loadRegistry(repoRoot, read = readIfExists) {
   const file = path.join(repoRoot, REGISTRY_PATH);
-  const body = readIfExists(file);
+  const body = read(file);
   if (body === null) return null;
   return JSON.parse(body);
 }

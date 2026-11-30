@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Authoritative fail-closed release gate & governance evaluator. */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRegistry, parseMilestoneDocs, parseWaveDocs, validateLedger } from "./platform/execution/epic-ledger.mjs";
@@ -121,6 +121,9 @@ export function evaluateEvidence({
     const prerequisites = id === COMPLETE_SCOPE ? Object.keys(RELEASE_SCOPES).filter((key) => key !== COMPLETE_SCOPE) : [];
     const blockingScopes = prerequisites.filter((key) => scopes[key].verdict !== "GO" || !authenticated ||
       authority.configurationSha256 !== scopes[key].configurationSha256 ||
+      authority.build.id !== scopes[key].build.id || authority.build.run !== scopes[key].build.run ||
+      authority.build.provenance !== scopes[key].build.provenance ||
+      Object.entries(authority.build.sboms).some(([artifact, hash]) => scopes[key].build.sboms[artifact] !== hash) ||
       Object.entries(authority.artifacts).some(([artifact, hash]) => scopes[key].artifacts[artifact] !== hash));
     const blockingGates = Object.keys(gates).filter((key) => gates[key].status !== "APPROVED");
     const go = technical && mergeReady && reviewer?.verdict === "ACCEPT" && blockingScopes.length === 0 &&
@@ -130,6 +133,9 @@ export function evaluateEvidence({
       verdict: go ? "GO" : "PRODUCTION_NO_GO",
       authorityStatus, reviewer, artifacts: authenticated ? authority.artifacts : null,
       configurationSha256: authenticated ? authority.configurationSha256 : null,
+      manifestHash: authenticated ? authority.manifestHash : null,
+      bundleHash: authenticated ? authority.bundleHash : null,
+      evidence: authenticated ? authority.evidence : null,
       build: authenticated ? authority.build : null,
       blockingGates, blockingScopes, pendingEpics, gates,
       decisions: Object.fromEntries(Object.entries(owner).filter(([key]) => key.startsWith("DEC-"))),
@@ -157,15 +163,29 @@ export function evaluateEvidence({
   };
 }
 
-function main() {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  const candidate = { sha: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), dirty: Boolean(git("status", "--porcelain", "--untracked-files=all")) };
-  const ledger = loadRegistry(root);
+export function evaluateCheckout({ root, selectedScope, trustFile, trustSha256, bundleDir }) {
+  root = realpathSync(root);
+  const git = (...args) => execFileSync("git", ["-c", "core.fsmonitor=false", ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  if (path.resolve(git("rev-parse", "--show-toplevel")) !== path.resolve(root)) throw new Error("CANDIDATE_ROOT_MISMATCH");
+  const sha = git("rev-parse", "HEAD^{commit}");
+  const candidate = { sha, tree: git("rev-parse", `${sha}^{tree}`), dirty: Boolean(git("status", "--porcelain", "--untracked-files=all")) };
+  const entries = new Map(git("ls-tree", "-rtz", candidate.tree).split("\0").filter((entry) => /^(?:100(?:644|755) blob|040000 tree) /.test(entry)).map((entry) => {
+    const tab = entry.indexOf("\t");
+    const [, type, oid] = entry.slice(0, tab).split(" ");
+    return [entry.slice(tab + 1), { type, oid }];
+  }));
+  const sourceExists = (p) => typeof p === "string" && entries.has(p);
+  const read = (file) => {
+    const entry = entries.get(path.relative(root, file));
+    return entry?.type === "blob" ? git("cat-file", "blob", entry.oid) : null;
+  };
+  const list = (directory) => {
+    const rel = path.relative(root, directory);
+    return entries.get(rel)?.type === "tree" ? [...entries.keys()].filter((p) => path.dirname(p) === rel).map((p) => path.basename(p)) : null;
+  };
+  const ledger = loadRegistry(root, read);
   if (!ledger) throw new Error("Missing canonical Epic ledger");
-  const { errors } = validateLedger(ledger, parseWaveDocs(root), parseMilestoneDocs(root));
-  const tracked = new Set(git("ls-tree", "-rtz", candidate.tree).split("\0").filter((entry) => /^(?:100(?:644|755) blob|040000 tree) /.test(entry)).map((entry) => entry.slice(entry.indexOf("\t") + 1)));
-  const sourceExists = (p) => typeof p === "string" && tracked.has(p);
+  const { errors } = validateLedger(ledger, parseWaveDocs(root, read), parseMilestoneDocs(root, read, list));
   const cache = new Map();
   const reviewApplies = (sha, paths) => {
     if (!/^[0-9a-f]{40}$/.test(sha) || !paths.every(sourceExists)) return false;
@@ -182,21 +202,11 @@ function main() {
     }
     return cache.get(key);
   };
-  const readOptional = (name) => {
-    const p = path.join(root, execDir, name);
-    return existsSync(p) ? readFileSync(p, "utf8") : "";
-  };
+  const readOptional = (name) => read(path.join(root, execDir, name)) ?? "";
   const register = readOptional("FINAL-OWNER-DECISION-REGISTER.md");
   const governance = readOptional("AI-NATIVE-EVIDENCE-BASED-GOVERNANCE-V1.md");
-  const args = process.argv.slice(2);
-  const scopeArgs = args.filter((arg) => arg.startsWith("--scope="));
-  if (scopeArgs.length > 1 || args.some((arg) => arg !== "--require-go" && !arg.startsWith("--scope="))) throw new Error("INVALID_RELEASE_EVALUATOR_ARGUMENTS");
-  if (args.includes("--require-go") && scopeArgs.length !== 1) throw new Error("EXPLICIT_RELEASE_SCOPE_REQUIRED");
-  const selectedScope = scopeArgs.length ? scopeArgs[0].slice("--scope=".length) : COMPLETE_SCOPE;
-  const { records, errors: authorityErrors } = loadReleaseAuthority({ root, candidate, requirements: ownerRequirements,
-    trustFile: process.env.VIBRESS_RELEASE_TRUST_FILE, trustSha256: process.env.VIBRESS_RELEASE_TRUST_SHA256,
-    bundleDir: process.env.VIBRESS_RELEASE_EVIDENCE_DIR });
-  const result = evaluateEvidence({
+  const { records, errors: authorityErrors } = loadReleaseAuthority({ root, candidate, requirements: ownerRequirements, trustFile, trustSha256, bundleDir });
+  return evaluateEvidence({
     epics: ledger.epics,
     evidence: { sourceExists, reviewApplies },
     candidate,
@@ -205,7 +215,18 @@ function main() {
     governanceRecorded: /^\*\*Status:\*\* `ADOPTED_BY_PROJECT_OWNER \(\d{4}-\d{2}-\d{2}\)`/m.test(governance),
     selectedScope, authorityRecords: records, authorityErrors,
   });
+}
+
+function main() {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const args = process.argv.slice(2);
+  const scopeArgs = args.filter((arg) => arg.startsWith("--scope="));
+  if (scopeArgs.length > 1 || args.some((arg) => arg !== "--require-go" && !arg.startsWith("--scope="))) throw new Error("INVALID_RELEASE_EVALUATOR_ARGUMENTS");
+  if (args.includes("--require-go") && scopeArgs.length !== 1) throw new Error("EXPLICIT_RELEASE_SCOPE_REQUIRED");
+  const selectedScope = scopeArgs.length ? scopeArgs[0].slice("--scope=".length) : COMPLETE_SCOPE;
+  const result = evaluateCheckout({ root, selectedScope, trustFile: process.env.VIBRESS_RELEASE_TRUST_FILE,
+    trustSha256: process.env.VIBRESS_RELEASE_TRUST_SHA256, bundleDir: process.env.VIBRESS_RELEASE_EVIDENCE_DIR });
   console.log(JSON.stringify(result, null, 2));
-  if (errors.length || (process.argv.includes("--require-go") && result.finalPosture !== "GO")) process.exitCode = 1;
+  if (result.ledgerErrors.length || (args.includes("--require-go") && result.finalPosture !== "GO")) process.exitCode = 1;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

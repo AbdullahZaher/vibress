@@ -2407,7 +2407,8 @@
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Post-integration pin reconciliation: No permanent approved R26 provisioning grant migration pin. Do not treat docs or reversible local provisioning as implementation of the reserved decision."
         ]
       },
       "independentReview": {
@@ -2612,7 +2613,8 @@
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Post-integration pin reconciliation: No pinned permanent ACL decision. Effective PUBLIC EXECUTE and ownership regression checks are narrower than the full inventory and revocation requirements."
         ]
       },
       "independentReview": {
@@ -2893,7 +2895,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/schema.ts, packages/schema-engine/src/__tests__/schema.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -2947,7 +2950,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/historical-v1-digests.test.ts, packages/schema-engine/src/operator-contract.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3002,7 +3006,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/physical-contract.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3055,7 +3060,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/planning.ts, packages/schema-engine/src/__tests__/planning.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3110,7 +3116,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/dynamic-record.ts, tests/integration/m03-dynamic-resource.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3217,7 +3224,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/schema.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3272,7 +3280,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/planning.test.ts, packages/schema-engine/src/operator-contract.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3368,7 +3377,9 @@
         "sourcePaths": [],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Post-integration pin reconciliation: No pinned accepted implementation of the final topology and legacy compatibility matrix. Keep F-012 and 0061 mapping decisions distinct from fixture migrations."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3423,7 +3434,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/historical-v1-digests.test.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {

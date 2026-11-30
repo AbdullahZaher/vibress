@@ -14,6 +14,9 @@ const sha256 = /^[0-9a-f]{64}$/;
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const signatureDomain = "vibress:detached-release-authority:v1\0";
 const verified = new WeakSet();
+const repositoryUri = "git+https://github.com/AbdullahZaher/vibress";
+const provenanceType = "https://slsa.dev/provenance/v1";
+const maxMetadata = 16 * 1024 * 1024;
 
 function ensure(ok, status = "INVALID_AUTHORITY_RECORD") {
   if (!ok) throw new Error(status);
@@ -61,7 +64,7 @@ function pinsFor(trust) {
   return pins;
 }
 
-function fileDigest(file) {
+export function fileDigest(file) {
   const fd = openSync(file, "r");
   try {
     ensure(fstatSync(fd).isFile(), "INVALID_EVIDENCE_BLOB");
@@ -74,14 +77,52 @@ function fileDigest(file) {
   }
 }
 
-/** Both signers authorize the exact same scope, source and verified evidence bytes. */
-export function verifyReleaseAuthority({ bundle, trust, candidate, scope, verifyBlob, allowedOwnerRecords, now = Date.now() }) {
+function checkBuilderEvidence(manifest, build, pins, readEvidenceBlob) {
+  const read = (hash) => {
+    const bytes = readEvidenceBlob(hash);
+    ensure(Buffer.isBuffer(bytes) && bytes.length <= maxMetadata && digest(bytes) === hash, "UNVERIFIED_BUILDER_EVIDENCE");
+    return parseCanonical(bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes);
+  };
+  const configuration = read(manifest.configurationSha256);
+  const holds = configuration?.defaults;
+  ensure(configuration?.version === 1 && exact(holds, ["visualBuilder", "m04Batch03", "delta08", "p07RcC"]) &&
+    Object.values(holds).every((enabled) => enabled === false) && configuration.backupErasureClaim === "NOT_CLAIMED" &&
+    configuration.publicNpmPublication === false, "UNAPPROVED_RELEASE_CONFIGURATION");
+  const provenance = read(manifest.provenance);
+  const subjects = REQUIRED_ARTIFACTS.map((name) => ({ name, digest: { sha256: manifest.artifacts[name] } }));
+  const definition = provenance?.predicate?.buildDefinition;
+  const details = provenance?.predicate?.runDetails;
+  const sources = Array.isArray(definition?.resolvedDependencies) ? definition.resolvedDependencies.filter((source) => source?.uri === repositoryUri) : [];
+  ensure(provenance?._type === "https://in-toto.io/Statement/v1" && provenance.predicateType === provenanceType &&
+    Array.isArray(provenance.subject) && provenance.subject.length === subjects.length && subjects.every(({ name, digest: expected }) =>
+      provenance.subject.filter((s) => exact(s, ["name", "digest"]) && s.name === name && exact(s.digest, ["sha256"]) && s.digest.sha256 === expected.sha256).length === 1) &&
+    definition?.buildType === "https://github.com/AbdullahZaher/vibress/build/production/v1" &&
+    definition.externalParameters?.configurationSha256 === manifest.configurationSha256 &&
+    sources.length === 1 && sources[0].digest?.gitCommit === manifest.source.sha && sources[0].digest?.gitTree === manifest.source.tree &&
+    details?.builder?.id === pins.builder.id && details.metadata?.invocationId === build.run, "INVALID_BUILD_PROVENANCE");
+  for (const name of REQUIRED_ARTIFACTS) {
+    const sbom = read(manifest.sboms[name]);
+    const described = sbom?.documentDescribes;
+    const packages = sbom?.packages;
+    ensure(sbom?.spdxVersion === "SPDX-2.3" && sbom.dataLicense === "CC0-1.0" && sbom.SPDXID === "SPDXRef-DOCUMENT" &&
+      typeof sbom.documentNamespace === "string" && sbom.documentNamespace.startsWith("https://") &&
+      Array.isArray(described) && Array.isArray(packages) && packages.filter((pkg) =>
+        pkg?.name === name && typeof pkg.SPDXID === "string" && described.filter((id) => id === pkg.SPDXID).length === 1 &&
+        packages.filter((other) => other?.SPDXID === pkg.SPDXID).length === 1 && Array.isArray(pkg.checksums) &&
+        pkg.checksums.filter((sum) => sum?.algorithm === "SHA256").length === 1 &&
+        pkg.checksums.some((sum) => sum?.algorithm === "SHA256" && sum.checksumValue === manifest.artifacts[name])).length === 1,
+    "INVALID_ARTIFACT_SBOM");
+  }
+}
+
+/** All signers authorize the exact same scope, source and verified evidence bytes. */
+export function verifyReleaseAuthority({ bundle, trust, candidate, scope, verifyBlob, readEvidenceBlob, allowedOwnerRecords, now = Date.now() }) {
   ensure(Object.hasOwn(RELEASE_SCOPES, scope), "INVALID_RELEASE_SCOPE");
   const pins = pinsFor(trust);
   ensure(!candidate.dirty, "INVALID_OR_UNFROZEN_EVIDENCE");
   ensure(exact(bundle, ["manifest", "owner", "reviewer", "build"]));
   const { manifest } = bundle;
-  ensure(exact(manifest, ["version", "scope", "source", "issuedAt", "expiresAt", "artifacts", "evidence", "configurationSha256"]) && manifest.version === 1);
+  ensure(exact(manifest, ["version", "scope", "source", "issuedAt", "expiresAt", "artifacts", "evidence", "configurationSha256", "provenance", "sboms"]) && manifest.version === 2);
   ensure(manifest.scope === scope, "INVALID_RELEASE_SCOPE");
   const current = trust.current;
   ensure(current && typeof current === "object" && !Array.isArray(current) && Object.entries(current).every(([key, hash]) =>
@@ -116,14 +157,16 @@ export function verifyReleaseAuthority({ bundle, trust, candidate, scope, verify
     ensure(!Object.hasOwn(ownerRecords, record.id), "CONTRADICTORY_OR_DUPLICATE_OWNER_DECISIONS");
     ownerRecords[record.id] = record.outcome;
   }
-  ensure(exact(manifest.artifacts, REQUIRED_ARTIFACTS) && exact(manifest.evidence, ["independentReview", "verificationReport"]) &&
-    reviewer.reportSha256 === manifest.evidence.independentReview && reviewer.reportSha256 !== manifest.evidence.verificationReport, "INVALID_EVIDENCE_MANIFEST");
-  const hashes = [...Object.values(manifest.artifacts), ...Object.values(manifest.evidence), manifest.configurationSha256];
+  ensure(exact(manifest.artifacts, REQUIRED_ARTIFACTS) && exact(manifest.sboms, REQUIRED_ARTIFACTS) &&
+    exact(manifest.evidence, ["independentReview", "verificationReport"]) && reviewer.reportSha256 === manifest.evidence.independentReview &&
+    reviewer.reportSha256 !== manifest.evidence.verificationReport, "INVALID_EVIDENCE_MANIFEST");
+  const hashes = [...Object.values(manifest.artifacts), ...Object.values(manifest.evidence), manifest.configurationSha256, manifest.provenance, ...Object.values(manifest.sboms)];
   ensure(hashes.every((hash) => typeof hash === "string" && sha256.test(hash)), "INVALID_EVIDENCE_MANIFEST");
   for (const hash of new Set(hashes)) ensure(verifyBlob(hash) === true, "UNVERIFIED_EVIDENCE_BLOB");
-  const result = Object.freeze({ scope, sha: candidate.sha, tree: candidate.tree, expires, manifestHash,
-    configurationSha256: manifest.configurationSha256, artifacts: Object.freeze({ ...manifest.artifacts }),
-    build: Object.freeze({ id: pins.builder.id, run: build.run }), ownerRecords: Object.freeze(ownerRecords),
+  checkBuilderEvidence(manifest, build, pins, readEvidenceBlob);
+  const result = Object.freeze({ scope, sha: candidate.sha, tree: candidate.tree, expires, manifestHash, bundleHash: current[scope],
+    evidence: Object.freeze({ ...manifest.evidence }), configurationSha256: manifest.configurationSha256, artifacts: Object.freeze({ ...manifest.artifacts }),
+    build: Object.freeze({ id: pins.builder.id, run: build.run, provenance: manifest.provenance, sboms: Object.freeze({ ...manifest.sboms }) }), ownerRecords: Object.freeze(ownerRecords),
     reviewer: Object.freeze({ id: pins.reviewer.id, verdict: reviewer.verdict, session: reviewer.session }) });
   verified.add(result);
   return result;
@@ -168,7 +211,19 @@ export function loadReleaseAuthority({ root, trustFile, trustSha256, bundleDir, 
         const bytes = readFileSync(detached(root, bundleFile));
         ensure(bytes.length <= 1024 * 1024, "INVALID_AUTHORITY_RECORD");
         const bundle = parseCanonical(bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes);
-        records[scope] = verifyReleaseAuthority({ bundle, trust, candidate, scope, verifyBlob, allowedOwnerRecords: requirements(scope) });
+        const readEvidenceBlob = (hash) => {
+          const fd = openSync(detached(root, path.join(directory, "blobs", hash)), "r");
+          try {
+            const stat = fstatSync(fd);
+            ensure(stat.isFile() && stat.size <= maxMetadata, "INVALID_EVIDENCE_BLOB");
+            const bytes = Buffer.alloc(stat.size);
+            let offset = 0;
+            for (let count; offset < bytes.length && (count = readSync(fd, bytes, offset, bytes.length - offset));) offset += count;
+            ensure(offset === bytes.length, "INVALID_EVIDENCE_BLOB");
+            return bytes;
+          } finally { closeSync(fd); }
+        };
+        records[scope] = verifyReleaseAuthority({ bundle, trust, candidate, scope, verifyBlob, readEvidenceBlob, allowedOwnerRecords: requirements(scope) });
       } catch (error) {
         errors[scope] = error.code === "ENOENT" ? "MISSING_AUTHORITY_OR_EVIDENCE_FILE" : status(error);
       }
