@@ -136,3 +136,60 @@ export function recordCloudUsageEvent(
     }),
   });
 }
+
+/**
+ * M11-E06: PostgreSQL-backed durable idempotent cloud usage metering with transaction-scoped RLS.
+ */
+export async function recordCloudUsageEventPg(input: {
+  readonly pool: { connect: () => Promise<{ query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>; release: () => void }> };
+  readonly installationId: string;
+  readonly applicationId: string;
+  readonly tenantId: string;
+  readonly eventId: string;
+  readonly units: number;
+  readonly quotaUnits: number;
+  readonly providerMode: "disposable-test";
+}): Promise<{ readonly status: "RECORDED" | "DUPLICATE_IGNORED"; readonly usedUnits: number }> {
+  if (input.units <= 0) throw new CloudDeploymentError("usage units must be positive");
+  const client = await input.pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('vibress.application_id', $1, true)", [input.applicationId]);
+    await client.query("SELECT set_config('vibress.tenant_id', $1, true)", [input.tenantId]);
+
+    const existing = await client.query(
+      `SELECT 1 FROM platform_cloud_usage_events
+       WHERE installation_id = $1 AND application_id = $2 AND tenant_id = $3 AND event_id = $4`,
+      [input.installationId, input.applicationId, input.tenantId, input.eventId],
+    );
+    const sumRes = await client.query(
+      `SELECT COALESCE(SUM(units), 0)::int AS total
+       FROM platform_cloud_usage_events
+       WHERE installation_id = $1 AND application_id = $2 AND tenant_id = $3`,
+      [input.installationId, input.applicationId, input.tenantId],
+    );
+    const currentTotal = Number(sumRes.rows[0]?.total ?? 0);
+
+    if (existing.rows.length > 0) {
+      await client.query("COMMIT");
+      return Object.freeze({ status: "DUPLICATE_IGNORED" as const, usedUnits: currentTotal });
+    }
+    if (currentTotal + input.units > input.quotaUnits) {
+      await client.query("ROLLBACK");
+      throw new CloudDeploymentError("CLOUD_QUOTA_EXCEEDED");
+    }
+
+    await client.query(
+      `INSERT INTO platform_cloud_usage_events (installation_id, application_id, tenant_id, event_id, units, provider_mode)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [input.installationId, input.applicationId, input.tenantId, input.eventId, input.units, input.providerMode],
+    );
+    await client.query("COMMIT");
+    return Object.freeze({ status: "RECORDED" as const, usedUnits: currentTotal + input.units });
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}

@@ -9,3 +9,4 @@ export * from "./agent-platform";
 export * from "./agent-eval-harness";
 export * from "./cloud-deployment";
 export * from "./enterprise-adapter";
+export * from "./process-sandbox";
