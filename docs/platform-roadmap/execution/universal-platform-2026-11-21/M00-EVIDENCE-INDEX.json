@@ -3,7 +3,7 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "7b8273d40acd417e69fc726a7d61eae5217be1dfa501135ae9644c9b963325b0"
+      "sha256": "d93d5f19ac13dbd929594334c04c434f601d0139cf348983d3a2ed995a884ef1"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
@@ -407,6 +407,7 @@
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-D03-TRUSTED-OWNER-APPROVAL-PACKAGE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M03-DEPENDENCY-RECOVERY-HANDOFF.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
+      "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/POSTGRES-SECURITY-INVENTORY.json",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/SDK-COMPATIBILITY-INVENTORY.json",

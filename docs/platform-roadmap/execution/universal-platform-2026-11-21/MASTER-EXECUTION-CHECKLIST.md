@@ -185,6 +185,7 @@
 - M02 Track B authorization: 24/24 real-PG UoW tests, 5/5 two-role concurrency drill, 9/10 probes covered; API→outbox→Worker not executed.
 - M02 Track C offboarding: 7/7 non-destructive SQL/S3/Redis inventory, manifest, legal-hold and RESTRICT fail-closed proof; destructive gates not executed.
 - M04 offline API/Admin contracts: schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS with independent OpenAPI validation; runtime DISABLED, enforcement NOT_IMPLEMENTED.
+- M06 transactional outbox: 15/15 real-PG tests; durable inbox, tenant-scoped replay and fault matrix remain open.
 - Frozen local candidates: `60f61bc3`, `50829d13`, `ba451486`, M04 `2d61bacc` (see STATUS-AND-BASELINE.md for full SHAs and trees).
 
 No push, PR, merge, CI run, production grant, deletion, publication or deployment was performed. No Epic is formally closed. Independent review remains pending.

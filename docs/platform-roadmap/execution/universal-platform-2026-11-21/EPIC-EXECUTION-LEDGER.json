@@ -4259,15 +4259,19 @@
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Executed 15/15 real-PostgreSQL outbox tests on M04 candidate: atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, backoff, permanent failure, relay delivery, retention. No durable inbox/consumer-dedup table exists; the heavy c03 lab test executed zero assertions locally and is not counted."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -4300,15 +4304,19 @@
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "M02 Track A/B bounded drills cover tenant-scoped worker receipts and membership-version fences on separate candidates. Unified outbox-to-worker tenant propagation remains unproven."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -4501,15 +4509,19 @@
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
-        "codeSha": null,
+        "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
         "pullRequest": null,
-        "branch": null
+        "branch": "experiment/m04-api-admin-generation-20261130"
       },
       "evidence": {
-        "sourcePaths": [],
+        "sourcePaths": [
+          "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
+        ],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Executed typed envelope round-trip and unknown/malformed-event rejection tests in the same 15/15 outbox suite. Poison-event quarantine and operator replay remain unimplemented."
+        ]
       },
       "independentReview": {
         "verdict": null,

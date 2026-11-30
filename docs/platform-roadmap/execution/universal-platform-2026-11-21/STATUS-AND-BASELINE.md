@@ -203,3 +203,10 @@ The line above was accurate when written, before the independent auditor was app
 - Real integration defect fixed: M03 extended `FieldDefinition` after M04-S01, leaving the CRUD compiler non-exhaustive; unsupported field kinds now fail closed with `INVALID_CONTRACT`. Regression test observed RED (`TypeError`) then GREEN.
 - Evidence: `M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md`; code candidate `2d61baccaff98f77e37c6563b7576a3ae120e087` / tree `6965ce138f3fa4f92e5ecb6e7558989f3666cf8d`; docs commit `b22e1c9fe4c2bd6c9a319a6961b8e4358dd805e6`.
 - Contracts are `runtime: DISABLED` and authorization enforcement is `REQUIRED_NOT_IMPLEMENTED`; there is no live REST route, Admin runtime or transport SDK. M04 remains formally open; `PRODUCTION_NO_GO` and `RISK_ACCEPTANCE_NONE` preserved.
+
+## 2026-11-30 — Local M06 transactional outbox evidence (no remote CI)
+
+- Executed `tests/integration/outbox.test.ts` against disposable PostgreSQL 16.16: **15/15 passed**, exit 0. Coverage: atomic commit/rollback, producer dedupe, `SKIP LOCKED` single claim, stale-claim reclaim, backoff, permanent failure, envelope round-trip/rejection, relay delivery/order, idempotent re-delivery and retention purge.
+- The heavier `c03-m03-resource-outbox.test.ts` lab fixture was attempted on disposable PG16 port 5434 but hung locally and was terminated with **zero assertions executed**; it is not counted. The committed test and its 60-second hook timeout were not modified.
+- No durable inbox/consumer-dedup table exists; consumer dedup in the executed suite is test-local. Tenant-scoped outbox-to-worker replay and the duplicate-webhook/queue-loss/worker-crash fault matrix remain unimplemented.
+- Evidence: `M06-OUTBOX-LOCAL-EVIDENCE.md`; candidate `2d61baccaff98f77e37c6563b7576a3ae120e087`, docs commit `831730ce6d49d99c61e8e544e0d5cf725c07a260`. No push, CI run, runtime activation or exactly-once claim.
