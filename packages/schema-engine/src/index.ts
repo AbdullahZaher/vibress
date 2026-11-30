@@ -7,3 +7,4 @@ export * from "./json-bounds";
 export * from "./money";
 export * from "./dynamic-record";
 export * from "./crud-contracts";
+export * from "./runtime-compiler";
