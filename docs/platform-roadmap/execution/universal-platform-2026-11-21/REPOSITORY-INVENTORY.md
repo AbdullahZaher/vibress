@@ -15,8 +15,8 @@
 - Packages: 71
 - Private packages: 71
 - Packages with a build script: 40
-- Migrations: 62 (journal 62, latest 0062_platform_worker_effect_receipts)
-- Migration digest: `b66f6d2fefd839fb068eb32cf19035c6738f2ee17dcb258ea79c7d95a2a3ab7e`
+- Migrations: 63 (journal 63, latest 0063_platform_runtime_persistence)
+- Migration digest: `131c79e8972a06828253cc262f9597ffbb057da8681218f11f9960ea5af86436`
 - Boundary violations: 0
 - Database roles: vibress_platform_app, vibress_platform_reader, vibress_platform_verifier
 - Epic ledger: 140 Epics, 0 formally closed
@@ -37,7 +37,7 @@
 | @vibress/cache | typescript-source | 6 |
 | @vibress/config | typescript-source | 9 |
 | @vibress/database | typescript-source | 17 |
-| @vibress/events | typescript-source | 9 |
+| @vibress/events | typescript-source | 10 |
 | @vibress/i18n | typescript-source | 12 |
 | @vibress/observability | typescript-source | 19 |
 | @vibress/platform-kernel | typescript-source | 9 |
@@ -60,7 +60,7 @@
 | @vibress/studio-testing | declared-entry | 3 |
 | @vibress/studio-transforms | declared-entry | 1 |
 | @vibress/studio-utils | declared-entry | 8 |
-| @vibress/tenancy | typescript-source | 9 |
+| @vibress/tenancy | typescript-source | 10 |
 | @vibress/testing | typescript-source | 7 |
 | @vibress/theme-core | typescript-source | 6 |
 | @vibress/themes-registry | typescript-source | 14 |

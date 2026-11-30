@@ -17,7 +17,7 @@
         "preview",
         "typecheck"
       ],
-      "sourceFileCount": 1043,
+      "sourceFileCount": 1045,
       "dependencies": [
         "@vibress/api-contracts",
         "@vibress/i18n",
@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 582,
+      "sourceFileCount": 594,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",
@@ -75,6 +75,8 @@
         "@vibress/pages",
         "@vibress/permissions",
         "@vibress/plans",
+        "@vibress/platform-kernel",
+        "@vibress/plugin-core",
         "@vibress/plugin-sdk",
         "@vibress/plugins",
         "@vibress/posts",
@@ -84,6 +86,7 @@
         "@vibress/redirects",
         "@vibress/revisions",
         "@vibress/roles",
+        "@vibress/schema-engine",
         "@vibress/search",
         "@vibress/security",
         "@vibress/settings",
@@ -335,7 +338,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 9,
+      "exportCount": 10,
       "nxTags": [
         "type:platform"
       ],
@@ -443,6 +446,7 @@
       ],
       "dependencies": [],
       "dependents": [
+        "@vibress/api",
         "@vibress/database",
         "@vibress/m04-consumer-tests",
         "@vibress/platform-reference",
@@ -462,7 +466,9 @@
         "type:platform"
       ],
       "dependencies": [],
-      "dependents": []
+      "dependents": [
+        "@vibress/api"
+      ]
     },
     {
       "directory": "packages/plugin-sdk",
@@ -516,6 +522,7 @@
         "@vibress/platform-kernel"
       ],
       "dependents": [
+        "@vibress/api",
         "@vibress/database",
         "@vibress/m04-consumer-tests"
       ]
@@ -888,7 +895,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 9,
+      "exportCount": 10,
       "nxTags": [
         "type:platform"
       ],
@@ -1800,11 +1807,11 @@
     ]
   },
   "migrations": {
-    "count": 62,
-    "journalEntries": 62,
-    "latestTag": "0062_platform_worker_effect_receipts",
-    "journalLatestTag": "0062_platform_worker_effect_receipts",
-    "digest": "b66f6d2fefd839fb068eb32cf19035c6738f2ee17dcb258ea79c7d95a2a3ab7e",
+    "count": 63,
+    "journalEntries": 63,
+    "latestTag": "0063_platform_runtime_persistence",
+    "journalLatestTag": "0063_platform_runtime_persistence",
+    "digest": "131c79e8972a06828253cc262f9597ffbb057da8681218f11f9960ea5af86436",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2117,6 +2124,11 @@
         "name": "0062_platform_worker_effect_receipts.sql",
         "bytes": 2950,
         "sha256": "48f00646edf31c730ca0fef5f0d667fe1dbf53e9c3266acbf53bb8b9e9b41ad9"
+      },
+      {
+        "name": "0063_platform_runtime_persistence.sql",
+        "bytes": 3407,
+        "sha256": "64060e9b2658865f521bf00d3ad9b281bb7edba6859ec081810b48a2269b8c81"
       }
     ]
   },
@@ -2179,7 +2191,7 @@
     {
       "packageName": "@vibress/events",
       "entryKind": "typescript-source",
-      "exportCount": 9
+      "exportCount": 10
     },
     {
       "packageName": "@vibress/i18n",
@@ -2294,7 +2306,7 @@
     {
       "packageName": "@vibress/tenancy",
       "entryKind": "typescript-source",
-      "exportCount": 9
+      "exportCount": 10
     },
     {
       "packageName": "@vibress/testing",

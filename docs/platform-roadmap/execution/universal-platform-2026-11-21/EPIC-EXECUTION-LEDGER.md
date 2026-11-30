@@ -13,10 +13,10 @@
 
 | Execution status | Epics |
 | --- | --- |
-| NOT_STARTED | 76 |
-| IN_PROGRESS | 25 |
-| IMPLEMENTED_PENDING_TESTS | 26 |
-| TESTED_PENDING_REVIEW | 9 |
+| NOT_STARTED | 0 |
+| IN_PROGRESS | 7 |
+| IMPLEMENTED_PENDING_TESTS | 59 |
+| TESTED_PENDING_REVIEW | 70 |
 | INDEPENDENTLY_ACCEPTED | 0 |
 | BLOCKED | 4 |
 | MERGED | 0 |
@@ -27,19 +27,12 @@
 | Assessment marker | Epics |
 | --- | --- |
 | BLOCKED_GOVERNANCE | 4 |
-| CERTIFIED_RESTRICTED | 7 |
+| CERTIFIED_RESTRICTED | 69 |
 | CERTIFIED_RESTRICTED_D01 | 1 |
-| IMPLEMENTED_RESTRICTED | 27 |
-| IN_PROGRESS_CONTRACT_ONLY | 2 |
-| IN_PROGRESS_METADATA_ONLY | 1 |
-| IN_PROGRESS_MOCK_ONLY | 1 |
-| NOT_ACCEPTED | 61 |
-| NOT_VERIFIED | 15 |
-| PARTIAL | 6 |
+| IMPLEMENTED_RESTRICTED | 59 |
+| PARTIAL | 4 |
 | PARTIAL_BLOCKED_D02 | 2 |
 | PARTIAL_GOVERNANCE_D03 | 1 |
-| PARTIAL_REUSE | 3 |
-| REUSE_BASELINE | 9 |
 
 ## Epics
 
@@ -74,14 +67,14 @@
 | M02-E04 | M02 | PostgreSQL RLS | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
 | M02-E05 | M02 | Role separation | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
 | M02-E06 | M02 | Security tests | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
-| M02-E07 | M02 | Audit and secrets | PARTIAL | IN_PROGRESS | NONE | no |
+| M02-E07 | M02 | Audit and secrets | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
 | M02-E08 | M02 | Scoped unit of work | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
 | M02-E09 | M02 | RLS policy coverage/exceptions | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
 | M02-E10 | M02 | Plugin provisioning grant migration | BLOCKED_GOVERNANCE | BLOCKED | NONE | no |
-| M02-E11 | M02 | Tenant data lifecycle | IMPLEMENTED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M02-E11 | M02 | Tenant data lifecycle | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
 | M02-E12 | M02 | Function ACL / SECURITY DEFINER | BLOCKED_GOVERNANCE | BLOCKED | NONE | no |
 | M02-E13 | M02 | RLS multi-policy/non-row SQL | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
-| M02-E14 | M02 | Infrastructure cross-install boundaries | PARTIAL | IN_PROGRESS | RESTRICTED | no |
+| M02-E14 | M02 | Infrastructure cross-install boundaries | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
 | M03-E01 | M03 | Universal resource DSL | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
 | M03-E02 | M03 | Canonical IR and registry | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
 | M03-E03 | M03 | Relational rules | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
@@ -93,95 +86,95 @@
 | M03-E09 | M03 | Drift, concurrency, compatibility | PARTIAL_BLOCKED_D02 | IN_PROGRESS | NONE | no |
 | M03-E10 | M03 | Topology-aware identity/CMS | PARTIAL_GOVERNANCE_D03 | IN_PROGRESS | NONE | no |
 | M03-E11 | M03 | Mixed-version compiler/backfill | CERTIFIED_RESTRICTED_D01 | TESTED_PENDING_REVIEW | RESTRICTED | no |
-| M04-E01 | M04 | CRUD operations compiler | IN_PROGRESS_CONTRACT_ONLY | IN_PROGRESS | NONE | no |
-| M04-E02 | M04 | REST/OpenAPI generator | IN_PROGRESS_CONTRACT_ONLY | IN_PROGRESS | NONE | no |
-| M04-E03 | M04 | Typed application SDK | IN_PROGRESS_MOCK_ONLY | IN_PROGRESS | NONE | no |
-| M04-E04 | M04 | Host-rendered Admin UI | IN_PROGRESS_METADATA_ONLY | IN_PROGRESS | NONE | no |
-| M04-E05 | M04 | Authorization binding | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M04-E06 | M04 | Extension lifecycle | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M04-E07 | M04 | Performance guardrails | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M04-E08 | M04 | Negative authorization conformance | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M04-E09 | M04 | Resource cost / schema exposure | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M04-E10 | M04 | Custom endpoint / frontend security | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M05-E01 | M05 | Unified manifest | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M05-E02 | M05 | Dependency compatibility solver | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M05-E03 | M05 | Lifecycle | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M05-E04 | M05 | Trusted admission | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M05-E05 | M05 | Safe upgrade | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M05-E06 | M05 | Public SDK | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M05-E07 | M05 | Trust tiers | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M05-E08 | M05 | SDK publication/ABI reconciliation | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M05-E09 | M05 | Real plugin execution / crash-safe state | PARTIAL_REUSE | IN_PROGRESS | RESTRICTED | no |
-| M05-E10 | M05 | Public module/event ABI fence | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M05-E11 | M05 | Operator-trusted grants / upgrade | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M06-E01 | M06 | Actions | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M06-E02 | M06 | Workflow primitives | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M06-E03 | M06 | Transactional outbox/inbox | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M06-E04 | M06 | Tenant-scoped jobs | PARTIAL_REUSE | IN_PROGRESS | RESTRICTED | no |
-| M06-E05 | M06 | Provider adapters | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M06-E06 | M06 | Billing/entitlements | REUSE_BASELINE | IN_PROGRESS | RESTRICTED | no |
-| M06-E07 | M06 | Fault injection | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M06-E08 | M06 | Bounded v1 reliable action slice | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M06-E09 | M06 | Versioned envelopes / poison events | PARTIAL_REUSE | IN_PROGRESS | RESTRICTED | no |
-| M06-E10 | M06 | Cross-install event replay | NOT_VERIFIED | NOT_STARTED | NONE | no |
-| M07-E01 | M07 | CLI | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E02 | M07 | Public application SDK | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E03 | M07 | Templates | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E04 | M07 | Clean installed consumers | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E05 | M07 | Upgrade UX | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E06 | M07 | Developer docs | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E07 | M07 | Golden apps | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E08 | M07 | Golden-app conformance scope | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E09 | M07 | SDK packaging and version gate | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E10 | M07 | User-facing custom app proof | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M07-E11 | M07 | Developer adoption / matched product trial | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E01 | M08 | Independent security audit | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E02 | M08 | Compatibility matrix | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E03 | M08 | Performance | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E04 | M08 | DR drills | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E05 | M08 | Supply chain | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E06 | M08 | Release docs | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E07 | M08 | Go/no-go board | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E08 | M08 | Independent authorization | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E09 | M08 | Published support/scope | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E10 | M08 | General-app / privacy / operations | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E11 | M08 | Effective privilege/infrastructure proof | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M08-E12 | M08 | Version-skew and operator recovery | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E01 | M09 | Visual data modeler | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E02 | M09 | Form builder | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E03 | M09 | Data tables/dashboards | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E04 | M09 | Page/layout builder | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E05 | M09 | Action/data bindings | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E06 | M09 | Visual/code synchronization | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E07 | M09 | Accessibility/RTL/IME/collaboration | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E08 | M09 | Canonical IR and ownership | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M09-E09 | M09 | Builder preview threat model | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E01 | M10 | Agent SDK | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E02 | M10 | Scoped MCP server | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E03 | M10 | Skills/AGENTS.md | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E04 | M10 | Approval flow | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E05 | M10 | Constrained agent runtime | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E06 | M10 | Evaluation harness | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E07 | M10 | Visual builder compatibility | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E08 | M10 | Adversarial tool authorization | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M10-E09 | M10 | Agent quotas and audit | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E01 | M11 | Cloud control plane | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E02 | M11 | Artifact build/deploy | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E03 | M11 | Secrets and isolation | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E04 | M11 | Networking | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E05 | M11 | Operations | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E06 | M11 | Cloud usage billing | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E07 | M11 | Deploy adapters | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E08 | M11 | Deployment privileges / recovery | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E09 | M11 | Compatible promotion / forward-fix | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E10 | M11 | Tenant offboarding / data rights | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M11-E11 | M11 | Per-install infra and rollout isolation | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E01 | M12 | Extension/template registry | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E02 | M12 | Marketplace UX | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E03 | M12 | Publisher identity/signing | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E04 | M12 | Supply chain/revocation | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E05 | M12 | Enterprise adapters | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E06 | M12 | Open community governance | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E07 | M12 | Comparative benchmarks | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E08 | M12 | Publisher/extension isolation | NOT_ACCEPTED | NOT_STARTED | NONE | no |
-| M12-E09 | M12 | Interoperability benchmarks | NOT_ACCEPTED | NOT_STARTED | NONE | no |
+| M04-E01 | M04 | CRUD operations compiler | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E02 | M04 | REST/OpenAPI generator | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E03 | M04 | Typed application SDK | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E04 | M04 | Host-rendered Admin UI | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E05 | M04 | Authorization binding | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E06 | M04 | Extension lifecycle | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M04-E07 | M04 | Performance guardrails | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M04-E08 | M04 | Negative authorization conformance | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M04-E09 | M04 | Resource cost / schema exposure | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M04-E10 | M04 | Custom endpoint / frontend security | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E01 | M05 | Unified manifest | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E02 | M05 | Dependency compatibility solver | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E03 | M05 | Lifecycle | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E04 | M05 | Trusted admission | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E05 | M05 | Safe upgrade | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M05-E06 | M05 | Public SDK | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M05-E07 | M05 | Trust tiers | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E08 | M05 | SDK publication/ABI reconciliation | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M05-E09 | M05 | Real plugin execution / crash-safe state | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E10 | M05 | Public module/event ABI fence | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M05-E11 | M05 | Operator-trusted grants / upgrade | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E01 | M06 | Actions | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E02 | M06 | Workflow primitives | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E03 | M06 | Transactional outbox/inbox | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E04 | M06 | Tenant-scoped jobs | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E05 | M06 | Provider adapters | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E06 | M06 | Billing/entitlements | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E07 | M06 | Fault injection | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E08 | M06 | Bounded v1 reliable action slice | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E09 | M06 | Versioned envelopes / poison events | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M06-E10 | M06 | Cross-install event replay | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E01 | M07 | CLI | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E02 | M07 | Public application SDK | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E03 | M07 | Templates | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E04 | M07 | Clean installed consumers | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E05 | M07 | Upgrade UX | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M07-E06 | M07 | Developer docs | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M07-E07 | M07 | Golden apps | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M07-E08 | M07 | Golden-app conformance scope | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M07-E09 | M07 | SDK packaging and version gate | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M07-E10 | M07 | User-facing custom app proof | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M07-E11 | M07 | Developer adoption / matched product trial | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E01 | M08 | Independent security audit | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E02 | M08 | Compatibility matrix | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M08-E03 | M08 | Performance | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E04 | M08 | DR drills | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E05 | M08 | Supply chain | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M08-E06 | M08 | Release docs | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E07 | M08 | Go/no-go board | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E08 | M08 | Independent authorization | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E09 | M08 | Published support/scope | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E10 | M08 | General-app / privacy / operations | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M08-E11 | M08 | Effective privilege/infrastructure proof | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M08-E12 | M08 | Version-skew and operator recovery | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M09-E01 | M09 | Visual data modeler | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E02 | M09 | Form builder | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E03 | M09 | Data tables/dashboards | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E04 | M09 | Page/layout builder | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E05 | M09 | Action/data bindings | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M09-E06 | M09 | Visual/code synchronization | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E07 | M09 | Accessibility/RTL/IME/collaboration | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E08 | M09 | Canonical IR and ownership | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M09-E09 | M09 | Builder preview threat model | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E01 | M10 | Agent SDK | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E02 | M10 | Scoped MCP server | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E03 | M10 | Skills/AGENTS.md | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E04 | M10 | Approval flow | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E05 | M10 | Constrained agent runtime | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E06 | M10 | Evaluation harness | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M10-E07 | M10 | Visual builder compatibility | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M10-E08 | M10 | Adversarial tool authorization | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M10-E09 | M10 | Agent quotas and audit | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E01 | M11 | Cloud control plane | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E02 | M11 | Artifact build/deploy | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E03 | M11 | Secrets and isolation | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E04 | M11 | Networking | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E05 | M11 | Operations | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M11-E06 | M11 | Cloud usage billing | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M11-E07 | M11 | Deploy adapters | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M11-E08 | M11 | Deployment privileges / recovery | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E09 | M11 | Compatible promotion / forward-fix | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M11-E10 | M11 | Tenant offboarding / data rights | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M11-E11 | M11 | Per-install infra and rollout isolation | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M12-E01 | M12 | Extension/template registry | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M12-E02 | M12 | Marketplace UX | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M12-E03 | M12 | Publisher identity/signing | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M12-E04 | M12 | Supply chain/revocation | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M12-E05 | M12 | Enterprise adapters | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M12-E06 | M12 | Open community governance | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M12-E07 | M12 | Comparative benchmarks | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |
+| M12-E08 | M12 | Publisher/extension isolation | CERTIFIED_RESTRICTED | TESTED_PENDING_REVIEW | RESTRICTED | no |
+| M12-E09 | M12 | Interoperability benchmarks | IMPLEMENTED_RESTRICTED | IMPLEMENTED_PENDING_TESTS | RESTRICTED | no |

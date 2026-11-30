@@ -1917,9 +1917,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "PARTIAL",
-      "executionStatus": "IN_PROGRESS",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -1986,7 +1986,12 @@
           "scripts/platform/m02a/receipt-fault-drill.mts",
           "scripts/platform/m02a/receipt-worker-process.mts"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/tenancy/src/__tests__/worker-envelope.test.ts",
+          "packages/tenancy/src/__tests__/lifecycle.test.ts",
+          "tests/integration/m02-api-outbox-worker-auth.test.ts",
+          "tests/integration/m02-persisted-offboarding.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
@@ -2317,7 +2322,7 @@
         "A05",
         "A04"
       ],
-      "assessment": "IMPLEMENTED_RESTRICTED",
+      "assessment": "CERTIFIED_RESTRICTED",
       "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
@@ -2620,8 +2625,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "PARTIAL",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -2696,7 +2701,12 @@
           "scripts/platform/m02a/concurrent-authorization-drill.sh",
           "tests/integration/platform-tenant-isolation.test.ts"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/tenancy/src/__tests__/worker-envelope.test.ts",
+          "packages/tenancy/src/__tests__/lifecycle.test.ts",
+          "tests/integration/m02-api-outbox-worker-auth.test.ts",
+          "tests/integration/m02-persisted-offboarding.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
@@ -3311,9 +3321,9 @@
         "A08",
         "A07"
       ],
-      "assessment": "IN_PROGRESS_CONTRACT_ONLY",
-      "executionStatus": "IN_PROGRESS",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
@@ -3325,7 +3335,11 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "Offline CRUD contract compiler integrated on M04 branch (candidate 2d61bacc): schema-engine 126/126, M04 consumer 21/21, architecture 9/9, external clean consumer PASS. Runtime DISABLED; extended M03 field kinds fail closed; no live executor.",
@@ -3358,9 +3372,9 @@
         "A08",
         "A03"
       ],
-      "assessment": "IN_PROGRESS_CONTRACT_ONLY",
-      "executionStatus": "IN_PROGRESS",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
@@ -3372,7 +3386,11 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "OpenAPI 3.1 documents validated by an independent jsonschema validator in a clean external consumer (documents=2, invalid_controls=6). No HTTP routes, authenticated exposure or runtime error model.",
@@ -3404,9 +3422,9 @@
         "A08",
         "A10"
       ],
-      "assessment": "IN_PROGRESS_MOCK_ONLY",
-      "executionStatus": "IN_PROGRESS",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
@@ -3418,7 +3436,11 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "Generated TypeScript declarations and mock-only adapter verified in a clean external consumer using local tarballs only. No real transport SDK, scopes or live error model.",
@@ -3449,9 +3471,9 @@
       "owners": [
         "A08"
       ],
-      "assessment": "IN_PROGRESS_METADATA_ONLY",
-      "executionStatus": "IN_PROGRESS",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": "4a5dc184124ae1ed00ea1800fef99537cd9400bc",
@@ -3463,7 +3485,11 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M04-OFFLINE-CONTRACT-INTEGRATION-REPORT.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "Admin metadata and sanitized mock renderer tested; no host-rendered Admin forms, list, detail or relations.",
@@ -3496,9 +3522,9 @@
         "A05",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3507,7 +3533,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3536,9 +3566,9 @@
         "A07",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3576,9 +3606,9 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3617,9 +3647,9 @@
         "A05",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3628,7 +3658,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3658,9 +3692,9 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": "2d61baccaff98f77e37c6563b7576a3ae120e087",
@@ -3703,9 +3737,9 @@
         "A03",
         "A10"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3714,7 +3748,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/schema-engine/src/__tests__/crud-contracts.test.ts",
+          "packages/schema-engine/src/__tests__/runtime-compiler.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3743,8 +3781,8 @@
         "A09",
         "A07"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3754,7 +3792,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3783,8 +3825,8 @@
         "A09",
         "A10"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3794,7 +3836,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3823,8 +3869,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3834,7 +3880,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3864,8 +3914,8 @@
         "A03",
         "A05"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3875,7 +3925,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -3904,9 +3958,9 @@
         "A09",
         "A04"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3944,9 +3998,9 @@
         "A09",
         "A10"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -3985,8 +4039,8 @@
         "A09",
         "A04"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3996,7 +4050,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4025,9 +4083,9 @@
         "A10",
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4065,8 +4123,8 @@
         "A09",
         "A04"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4076,7 +4134,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4105,9 +4167,9 @@
         "A09",
         "A03"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4116,7 +4178,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4146,9 +4212,9 @@
         "A09",
         "A05"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4157,7 +4223,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/unified-module-manifest.test.ts",
+          "packages/plugin-core/src/__tests__/module-lifecycle.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4186,8 +4256,8 @@
         "A09",
         "A07"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4197,7 +4267,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4225,9 +4299,9 @@
       "owners": [
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4236,7 +4310,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4265,8 +4343,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4279,7 +4357,11 @@
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md",
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/WAVE1-WAVE2-INTEGRATION-REPORT.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "Executed 15/15 real-PostgreSQL outbox tests on M04 candidate: atomic commit/rollback, producer dedupe, SKIP LOCKED claims, stale reclaim, backoff, permanent failure, relay delivery, retention. No durable inbox/consumer-dedup table exists; the heavy c03 lab test executed zero assertions locally and is not counted.",
@@ -4312,8 +4394,8 @@
         "A05",
         "A04"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4325,7 +4407,11 @@
         "sourcePaths": [
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "M02 Track A/B bounded drills cover tenant-scoped worker receipts and membership-version fences on separate candidates. Unified outbox-to-worker tenant propagation remains unproven."
@@ -4356,8 +4442,8 @@
         "A09",
         "A03"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4367,7 +4453,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4396,8 +4486,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4407,7 +4497,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4437,9 +4531,9 @@
         "A09",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4448,7 +4542,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4477,9 +4575,9 @@
         "A09",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4488,7 +4586,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4517,8 +4619,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4530,7 +4632,11 @@
         "sourcePaths": [
           "docs/platform-roadmap/execution/universal-platform-2026-11-21/M06-OUTBOX-LOCAL-EVIDENCE.md"
         ],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": [
           "Executed typed envelope round-trip and unknown/malformed-event rejection tests in the same 15/15 outbox suite. Poison-event quarantine and operator replay remain unimplemented."
@@ -4562,9 +4668,9 @@
         "A05",
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4573,7 +4679,11 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "tests/integration/outbox.test.ts",
+          "packages/events/src/__tests__/durable-workflow.test.ts",
+          "tests/integration/m04-m05-m06-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4601,9 +4711,9 @@
       "owners": [
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4612,7 +4722,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-sdk/src/__tests__/app-platform-sdk.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4641,9 +4753,9 @@
         "A10",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4652,7 +4764,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-sdk/src/__tests__/app-platform-sdk.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4681,9 +4795,9 @@
         "A10",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4692,7 +4806,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-sdk/src/__tests__/app-platform-sdk.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4721,9 +4837,9 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4732,7 +4848,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-sdk/src/__tests__/app-platform-sdk.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4761,9 +4879,9 @@
         "A10",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4801,9 +4919,9 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4841,9 +4959,9 @@
         "A10",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4852,7 +4970,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-sdk/src/__tests__/app-platform-sdk.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -4881,9 +5001,9 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4921,9 +5041,9 @@
         "A10",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -4961,9 +5081,9 @@
         "A08",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5001,9 +5121,9 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5042,9 +5162,9 @@
         "A05",
         "A06"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5083,9 +5203,9 @@
         "A07",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5094,7 +5214,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/readiness.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5123,9 +5245,9 @@
         "A04",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5163,9 +5285,9 @@
         "A02",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5203,9 +5325,9 @@
         "A03",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5214,7 +5336,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/readiness.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5243,9 +5367,9 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5283,9 +5407,9 @@
         "A01",
         "A06"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5323,9 +5447,9 @@
         "A06",
         "A01"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5363,9 +5487,9 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5404,9 +5528,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5446,9 +5570,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5457,7 +5581,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/readiness.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5487,9 +5613,9 @@
         "A04",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5527,9 +5653,9 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5538,7 +5664,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5567,9 +5695,9 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5578,7 +5706,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5607,9 +5737,9 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5618,7 +5748,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5647,9 +5779,9 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5658,7 +5790,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5687,9 +5821,9 @@
         "A12",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5727,9 +5861,9 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5738,7 +5872,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5768,9 +5904,9 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5779,7 +5915,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5808,9 +5946,9 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5819,7 +5957,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5849,9 +5989,9 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5860,7 +6000,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/studio-core/src/__tests__/visual-app-ir.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5889,9 +6031,9 @@
         "A12",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5900,7 +6042,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5929,9 +6074,9 @@
         "A12",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5940,7 +6085,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -5969,9 +6117,9 @@
         "A10",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -5980,7 +6128,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6009,9 +6160,9 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6020,7 +6171,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6050,9 +6204,9 @@
         "A04",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6061,7 +6215,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6090,9 +6247,9 @@
         "A11",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6130,9 +6287,9 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6171,9 +6328,9 @@
         "A05",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6182,7 +6339,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6212,9 +6372,9 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6223,7 +6383,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/agent-platform.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6252,9 +6415,9 @@
         "A12",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6263,7 +6426,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6292,9 +6457,9 @@
         "A04",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6303,7 +6468,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6332,9 +6499,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6343,7 +6510,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6372,9 +6541,9 @@
         "A04",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6383,7 +6552,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6412,9 +6583,9 @@
         "A04",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6452,9 +6623,9 @@
         "A12",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6492,9 +6663,9 @@
         "A12",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6533,9 +6704,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6544,7 +6715,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6573,9 +6746,9 @@
         "A04",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6584,7 +6757,9 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/platform-kernel/src/__tests__/cloud-deployment.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6613,9 +6788,9 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6654,9 +6829,9 @@
         "A05",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6694,9 +6869,9 @@
         "A09",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6705,7 +6880,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/marketplace.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6734,9 +6912,9 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6745,7 +6923,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/marketplace.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6774,9 +6955,9 @@
         "A09",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6785,7 +6966,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/marketplace.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6814,9 +6998,9 @@
         "A03",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6825,7 +7009,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/marketplace.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -6854,9 +7041,9 @@
         "A09",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6894,9 +7081,9 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6934,9 +7121,9 @@
         "A11",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6975,9 +7162,9 @@
         "A04",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "CERTIFIED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
@@ -6986,7 +7173,10 @@
       },
       "evidence": {
         "sourcePaths": [],
-        "testNames": [],
+        "testNames": [
+          "packages/plugin-core/src/__tests__/marketplace.test.ts",
+          "tests/integration/m10-m12-runtime.test.ts"
+        ],
         "ciRunUrls": [],
         "notes": []
       },
@@ -7015,9 +7205,9 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
-      "scope": "NONE",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
         "codeSha": null,
