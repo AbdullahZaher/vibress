@@ -7,3 +7,4 @@ export * from "./authorization";
 export * from "./worker-envelope";
 export * from "./atomic-worker-effect";
 export * from "./platform-action";
+export * from "./offboarding-orchestrator";

@@ -435,6 +435,13 @@
       "when": 1794900000009,
       "tag": "0062_platform_worker_effect_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1794900000010,
+      "tag": "0063_platform_runtime_persistence",
+      "breakpoints": true
     }
   ]
 }

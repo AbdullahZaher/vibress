@@ -38,3 +38,4 @@ export * from "./plugin-marketplace-admissions";
 export * from "./platform-kernel";
 export * from "./platform-worker-receipts";
 export * from "./platform-schema-execution";
+export * from "./platform-runtime-persistence";
