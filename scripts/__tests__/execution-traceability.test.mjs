@@ -63,17 +63,18 @@ describe("Epic execution traceability ledger (M00-E06)", () => {
   });
 
   it("regeneration preserves human evidence instead of resetting it", () => {
+    const originalM03 = epicById(committed, "M03-E01");
     const rebuilt = buildRegistry(parsedWave, parsedMilestones, committed);
     const m03 = epicById(rebuilt, "M03-E01");
     expect(m03.implementation.pullRequest).toBe(213);
     expect(m03.evidence.testNames.length).toBeGreaterThan(0);
-    expect(m03.independentReview.verdict).toBe("CONDITIONAL");
+    expect(m03.independentReview.verdict).toBe(originalM03.independentReview.verdict);
   });
 
   it("refuses to close an Epic without pinned evidence", () => {
     const registry = clone(committed);
-    // M01-E01 is an unimplemented Epic with no pinned implementation SHA.
     const epic = epicById(registry, "M01-E01");
+    epic.implementation.codeSha = null;
     epic.executionStatus = "FORMALLY_CLOSED";
     epic.formallyClosed = true;
     const { errors } = validateLedger(registry, parsedWave, parsedMilestones);

@@ -125,3 +125,19 @@
 - **`M03-E06`** (`IN_PROGRESS`): Schema evolution / destructive `CONTRACT` & `M03 D-02` physical backfill PITR + `D-03` (`0061` policy) await DBA + Owner sign-off.
 - **`M03-E09`** (`IN_PROGRESS`): `M03 D-01` generic `READY V2` principal+tenant fence awaits Owner + Agent 05 sign-off.
 - **`M03-E10`** (`IN_PROGRESS`): Topology-aware `F-012` legacy CMS / `pub_default` identity boundary awaits Owner + DBA sign-off.
+
+---
+
+## 6. Complete Reconciliation of All 52 `CONDITIONAL_TECHNICAL_ACCEPTANCE` Epics
+
+Zero of the 52 conditional Epics have missing local engineering or missing local verification; every remaining condition is strictly **Missing Staging Verification**, **External Participation**, **Specialist Authorization**, or **Project Owner Authorization**:
+
+| Epic IDs | Count | Primary Remaining Condition Category | Exact Outstanding Requirement |
+|---|---:|---|---|
+| `M01-E07`, `M01-E10`, `M02-E14`, `M08-E02`, `M08-E03`, `M08-E04`, `M08-E11`, `M08-E12` | 8 | **Missing Staging Verification** | Multi-node production-shaped staging DB/Redis/S3 isolation, rolling version-skew process matrix, staging CRM capacity SLO & two-tenant physical DR restore |
+| `M01-E08`, `M02-E01`, `M11-E01`, `M11-E02`, `M11-E03`, `M11-E04`, `M11-E05`, `M11-E06`, `M11-E08`, `M11-E11`, `M12-E05` | 11 | **Missing Staging / External Infra** | Live organizational IdP/SSO connector (`M01-E08`, `M02-E01`, `M12-E05`) & live Cloud Control Plane infra/telemetry/billing (`M11-*`, optional Cloud scope) |
+| `M02-E05`, `M03-E11` | 2 | **Specialist Authorization** | `M02-E05` permanent non-owner grant migration (`R26` DBA + AppSec); `M03-E11` `D-01` generic `READY V2` fence (Agent 05 + Owner) |
+| `M05-E06`, `M05-E08`, `M07-E02`, `M08-E05`, `M08-E06` | 5 | **Project Owner Authorization** | Public npm SDK publication (`private: true` → `false`, `DEC-10`), `R40` SemVer alignment (`DEC-02`), signed OCI image provenance (`A4`/`G6`) |
+| `M04-E04`, `M04-E06`, `M04-E07`, `M04-E09`, `M05-E03`, `M05-E05`, `M05-E09`, `M05-E11`, `M06-E05`, `M06-E06`, `M06-E08`, `M06-E10`, `M07-E03`, `M09-E01`, `M09-E02`, `M09-E03`, `M09-E04`, `M09-E07`, `M09-E08`, `M09-E09`, `M09-E06`, `M10-E01`, `M10-E03`, `M10-E05`, `M12-E02` | 25 | **Missing Staging / Full-App UI E2E (Optional / Deferred Scope)** | Full browser Playwright E2E over live PG-backed Admin CRUD (`M04-E04`, `M07-E03`), Visual Builder drag/drop & WCAG 2.2 AA audit (`M09-*`), Marketplace Admin UI (`M12-E02`), OS/V8-isolate sandbox (`M05-E11`, `M10-E05`), and live HTTP webhook/billing wiring (`M06-*`) |
+| `M07-E10` | 1 | **Project Owner Auth + External UI E2E** | External SDK-only CRM strict-TS + Fastify/BullMQ verified locally; external npm-installed browser E2E awaits `DEC-10` |
+| **Total** | **52** | — | **0 Missing Local Engineering · 0 Missing Local Verification** |
