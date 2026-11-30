@@ -440,7 +440,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 9,
+      "exportCount": 11,
       "nxTags": [
         "type:platform"
       ],
@@ -2211,7 +2211,7 @@
     {
       "packageName": "@vibress/platform-kernel",
       "entryKind": "typescript-source",
-      "exportCount": 9
+      "exportCount": 11
     },
     {
       "packageName": "@vibress/plugin-core",

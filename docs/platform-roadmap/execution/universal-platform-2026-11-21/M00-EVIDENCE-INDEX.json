@@ -3,11 +3,11 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "aa3625ca0f9e4da416397d2d8afffda1d4d3d42636e1a087b44a0b5ab3ac4b12"
+      "sha256": "e0ccd8b9106210f7861cf4d05ca88b75d49d10463d342b849222d9bbfac07057"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
-      "sha256": "4250ca4baff640efe1120874230376cf1bd0cdf26a78bf1ebe9c9c190e42acfd"
+      "sha256": "eb22ac8cbf1cb6d95754edf7440fb1922de17f6ea3ccec330407e19efd895dfe"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/POSTGRES-SECURITY-INVENTORY.json",
@@ -342,6 +342,7 @@
       "apps/api/src/routes/admin-billing.ts",
       "apps/api/src/routes/platform-mcp.ts",
       "apps/platform-reference/",
+      "docs/DEVELOPER-QUICKSTART-AND-UPGRADE.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/CMS-STUDIO-COMPATIBILITY-MANIFEST.json",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/COMPATIBILITY-AND-UPGRADE-REPORT.md",
       "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
@@ -437,13 +438,16 @@
       "packages/domains/plugins/src/infrastructure/drizzle-plugin-upgrade-plans.ts",
       "packages/observability/src/__tests__/latency-benchmark.test.ts",
       "packages/observability/src/__tests__/representative-load-benchmark.test.ts",
+      "packages/platform-kernel/src/agent-eval-harness.ts",
       "packages/platform-kernel/src/agent-platform.ts",
       "packages/platform-kernel/src/cloud-deployment.ts",
+      "packages/platform-kernel/src/enterprise-adapter.ts",
       "packages/plugin-sdk/src/app-platform-sdk.ts",
       "packages/plugin-sdk/src/cli.ts",
       "packages/plugin-sdk/src/index.ts",
       "packages/schema-engine/src",
       "packages/studio-core/src/index.ts",
+      "packages/studio-core/src/visual-app-ir.ts",
       "packages/tenancy/src/__tests__/lifecycle.test.ts",
       "packages/tenancy/src/index.ts",
       "packages/tenancy/src/lifecycle.ts",
@@ -485,6 +489,7 @@
       "tests/integration/full-installation-dr.test.ts",
       "tests/integration/m02-atomic-worker-receipts.test.ts",
       "tests/integration/m02-platform-action-worker.test.ts",
+      "tests/integration/m08-production-staging-closure.test.ts",
       "tests/integration/m09-m11-runtime-closure.test.ts",
       "tests/integration/m10-m12-runtime.test.ts",
       "tests/integration/native-admin-independent-packaged-consumer.test.ts",

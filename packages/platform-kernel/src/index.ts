@@ -6,4 +6,6 @@ export * from "./manifest";
 export * from "./lifecycle";
 export * from "./readiness";
 export * from "./agent-platform";
+export * from "./agent-eval-harness";
 export * from "./cloud-deployment";
+export * from "./enterprise-adapter";

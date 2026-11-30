@@ -219,7 +219,12 @@ export function cliGenerateKeypair(): { publicKeyPem: string; privateKeyPem: str
   return { publicKeyPem: publicKey, privateKeyPem: privateKey };
 }
 
-import { scaffoldApplicationTemplate, type StarterTemplateKind } from "./app-platform-sdk.js";
+import {
+  planUpgradeWithOwnership,
+  scaffoldApplicationTemplate,
+  type StarterTemplateKind,
+  type UpgradeOwnershipReport,
+} from "./app-platform-sdk.js";
 
 /**
  * M07 — Scaffolds a clean external application (minimal or crm) to disk
@@ -240,4 +245,42 @@ export function cliInitApplication(
     written.push(outPath);
   }
   return written;
+}
+
+/**
+ * M07-E05 — Plans and optionally applies a safe application upgrade on disk
+ * while preserving developer-owned handwritten source files.
+ */
+export function cliUpgradeApplication(
+  targetDir: string,
+  options: { readonly toAbi: string; readonly apply?: boolean; readonly requiresMigration?: boolean },
+): UpgradeOwnershipReport {
+  const manifestPath = path.join(targetDir, "vibress.app.json");
+  if (!existsSync(manifestPath)) {
+    throw new Error(`missing vibress.app.json in ${targetDir}`);
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+  const rawApi = typeof manifest.apiVersion === "string" ? manifest.apiVersion.replace(/^\^/, "") : "1.0.0";
+  const trackedFiles = ["vibress.app.json"];
+  const srcIndex = path.join(targetDir, "src", "index.ts");
+  if (existsSync(srcIndex)) trackedFiles.push("src/index.ts");
+  const routesPath = path.join(targetDir, "src", "routes.ts");
+  if (existsSync(routesPath)) trackedFiles.push("src/routes.ts");
+
+  const report = planUpgradeWithOwnership({
+    fromAbi: rawApi,
+    toAbi: options.toAbi.replace(/^\^/, ""),
+    files: trackedFiles,
+    requiresMigration: Boolean(options.requiresMigration),
+  });
+
+  if (options.apply && report.compatible) {
+    const updated = {
+      ...manifest,
+      apiVersion: options.toAbi.startsWith("^") ? options.toAbi : `^${options.toAbi}`,
+      upgradedFromAbi: manifest.apiVersion ?? rawApi,
+    };
+    writeFileSync(manifestPath, JSON.stringify(updated, null, 2), "utf8");
+  }
+  return report;
 }

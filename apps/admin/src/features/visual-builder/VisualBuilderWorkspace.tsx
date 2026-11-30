@@ -2,9 +2,22 @@ import { useState } from "react";
 import {
   assertVisualAccessibilityAndRtl,
   buildIsolatedPreviewConfig,
+  queryVisualTableRows,
+  serializeVisualAppIr,
   syncVisualWithCode,
   type VisualAppIr,
+  type VisualTableIr,
 } from "@vibress/studio-core";
+
+const CRM_TABLE: VisualTableIr = {
+  id: "contacts-table",
+  resourceId: "contacts",
+  defaultPageSize: 5,
+  columns: [
+    { field: "full_name", label: "Full Name", sortable: true, filterable: true },
+    { field: "deal_value", label: "Deal Value", sortable: true, filterable: false },
+  ],
+};
 
 const INITIAL_CRM_IR: VisualAppIr = {
   irVersion: 1,
@@ -27,8 +40,10 @@ const INITIAL_CRM_IR: VisualAppIr = {
       dir: "ltr",
       developerOwned: false,
       bindings: ["contacts.list"],
+      layout: "two-column",
     },
   ],
+  tables: [CRM_TABLE],
 };
 
 function escapeHtml(text: string): string {
@@ -43,8 +58,16 @@ function escapeHtml(text: string): string {
 export function VisualBuilderWorkspace() {
   const [ir, setIr] = useState<VisualAppIr>(INITIAL_CRM_IR);
   const [locale, setLocale] = useState<"en" | "ar">("en");
+  const [filterText, setFilterText] = useState("");
+  const [isComposing, setIsComposing] = useState(false);
+  const [exportedIr, setExportedIr] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const preview = buildIsolatedPreviewConfig(ir.appId, "https://preview.local");
+  const tablePage = queryVisualTableRows(
+    CRM_TABLE,
+    [{ full_name: "Layla Hassan", deal_value: 2500 }, { full_name: "Omar Ali", deal_value: 4200 }],
+    { authorizedFields: new Set(["full_name", "deal_value"]), filterText, sortBy: "full_name", sortDir: "asc" },
+  );
 
   const toggleLocale = (nextLocale: "en" | "ar") => {
     setLocale(nextLocale);
@@ -105,6 +128,35 @@ export function VisualBuilderWorkspace() {
             ))}
           </div>
         ))}
+      </div>
+
+      <div role="region" aria-label="Contacts Data Table">
+        <label htmlFor="vb-table-filter">
+          Filter Contacts
+          <input
+            id="vb-table-filter"
+            type="search"
+            value={filterText}
+            data-composing={isComposing ? "true" : "false"}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
+            onChange={(e) => setFilterText(e.target.value)}
+          />
+        </label>
+        <button type="button" onClick={() => setExportedIr(serializeVisualAppIr(ir))}>
+          Export Visual IR
+        </button>
+        {exportedIr ? <pre data-testid="exported-ir">{exportedIr}</pre> : null}
+        <table>
+          <tbody>
+            {tablePage.rows.map((row, idx) => (
+              <tr key={idx}>
+                <td>{String(row.full_name ?? "")}</td>
+                <td>{String(row.deal_value ?? "")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <iframe

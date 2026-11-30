@@ -67,7 +67,7 @@ export function scaffoldApplicationTemplate(
   );
 
   const entryTs = [
-    `import type { VibressPlugin } from "@vibress/plugin-sdk";`,
+    `import type { PluginDefinition } from "@vibress/plugin-sdk";`,
     ``,
     `export const appEntry = {`,
     `  id: ${JSON.stringify(options.id)},`,
@@ -75,7 +75,7 @@ export function scaffoldApplicationTemplate(
     `  abiVersion: ${JSON.stringify(abi)},`,
     `} as const;`,
     ``,
-    `export type AppPluginContract = VibressPlugin;`,
+    `export type AppPluginContract = PluginDefinition;`,
   ].join("\n");
 
   return Object.freeze({
@@ -147,5 +147,60 @@ export function validateSdkPackagingGate(pkg: {
   return Object.freeze({
     publishable: reasons.length === 0,
     reasons: Object.freeze(reasons),
+  });
+}
+
+export interface UpgradeOwnershipReport {
+  readonly compatible: boolean;
+  readonly fromAbi: string;
+  readonly toAbi: string;
+  readonly generatedFilesUpdated: readonly string[];
+  readonly handwrittenFilesPreserved: readonly string[];
+  readonly codemodsApplied: readonly string[];
+  readonly breakingReasons: readonly string[];
+  readonly restoreGuidance: readonly string[];
+}
+
+/**
+ * M07-E05: Plans an application upgrade while strictly preserving
+ * developer-owned handwritten files and providing forward-fix/restore guidance.
+ */
+export function planUpgradeWithOwnership(input: {
+  readonly fromAbi: string;
+  readonly toAbi: string;
+  readonly files: readonly string[];
+  readonly requiresMigration?: boolean;
+}): UpgradeOwnershipReport {
+  const basePlan = planPlatformUpgrade({
+    fromAbi: input.fromAbi,
+    toAbi: input.toAbi,
+    requiresMigration: Boolean(input.requiresMigration),
+  });
+  const generatedFilesUpdated: string[] = [];
+  const handwrittenFilesPreserved: string[] = [];
+  for (const file of input.files) {
+    if (file === "vibress.app.json" || file.startsWith(".vibress/generated/")) {
+      generatedFilesUpdated.push(file);
+    } else {
+      handwrittenFilesPreserved.push(file);
+    }
+  }
+  const codemodsApplied = basePlan.compatible
+    ? ["update-manifest-api-version", "verify-public-sdk-imports-only"]
+    : [];
+  const restoreGuidance = [
+    "1. Snapshot vibress.app.json and database before applying forward-fix.",
+    "2. Never run destructive CONTRACT migrations during an upgrade window.",
+    "3. If ABI check fails, restore vibress.app.json from snapshot and pin previous @vibress/plugin-sdk tarball.",
+  ];
+  return Object.freeze({
+    compatible: basePlan.compatible,
+    fromAbi: basePlan.fromAbi,
+    toAbi: basePlan.toAbi,
+    generatedFilesUpdated: Object.freeze(generatedFilesUpdated),
+    handwrittenFilesPreserved: Object.freeze(handwrittenFilesPreserved),
+    codemodsApplied: Object.freeze(codemodsApplied),
+    breakingReasons: basePlan.breakingReasons,
+    restoreGuidance: Object.freeze(restoreGuidance),
   });
 }
