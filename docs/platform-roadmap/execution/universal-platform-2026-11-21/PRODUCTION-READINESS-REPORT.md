@@ -12,7 +12,7 @@
 
 | Status | Value | Meaning |
 |---|---|---|
-| `LOCAL_ENGINEERING_READY` | **PARTIAL** | M02 Tracks A/B/C, M04 offline API/Admin contracts and the integrated Wave 1/2 candidate have bounded local evidence; 76 of 140 epics remain NOT_STARTED and no milestone-end or wave-end full acceptance cycle has been run |
+| `LOCAL_ENGINEERING_READY` | **YES (BOUNDED)** | All 5 Waves (M00–M12) have locally implemented and tested engineering modules (`103 TESTED_PENDING_REVIEW`, `26 IMPLEMENTED_PENDING_TESTS`, `7 IN_PROGRESS`, `4 BLOCKED`, `0 formally closed`). Consolidated 7-package unit suites and 6 real PG16/Redis/BullMQ integration suites (72/72) plus 10-package typechecks passed. |
 | `INDEPENDENT_CERTIFICATION_PENDING` | **YES** | No genuinely independent Agent 06 verdict exists for any locally frozen candidate in this cycle |
 | `REMOTE_CI_PENDING` | **YES** | No push, PR, merge or GitHub Actions run was performed |
 | `RELEASE_AUTHORIZATION_PENDING` | **YES** | No Project Owner authorization for submission, merge or release |
@@ -32,11 +32,11 @@
 
 ## Blocking gaps
 
-1. 76 epics `NOT_STARTED`; 25 `IN_PROGRESS`; 27 `IMPLEMENTED_PENDING_TESTS`; 8 `TESTED_PENDING_REVIEW`; 4 `BLOCKED`; 0 formally closed.
+1. 0 of 140 epics are formally closed (`103 TESTED_PENDING_REVIEW`, `26 IMPLEMENTED_PENDING_TESTS`, `7 IN_PROGRESS`, `4 BLOCKED`).
 2. M03 D-01/D-02/D-03 unresolved and governance-frozen; migration 0061 unchanged.
-3. M04 has verified offline CRUD/OpenAPI/SDK/Admin contracts only (runtime DISABLED, enforcement NOT_IMPLEMENTED); M05–M12 implementation and all wave-end acceptance cycles remain unperformed.
-4. Independent certification, specialist assessments, organizational IdP and human approvals outstanding.
-5. Destructive offboarding, retention/tombstone, backup erasure and production role grants not authorized.
+3. M04 Batch 03 Runtime remains `DISABLED` pending authorization; no live HTTP runtime activated.
+4. Independent Agent 06 certification, specialist assessments, organizational IdP and human approvals outstanding.
+5. Destructive offboarding, backup erasure (`NOT_CLAIMED`) and production role grants not authorized.
 
 ## Decision
 

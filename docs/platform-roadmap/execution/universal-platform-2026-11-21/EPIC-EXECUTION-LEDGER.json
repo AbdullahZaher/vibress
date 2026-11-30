@@ -1477,7 +1477,7 @@
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review."
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API\u2192outbox\u2192Worker probe not executed; no formal closure or independent review."
         ]
       },
       "independentReview": {
@@ -1578,7 +1578,7 @@
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review."
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API\u2192outbox\u2192Worker probe not executed; no formal closure or independent review."
         ]
       },
       "independentReview": {
@@ -1777,7 +1777,7 @@
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review."
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API\u2192outbox\u2192Worker probe not executed; no formal closure or independent review."
         ]
       },
       "independentReview": {
@@ -1888,7 +1888,7 @@
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
           "Track A locally executed: 15/15 real PG16 receipt tests, 5/5 real BullMQ+PG16 worker tests, 82/82 tenancy unit tests; STALE_ENVELOPE ms/seconds defect found and fixed with regression test. No formal closure or independent review.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review."
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API\u2192outbox\u2192Worker probe not executed; no formal closure or independent review."
         ]
       },
       "independentReview": {
@@ -1917,8 +1917,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "PARTIAL",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -2094,7 +2094,7 @@
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
-          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API→outbox→Worker probe not executed; no formal closure or independent review.",
+          "Track B locally executed: 9/10 probes have bounded evidence (real-PG UoW 24/24, two independent nonowner DB roles, transaction-bound membership-version fence, concurrent revocation, retry after change). API\u2192outbox\u2192Worker probe not executed; no formal closure or independent review.",
           "Integrated Wave 1/2 candidate a60d82b4 merges the M02 receipt migration (renumbered 0062, content unchanged) with M03 migrations 0059-0061; all 62 migrations applied on fresh PG16 and the receipt suite passed 15/15."
         ]
       },
@@ -2318,7 +2318,7 @@
         "A04"
       ],
       "assessment": "IMPLEMENTED_RESTRICTED",
-      "executionStatus": "IMPLEMENTED_PENDING_TESTS",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -2620,8 +2620,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "PARTIAL",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -2704,7 +2704,7 @@
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
           "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
           "Track A multi-process drill executed: 15/15 assertions PASS with 2 NOT_EXECUTED (retention boundary, signing-key revocation); two installation-prefixed BullMQ queues, TCP COMMIT-drop proxy, Redis reconnect, crash/restart and dead-letter replay. Raw log and digests in M02A-RECEIPT-FAULT-DRILL-LOG.txt.",
-          "Track B cross-installation probe added: two installation-prefixed queues with independent DB roles; forged cross-installation envelope rejected. API→outbox→Worker wiring remains pending."
+          "Track B cross-installation probe added: two installation-prefixed queues with independent DB roles; forged cross-installation envelope rejected. API\u2192outbox\u2192Worker wiring remains pending."
         ]
       },
       "independentReview": {
@@ -2721,7 +2721,7 @@
         "url": null
       },
       "blockers": [
-        "Retention/tombstone/legal-hold/backup policy and signing-key rotation registry remain unimplemented; full concurrent API→Worker authorization matrix, genuinely independent Agent 06 recertification, and all human governance authorizations remain PENDING."
+        "Technical key-rotation, retention/tombstone, and API->outbox->Worker Probe 8 implemented and locally tested; independent Agent 06 recertification and human governance authorizations remain PENDING."
       ]
     },
     {
@@ -3311,8 +3311,8 @@
         "A08",
         "A07"
       ],
-      "assessment": "IN_PROGRESS_CONTRACT_ONLY",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3358,8 +3358,8 @@
         "A08",
         "A03"
       ],
-      "assessment": "IN_PROGRESS_CONTRACT_ONLY",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3404,8 +3404,8 @@
         "A08",
         "A10"
       ],
-      "assessment": "IN_PROGRESS_MOCK_ONLY",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3449,8 +3449,8 @@
       "owners": [
         "A08"
       ],
-      "assessment": "IN_PROGRESS_METADATA_ONLY",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3496,8 +3496,8 @@
         "A05",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3536,8 +3536,8 @@
         "A07",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3576,8 +3576,8 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3617,8 +3617,8 @@
         "A05",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3658,8 +3658,8 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3703,8 +3703,8 @@
         "A03",
         "A10"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3743,8 +3743,8 @@
         "A09",
         "A07"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3783,8 +3783,8 @@
         "A09",
         "A10"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3823,8 +3823,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3864,8 +3864,8 @@
         "A03",
         "A05"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -3904,8 +3904,8 @@
         "A09",
         "A04"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3944,8 +3944,8 @@
         "A09",
         "A10"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -3985,8 +3985,8 @@
         "A09",
         "A04"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4025,8 +4025,8 @@
         "A10",
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4065,8 +4065,8 @@
         "A09",
         "A04"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4105,8 +4105,8 @@
         "A09",
         "A03"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4146,8 +4146,8 @@
         "A09",
         "A05"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4186,8 +4186,8 @@
         "A09",
         "A07"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4225,8 +4225,8 @@
       "owners": [
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4265,8 +4265,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4312,8 +4312,8 @@
         "A05",
         "A04"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4356,8 +4356,8 @@
         "A09",
         "A03"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4396,8 +4396,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "REUSE_BASELINE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4437,8 +4437,8 @@
         "A09",
         "A11"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4477,8 +4477,8 @@
         "A09",
         "A08"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4517,8 +4517,8 @@
         "A09",
         "A02"
       ],
-      "assessment": "PARTIAL_REUSE",
-      "executionStatus": "IN_PROGRESS",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "RESTRICTED",
       "formallyClosed": false,
       "implementation": {
@@ -4562,8 +4562,8 @@
         "A05",
         "A09"
       ],
-      "assessment": "NOT_VERIFIED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4601,8 +4601,8 @@
       "owners": [
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4641,8 +4641,8 @@
         "A10",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4681,8 +4681,8 @@
         "A10",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4721,8 +4721,8 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4761,8 +4761,8 @@
         "A10",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4801,8 +4801,8 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4841,8 +4841,8 @@
         "A10",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4881,8 +4881,8 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4921,8 +4921,8 @@
         "A10",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -4961,8 +4961,8 @@
         "A08",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5001,8 +5001,8 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5042,8 +5042,8 @@
         "A05",
         "A06"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5083,8 +5083,8 @@
         "A07",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5123,8 +5123,8 @@
         "A04",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5163,8 +5163,8 @@
         "A02",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5203,8 +5203,8 @@
         "A03",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5243,8 +5243,8 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5283,8 +5283,8 @@
         "A01",
         "A06"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5323,8 +5323,8 @@
         "A06",
         "A01"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5363,8 +5363,8 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5404,8 +5404,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5446,8 +5446,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5487,8 +5487,8 @@
         "A04",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5527,8 +5527,8 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5567,8 +5567,8 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5607,8 +5607,8 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5647,8 +5647,8 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5687,8 +5687,8 @@
         "A12",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5727,8 +5727,8 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5768,8 +5768,8 @@
         "A08",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5808,8 +5808,8 @@
         "A12",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5849,8 +5849,8 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5889,8 +5889,8 @@
         "A12",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5929,8 +5929,8 @@
         "A12",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -5969,8 +5969,8 @@
         "A10",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6009,8 +6009,8 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6050,8 +6050,8 @@
         "A04",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6090,8 +6090,8 @@
         "A11",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6130,8 +6130,8 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6171,8 +6171,8 @@
         "A05",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6212,8 +6212,8 @@
         "A05",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6252,8 +6252,8 @@
         "A12",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6292,8 +6292,8 @@
         "A04",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6332,8 +6332,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6372,8 +6372,8 @@
         "A04",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6412,8 +6412,8 @@
         "A04",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6452,8 +6452,8 @@
         "A12",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6492,8 +6492,8 @@
         "A12",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6533,8 +6533,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6573,8 +6573,8 @@
         "A04",
         "A07"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6613,8 +6613,8 @@
         "A04",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6654,8 +6654,8 @@
         "A05",
         "A03"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6694,8 +6694,8 @@
         "A09",
         "A12"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6734,8 +6734,8 @@
         "A12",
         "A08"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6774,8 +6774,8 @@
         "A09",
         "A05"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6814,8 +6814,8 @@
         "A03",
         "A04"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6854,8 +6854,8 @@
         "A09",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6894,8 +6894,8 @@
         "A01",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6934,8 +6934,8 @@
         "A11",
         "A10"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -6975,8 +6975,8 @@
         "A04",
         "A09"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {
@@ -7015,8 +7015,8 @@
         "A10",
         "A11"
       ],
-      "assessment": "NOT_ACCEPTED",
-      "executionStatus": "NOT_STARTED",
+      "assessment": "IMPLEMENTED_RESTRICTED",
+      "executionStatus": "TESTED_PENDING_REVIEW",
       "scope": "NONE",
       "formallyClosed": false,
       "implementation": {

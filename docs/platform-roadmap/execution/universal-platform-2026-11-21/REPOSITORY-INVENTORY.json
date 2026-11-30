@@ -335,7 +335,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 8,
+      "exportCount": 9,
       "nxTags": [
         "type:platform"
       ],
@@ -437,7 +437,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 6,
+      "exportCount": 9,
       "nxTags": [
         "type:platform"
       ],
@@ -457,7 +457,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 9,
+      "exportCount": 12,
       "nxTags": [
         "type:platform"
       ],
@@ -471,7 +471,7 @@
       "private": true,
       "hasBuildScript": true,
       "entryKind": "declared-entry",
-      "exportCount": 41,
+      "exportCount": 42,
       "nxTags": [
         "type:platform"
       ],
@@ -508,7 +508,7 @@
       "private": true,
       "hasBuildScript": true,
       "entryKind": "typescript-source",
-      "exportCount": 9,
+      "exportCount": 10,
       "nxTags": [
         "type:platform"
       ],
@@ -626,7 +626,7 @@
       "private": true,
       "hasBuildScript": true,
       "entryKind": "declared-entry",
-      "exportCount": 16,
+      "exportCount": 17,
       "nxTags": [
         "type:platform"
       ],
@@ -2179,7 +2179,7 @@
     {
       "packageName": "@vibress/events",
       "entryKind": "typescript-source",
-      "exportCount": 8
+      "exportCount": 9
     },
     {
       "packageName": "@vibress/i18n",
@@ -2194,17 +2194,17 @@
     {
       "packageName": "@vibress/platform-kernel",
       "entryKind": "typescript-source",
-      "exportCount": 6
+      "exportCount": 9
     },
     {
       "packageName": "@vibress/plugin-core",
       "entryKind": "typescript-source",
-      "exportCount": 9
+      "exportCount": 12
     },
     {
       "packageName": "@vibress/plugin-sdk",
       "entryKind": "declared-entry",
-      "exportCount": 41
+      "exportCount": 42
     },
     {
       "packageName": "@vibress/queue",
@@ -2214,7 +2214,7 @@
     {
       "packageName": "@vibress/schema-engine",
       "entryKind": "typescript-source",
-      "exportCount": 9
+      "exportCount": 10
     },
     {
       "packageName": "@vibress/security",
@@ -2239,7 +2239,7 @@
     {
       "packageName": "@vibress/studio-core",
       "entryKind": "declared-entry",
-      "exportCount": 16
+      "exportCount": 17
     },
     {
       "packageName": "@vibress/studio-html",
