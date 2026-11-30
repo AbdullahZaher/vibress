@@ -138,7 +138,8 @@ function fieldSchema(field: FieldDefinition): Schema {
       schema = { type: "string", maxLength: 24, format: "date-time",
         pattern: "^(?!0000-)\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$(?![\\s\\S])" }; break;
     case "enum": schema = { type: "string", maxLength: 63, enum: [...field.values] }; break;
-    case "relation": return fail("INVALID_CONTRACT");
+    case "relation":
+    default: return fail("INVALID_CONTRACT");
   }
   return field.required ? schema : nullable(schema);
 }

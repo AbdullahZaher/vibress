@@ -53,6 +53,21 @@ describe("M04-S01 restricted pure CRUD contracts", () => {
     ]) assertError(() => compileCrudContracts(manifest, invalid), "INVALID_CONTRACT");
     assertError(() => compileCrudContracts({ ...manifest, digest: "0".repeat(64) }, cfg), "INVALID_CONTRACT");
   });
+  it("rejects extended M03 field kinds without a bounded CRUD contract instead of emitting malformed schemas", () => {
+    const invoices = defineResource({ ...crmScope, id: "invoices", ownership: "tenant", fields: [
+      { id: "amount", type: "money", precision: 12, scale: 2, required: true },
+    ] });
+    const ir = compileResourceSchema([invoices], crmScope);
+    const manifest = createSchemaManifest(ir);
+    assertError(
+      () => compileCrudContracts(manifest, {
+        ...crmScope,
+        expectedManifestDigest: manifest.digest,
+        exposure: [{ resourceId: "invoices", fields: ["amount"] }],
+      }),
+      "INVALID_CONTRACT",
+    );
+  });
   it("rejects relation exposure rather than speculating about relationship authorization", () => {
     const { customers, settings } = fixture();
     const contacts = defineResource({ ...crmScope, id: "contacts", ownership: "tenant", fields: [
