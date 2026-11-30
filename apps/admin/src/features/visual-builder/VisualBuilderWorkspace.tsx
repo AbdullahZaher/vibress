@@ -31,6 +31,15 @@ const INITIAL_CRM_IR: VisualAppIr = {
   ],
 };
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export function VisualBuilderWorkspace() {
   const [ir, setIr] = useState<VisualAppIr>(INITIAL_CRM_IR);
   const [locale, setLocale] = useState<"en" | "ar">("en");
@@ -101,7 +110,7 @@ export function VisualBuilderWorkspace() {
       <iframe
         title="Isolated App Preview"
         sandbox={preview.sandbox}
-        srcDoc={`<!doctype html><html dir="${locale === "ar" ? "rtl" : "ltr"}"><body>${ir.appId}</body></html>`}
+        srcDoc={`<!doctype html><html dir="${locale === "ar" ? "rtl" : "ltr"}"><head><meta http-equiv="Content-Security-Policy" content="${escapeHtml(preview.csp)}"></head><body>${escapeHtml(ir.appId)}</body></html>`}
       />
     </section>
   );

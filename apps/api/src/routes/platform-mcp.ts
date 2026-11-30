@@ -23,13 +23,19 @@ export function registerPlatformMcpRoutes(
 ): void {
   const toolMap = new Map(options.tools.map((t) => [t.name, t]));
 
-  fastify.get("/api/platform/v1/mcp/tools", async () => {
+  fastify.get("/api/platform/v1/mcp/tools", async (request, reply) => {
+    const context = await options.resolveContext(request.headers);
+    if (!context) {
+      return reply.status(401).send({ error: "UNAUTHENTICATED" });
+    }
     return {
-      tools: options.tools.map((t) => ({
-        name: t.name,
-        requiredPermission: t.requiredPermission,
-        requiresHumanApproval: t.requiresHumanApproval,
-      })),
+      tools: options.tools
+        .filter((t) => context.permissions.includes(t.requiredPermission))
+        .map((t) => ({
+          name: t.name,
+          requiredPermission: t.requiredPermission,
+          requiresHumanApproval: t.requiresHumanApproval,
+        })),
     };
   });
 

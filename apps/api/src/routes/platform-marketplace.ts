@@ -9,6 +9,9 @@ import {
 export interface PlatformMarketplaceRouteOptions {
   readonly pool: Pool;
   readonly publisherSecret: string;
+  readonly resolveOperator?: (
+    headers: Readonly<Record<string, string | string[] | undefined>>,
+  ) => Promise<{ readonly operatorUserId: string; readonly permissions: readonly string[] } | null>;
 }
 
 export function registerPlatformMarketplaceRoutes(
@@ -22,12 +25,24 @@ export function registerPlatformMarketplaceRoutes(
     );
     const revokedPublishers = new Set(revPubRes.rows.map((r) => r.publisher_id));
 
-    const revExtRes = await options.pool.query<{ plugin_id: string; admission: { version?: string } }>(
+    const revExtRes = await options.pool.query<{ plugin_id: string; admission: { version?: string; revokedVersions?: string[] } }>(
       `SELECT plugin_id, admission FROM plugin_marketplace_admissions WHERE revoked = true`,
     );
-    const revokedExtensions = new Set(
-      revExtRes.rows.map((r) => `${r.plugin_id}@${r.admission?.version ?? ""}`),
-    );
+    const revokedExtensions = new Set<string>();
+    const revokedPluginIds = new Set<string>();
+    for (const r of revExtRes.rows) {
+      revokedPluginIds.add(r.plugin_id);
+      if (r.admission?.version) revokedExtensions.add(`${r.plugin_id}@${r.admission.version}`);
+      for (const v of r.admission?.revokedVersions ?? []) {
+        revokedExtensions.add(`${r.plugin_id}@${v}`);
+      }
+    }
+    if (revokedPluginIds.has(listing.extensionId)) {
+      return reply.status(403).send({
+        error: "EXTENSION_REVOKED",
+        message: `extension ${listing.extensionId} is revoked`,
+      });
+    }
 
     try {
       verifyMarketplaceListing(listing, {
@@ -50,8 +65,8 @@ export function registerPlatformMarketplaceRoutes(
          SET publisher_id = EXCLUDED.publisher_id,
              policy_revision = plugin_marketplace_admissions.policy_revision + 1,
              admission = EXCLUDED.admission,
-             revoked = false,
-             updated_at = now()`,
+             updated_at = now()
+       WHERE plugin_marketplace_admissions.revoked = false`,
       [
         listing.extensionId,
         listing.publisherId,
@@ -72,13 +87,20 @@ export function registerPlatformMarketplaceRoutes(
   });
 
   fastify.post("/api/platform/v1/marketplace/revoke", async (request, reply) => {
+    const operator = options.resolveOperator ? await options.resolveOperator(request.headers) : null;
+    if (!operator) {
+      return reply.status(401).send({ error: "UNAUTHENTICATED", message: "operator authentication required" });
+    }
+    if (!operator.permissions.includes("marketplace.revoke")) {
+      return reply.status(403).send({ error: "FORBIDDEN", message: "missing marketplace.revoke permission" });
+    }
     const body = (request.body ?? {}) as { extensionId?: string; publisherId?: string };
     if (body.publisherId) {
       await options.pool.query(
         `INSERT INTO plugin_marketplace_publisher_revocations (publisher_id, reason, operator_user_id)
-         VALUES ($1, 'operator revocation', 'operator-1')
+         VALUES ($1, 'operator revocation', $2)
          ON CONFLICT (publisher_id) DO NOTHING`,
-        [body.publisherId],
+        [body.publisherId, operator.operatorUserId],
       );
     }
     if (body.extensionId) {
@@ -88,6 +110,6 @@ export function registerPlatformMarketplaceRoutes(
         [body.extensionId],
       );
     }
-    return reply.send({ revoked: true });
+    return reply.send({ revoked: true, operatorUserId: operator.operatorUserId });
   });
 }

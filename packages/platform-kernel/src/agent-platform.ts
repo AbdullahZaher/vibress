@@ -32,6 +32,34 @@ export interface AgentInvocationContext {
 
 const SECRET_KEYS = new Set(["secret", "password", "token", "privateKey", "databaseUrl"]);
 
+function assertSafeAgentValue(
+  value: unknown,
+  context: AgentInvocationContext,
+  depth = 0,
+): void {
+  if (depth > 16 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (const item of value) assertSafeAgentValue(item, context, depth + 1);
+    return;
+  }
+  const obj = value as Record<string, unknown>;
+  for (const [key, val] of Object.entries(obj)) {
+    if (SECRET_KEYS.has(key)) {
+      throw new AgentAuthorizationError("CREDENTIAL_ACCESS_BLOCKED", `credential field ${key} blocked`);
+    }
+    if ((key === "tenantId" || key === "tenant_id") && typeof val === "string" && val !== context.tenantId) {
+      throw new AgentAuthorizationError("TENANT_ESCAPE_BLOCKED", "cross-tenant argument rejected");
+    }
+    if ((key === "applicationId" || key === "application_id") && typeof val === "string" && val !== context.applicationId) {
+      throw new AgentAuthorizationError("TENANT_ESCAPE_BLOCKED", "cross-application argument rejected");
+    }
+    if ((key === "installationId" || key === "installation_id") && typeof val === "string" && val !== context.installationId) {
+      throw new AgentAuthorizationError("TENANT_ESCAPE_BLOCKED", "cross-installation argument rejected");
+    }
+    assertSafeAgentValue(val, context, depth + 1);
+  }
+}
+
 export function invokeScopedAgentTool<TResult>(
   tool: AgentToolDefinition,
   context: AgentInvocationContext,
@@ -50,15 +78,7 @@ export function invokeScopedAgentTool<TResult>(
       `tool ${tool.name} requires explicit human approval`,
     );
   }
-  // Block prompt-injected cross-tenant overrides or secret exfiltration attempts.
-  if (typeof args.tenantId === "string" && args.tenantId !== context.tenantId) {
-    throw new AgentAuthorizationError("TENANT_ESCAPE_BLOCKED", "cross-tenant argument rejected");
-  }
-  for (const key of Object.keys(args)) {
-    if (SECRET_KEYS.has(key)) {
-      throw new AgentAuthorizationError("CREDENTIAL_ACCESS_BLOCKED", `credential field ${key} blocked`);
-    }
-  }
+  assertSafeAgentValue(args, context);
   const result = execute();
   return Object.freeze({
     result,

@@ -74,7 +74,7 @@ describe("Wave 4 & 5 runtime integration: M10 MCP Server + M12 Marketplace Regis
     const tenantEscape = await app.inject({
       method: "POST",
       url: "/api/platform/v1/mcp/tools/call",
-      payload: { tool: "crm.read", arguments: { tenantId: "tenant-b" } },
+      payload: { tool: "crm.read", arguments: { filter: { tenantId: "tenant-b" } } },
     });
     expect(tenantEscape.statusCode).toBe(403);
     expect(tenantEscape.json().error).toBe("TENANT_ESCAPE_BLOCKED");
@@ -87,9 +87,16 @@ describe("Wave 4 & 5 runtime integration: M10 MCP Server + M12 Marketplace Regis
     await app.close();
   });
 
-  it("M12: admits signed marketplace extensions to PostgreSQL and blocks revoked listings", async () => {
+  it("M12: admits signed marketplace extensions to PostgreSQL, requires operator auth for revoke, and blocks revoked listings", async () => {
     const app = Fastify();
-    registerPlatformMarketplaceRoutes(app, { pool, publisherSecret: "mkt-secret" });
+    registerPlatformMarketplaceRoutes(app, {
+      pool,
+      publisherSecret: "mkt-secret",
+      resolveOperator: async (headers) =>
+        headers["x-operator-id"] === "op-1"
+          ? { operatorUserId: "op-1", permissions: ["marketplace.revoke"] }
+          : null,
+    });
 
     const listing = signMarketplaceListing(
       { extensionId: extId, version: "1.0.0", publisherId: "pub-acme", sbomSha256: "e".repeat(64) },
@@ -103,20 +110,32 @@ describe("Wave 4 & 5 runtime integration: M10 MCP Server + M12 Marketplace Regis
     });
     expect(admit.statusCode).toBe(201);
 
+    const unauthRevoke = await app.inject({
+      method: "POST",
+      url: "/api/platform/v1/marketplace/revoke",
+      payload: { extensionId: extId },
+    });
+    expect(unauthRevoke.statusCode).toBe(401);
+
     const revoke = await app.inject({
       method: "POST",
       url: "/api/platform/v1/marketplace/revoke",
-      payload: { extensionId: extId, version: "1.0.0" },
+      headers: { "x-operator-id": "op-1" },
+      payload: { extensionId: extId },
     });
     expect(revoke.statusCode).toBe(200);
 
-    const readmit = await app.inject({
+    const listingV2 = signMarketplaceListing(
+      { extensionId: extId, version: "1.0.1", publisherId: "pub-acme", sbomSha256: "f".repeat(64) },
+      "mkt-secret",
+    );
+    const readmitV2 = await app.inject({
       method: "POST",
       url: "/api/platform/v1/marketplace/listings",
-      payload: listing,
+      payload: listingV2,
     });
-    expect(readmit.statusCode).toBe(403);
-    expect(readmit.json().error).toBe("EXTENSION_REVOKED");
+    expect(readmitV2.statusCode).toBe(403);
+    expect(readmitV2.json().error).toBe("EXTENSION_REVOKED");
 
     await app.close();
   });

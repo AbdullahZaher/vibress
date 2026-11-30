@@ -54,8 +54,10 @@ export async function runPersistedWorkflow<TState>(
     completed_steps: string[];
     state_json: TState;
   }>(
-    `SELECT completed_steps, state_json FROM platform_workflow_runs WHERE id = $1`,
-    [identity.runId],
+    `SELECT completed_steps, state_json
+       FROM platform_workflow_runs
+      WHERE id = $1 AND installation_id = $2 AND application_id = $3 AND tenant_id = $4`,
+    [identity.runId, identity.installationId, identity.applicationId, identity.tenantId],
   );
   const checkpointed = new Set<string>(existing.rows[0]?.completed_steps ?? []);
   const startState = existing.rows[0]?.state_json ?? initialState;
@@ -73,7 +75,10 @@ export async function runPersistedWorkflow<TState>(
          ON CONFLICT (id) DO UPDATE
            SET state_json = EXCLUDED.state_json,
                completed_steps = EXCLUDED.completed_steps,
-               updated_at = now()`,
+               updated_at = now()
+         WHERE platform_workflow_runs.installation_id = EXCLUDED.installation_id
+           AND platform_workflow_runs.application_id = EXCLUDED.application_id
+           AND platform_workflow_runs.tenant_id = EXCLUDED.tenant_id`,
         [
           identity.runId,
           identity.installationId,
@@ -102,7 +107,10 @@ export async function runPersistedWorkflow<TState>(
            completed_steps = EXCLUDED.completed_steps,
            failed_step = EXCLUDED.failed_step,
            error_message = EXCLUDED.error_message,
-           updated_at = now()`,
+           updated_at = now()
+     WHERE platform_workflow_runs.installation_id = EXCLUDED.installation_id
+       AND platform_workflow_runs.application_id = EXCLUDED.application_id
+       AND platform_workflow_runs.tenant_id = EXCLUDED.tenant_id`,
     [
       identity.runId,
       identity.installationId,

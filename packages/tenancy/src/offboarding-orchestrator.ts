@@ -1,4 +1,19 @@
-import type { Pool } from "pg";
+export interface OffboardingDbClient {
+  query<TRow = Record<string, unknown>>(
+    sql: string,
+    params?: readonly unknown[],
+  ): Promise<{ readonly rows: readonly TRow[] }>;
+  release(): void;
+}
+
+export interface OffboardingDbPool {
+  query<TRow = Record<string, unknown>>(
+    sql: string,
+    params?: readonly unknown[],
+  ): Promise<{ readonly rows: readonly TRow[] }>;
+  connect(): Promise<OffboardingDbClient>;
+}
+
 import {
   buildExportManifest,
   createTenantTombstone,
@@ -8,7 +23,7 @@ import {
 import { assertVerifiedScope, type VerifiedScope } from "./scope";
 
 export interface PersistedOffboardingOptions {
-  readonly pool: Pool;
+  readonly pool: OffboardingDbPool;
   readonly installationId: string;
   readonly scope: VerifiedScope;
   readonly legalHold: boolean;
@@ -66,7 +81,8 @@ export async function executePersistedTenantOffboarding(
        (id, installation_id, application_id, tenant_id, requested_by, status, legal_hold, export_manifest_digest, surfaces_json, backup_erasure_claim)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, 'NOT_CLAIMED')
      ON CONFLICT (id) DO UPDATE
-       SET legal_hold = EXCLUDED.legal_hold,
+       SET status = EXCLUDED.status,
+           legal_hold = EXCLUDED.legal_hold,
            export_manifest_digest = EXCLUDED.export_manifest_digest,
            updated_at = now()`,
     [
@@ -106,25 +122,28 @@ export async function executePersistedTenantOffboarding(
     reason: options.reason,
   });
 
-  await pool.query("BEGIN");
+  const client = await pool.connect();
   try {
-    await pool.query(
+    await client.query("BEGIN");
+    await client.query(
       `INSERT INTO platform_tenant_tombstones
          (installation_id, application_id, tenant_id, reason, digest, backup_erasure_claim)
        VALUES ($1, $2, $3, $4, $5, 'NOT_CLAIMED')
        ON CONFLICT (installation_id, application_id, tenant_id) DO NOTHING`,
       [installationId, scope.applicationId, scope.tenantId, options.reason, tombstone.digest],
     );
-    await pool.query(
+    await client.query(
       `UPDATE platform_tenant_offboarding_jobs
           SET status = 'COMPLETED', updated_at = now()
         WHERE id = $1`,
       [jobId],
     );
-    await pool.query("COMMIT");
+    await client.query("COMMIT");
   } catch (err) {
-    await pool.query("ROLLBACK");
+    await client.query("ROLLBACK");
     throw err;
+  } finally {
+    client.release();
   }
 
   return Object.freeze({
@@ -139,7 +158,7 @@ export async function executePersistedTenantOffboarding(
 }
 
 export async function assertPersistedNotTombstoned(
-  pool: Pool,
+  pool: OffboardingDbPool,
   installationId: string,
   applicationId: string,
   tenantId: string,

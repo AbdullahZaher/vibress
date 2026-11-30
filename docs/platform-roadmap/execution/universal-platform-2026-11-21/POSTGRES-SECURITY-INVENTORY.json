@@ -3,13 +3,13 @@
   "method": "static-read-only-source-scan",
   "databaseContacted": false,
   "grantsApplied": false,
-  "migrationCount": 63,
-  "digest": "131c79e8972a06828253cc262f9597ffbb057da8681218f11f9960ea5af86436",
+  "migrationCount": 64,
+  "digest": "7be2dce28fbe874ad24a8e93e74261a075bee303cab6578aa54fdd7f1c912604",
   "totals": {
     "securityDefiner": 10,
     "searchPath": 9,
-    "forceRls": 3,
-    "rlsPolicies": 4,
+    "forceRls": 8,
+    "rlsPolicies": 9,
     "restrictivePolicies": 0,
     "publicGrants": 0,
     "defaultPrivileges": 0,
@@ -17,7 +17,7 @@
     "foreignTables": 0,
     "truncateGrants": 0,
     "referencesGrants": 0,
-    "auditFunctions": 33
+    "auditFunctions": 53
   },
   "roleConfigs": [
     {
@@ -1052,6 +1052,22 @@
       "truncateGrants": 0,
       "referencesGrants": 0,
       "auditFunctions": 4
+    },
+    {
+      "name": "0064_platform_runtime_rls_hardening.sql",
+      "sha256": "3df7cc49c79a18d0d9e76c5554abc9bf7a5392a88513b8f11c9c62874409c932",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 5,
+      "rlsPolicies": 5,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 20
     }
   ],
   "requiredDecisions": [

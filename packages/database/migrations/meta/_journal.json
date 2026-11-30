@@ -442,6 +442,13 @@
       "when": 1794900000010,
       "tag": "0063_platform_runtime_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794900000011,
+      "tag": "0064_platform_runtime_rls_hardening",
+      "breakpoints": true
     }
   ]
 }

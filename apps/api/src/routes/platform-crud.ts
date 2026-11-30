@@ -163,7 +163,27 @@ export function registerPlatformCrudRoutes(
         return sendError(reply, 403, "FIELD_WRITE_DENIED", `field ${key} is not writable`);
       }
     }
-    const row = await withScopedTx(ctx.scope, async (q) => {
+    if (ctx.op.requiresOptimisticConcurrency && typeof body.version !== "number") {
+      return sendError(reply, 409, "CONFLICT", "expected version is required for optimistic concurrency");
+    }
+    const result = await withScopedTx(ctx.scope, async (q) => {
+      if (ctx.op.requiresOptimisticConcurrency) {
+        const r = await q(
+          `UPDATE platform_crm_records
+              SET data_json = data_json || $1::jsonb,
+                  version = version + 1,
+                  updated_at = now()
+            WHERE id = $2 AND application_id = $3 AND tenant_id = $4 AND resource_id = $5 AND version = $6
+            RETURNING id, version, data_json`,
+          [JSON.stringify(data), id, ctx.scope.applicationId, ctx.scope.tenantId, resourceId, body.version],
+        );
+        if (r.rows[0]) return { status: "updated" as const, row: r.rows[0] };
+        const exists = await q(
+          `SELECT id FROM platform_crm_records WHERE id = $1 AND application_id = $2 AND tenant_id = $3 AND resource_id = $4`,
+          [id, ctx.scope.applicationId, ctx.scope.tenantId, resourceId],
+        );
+        return exists.rows[0] ? { status: "conflict" as const } : { status: "not_found" as const };
+      }
       const r = await q(
         `UPDATE platform_crm_records
             SET data_json = data_json || $1::jsonb,
@@ -173,10 +193,11 @@ export function registerPlatformCrudRoutes(
           RETURNING id, version, data_json`,
         [JSON.stringify(data), id, ctx.scope.applicationId, ctx.scope.tenantId, resourceId],
       );
-      return r.rows[0] ?? null;
+      return r.rows[0] ? { status: "updated" as const, row: r.rows[0] } : { status: "not_found" as const };
     });
-    if (!row) return sendError(reply, 404, "NOT_FOUND", "record not found");
-    return reply.send(redactRow(ctx.op, ctx.scope, row));
+    if (result.status === "conflict") return sendError(reply, 409, "CONFLICT", "version conflict");
+    if (result.status === "not_found") return sendError(reply, 404, "NOT_FOUND", "record not found");
+    return reply.send(redactRow(ctx.op, ctx.scope, result.row));
   });
 
   fastify.delete("/api/platform/v1/:resourceId/:id", async (request, reply) => {

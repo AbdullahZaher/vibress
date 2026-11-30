@@ -109,6 +109,14 @@ export class UnifiedModuleHost {
       executionMode: current.executionMode,
     });
     const plan = planModuleUpgrade(current.manifest, artifact.manifest, this.platformAbi);
+    const candidateManifests = [...this.modules.values()].map((m) =>
+      m.manifest.id === artifact.manifest.id ? artifact.manifest : m.manifest,
+    );
+    solveModuleGraph({
+      platformAbi: this.platformAbi,
+      platformCapabilities: this.platformCapabilities,
+      modules: candidateManifests,
+    });
     const upgrading = transitionModuleState(current.state, "UPGRADING");
     const active = transitionModuleState(upgrading, "ACTIVE");
     this.modules.set(artifact.manifest.id, {

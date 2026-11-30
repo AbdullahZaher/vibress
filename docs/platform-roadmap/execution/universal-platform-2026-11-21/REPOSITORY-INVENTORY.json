@@ -1807,11 +1807,11 @@
     ]
   },
   "migrations": {
-    "count": 63,
-    "journalEntries": 63,
-    "latestTag": "0063_platform_runtime_persistence",
-    "journalLatestTag": "0063_platform_runtime_persistence",
-    "digest": "131c79e8972a06828253cc262f9597ffbb057da8681218f11f9960ea5af86436",
+    "count": 64,
+    "journalEntries": 64,
+    "latestTag": "0064_platform_runtime_rls_hardening",
+    "journalLatestTag": "0064_platform_runtime_rls_hardening",
+    "digest": "7be2dce28fbe874ad24a8e93e74261a075bee303cab6578aa54fdd7f1c912604",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2129,6 +2129,11 @@
         "name": "0063_platform_runtime_persistence.sql",
         "bytes": 3407,
         "sha256": "64060e9b2658865f521bf00d3ad9b281bb7edba6859ec081810b48a2269b8c81"
+      },
+      {
+        "name": "0064_platform_runtime_rls_hardening.sql",
+        "bytes": 3335,
+        "sha256": "3df7cc49c79a18d0d9e76c5554abc9bf7a5392a88513b8f11c9c62874409c932"
       }
     ]
   },
