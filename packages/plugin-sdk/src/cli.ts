@@ -219,7 +219,7 @@ export function cliGenerateKeypair(): { publicKeyPem: string; privateKeyPem: str
   return { publicKeyPem: publicKey, privateKeyPem: privateKey };
 }
 
-import { scaffoldApplicationTemplate, type StarterTemplateKind } from "./app-platform-sdk";
+import { scaffoldApplicationTemplate, type StarterTemplateKind } from "./app-platform-sdk.js";
 
 /**
  * M07 — Scaffolds a clean external application (minimal or crm) to disk
