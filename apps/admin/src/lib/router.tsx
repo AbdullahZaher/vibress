@@ -56,6 +56,11 @@ const ContentModelEditor = lazy(() =>
     default: m.ContentModelEditor,
   })),
 );
+const VisualBuilderWorkspace = lazy(() =>
+  import("../features/visual-builder/VisualBuilderWorkspace").then((m) => ({
+    default: m.VisualBuilderWorkspace,
+  })),
+);
 const DynamicCollectionList = lazy(() =>
   import("../components/collections/DynamicCollectionList").then((m) => ({
     default: m.DynamicCollectionList,
@@ -430,6 +435,12 @@ export const adminRoutes: AdminRouteDefinition[] = [
     render: ({ match, onNavigate }) => (
       <ContentModelEditor modelId={match.params.modelId} onNavigate={onNavigate} />
     ),
+  },
+  {
+    pattern: "/admin/visual-builder",
+    exact: true,
+    requiredPermission: "settings.edit",
+    render: () => <VisualBuilderWorkspace />,
   },
   // Preserve the intermediate Settings → Site links and historic bookmarks.
   {

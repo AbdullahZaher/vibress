@@ -3,11 +3,11 @@
   "artifacts": [
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/EPIC-EXECUTION-LEDGER.json",
-      "sha256": "99dfabbafc98f9ff30152c88c01aa4d9b6bf20b7d6c922fc215da9606cb8d056"
+      "sha256": "f734c2dac487531eed2d6dbeaad865ff097eb25f232f308a7bdbeae9051fecf2"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/REPOSITORY-INVENTORY.json",
-      "sha256": "1e12008778330d2fcc0ec631a7594606cc7c6ebf16fd27ac46314808bd09f934"
+      "sha256": "4250ca4baff640efe1120874230376cf1bd0cdf26a78bf1ebe9c9c190e42acfd"
     },
     {
       "path": "docs/platform-roadmap/execution/universal-platform-2026-11-21/POSTGRES-SECURITY-INVENTORY.json",
