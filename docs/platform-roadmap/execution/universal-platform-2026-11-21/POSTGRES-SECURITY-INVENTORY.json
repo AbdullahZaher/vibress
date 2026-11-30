@@ -3,21 +3,21 @@
   "method": "static-read-only-source-scan",
   "databaseContacted": false,
   "grantsApplied": false,
-  "migrationCount": 64,
-  "digest": "7be2dce28fbe874ad24a8e93e74261a075bee303cab6578aa54fdd7f1c912604",
+  "migrationCount": 66,
+  "digest": "d65717bfe92bbc0e1183e07815f3a171cc328c5d4839a48b000f435b255ddcca",
   "totals": {
     "securityDefiner": 10,
     "searchPath": 9,
-    "forceRls": 8,
-    "rlsPolicies": 9,
-    "restrictivePolicies": 0,
+    "forceRls": 11,
+    "rlsPolicies": 13,
+    "restrictivePolicies": 2,
     "publicGrants": 0,
     "defaultPrivileges": 0,
     "views": 0,
     "foreignTables": 0,
     "truncateGrants": 0,
     "referencesGrants": 0,
-    "auditFunctions": 53
+    "auditFunctions": 73
   },
   "roleConfigs": [
     {
@@ -1068,6 +1068,38 @@
       "truncateGrants": 0,
       "referencesGrants": 0,
       "auditFunctions": 20
+    },
+    {
+      "name": "0065_platform_visual_and_cloud_persistence.sql",
+      "sha256": "3b9b93fdc116ba32919bb36a1a7d74e8724885a0845aa5b2b9372de2bcea3590",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 3,
+      "rlsPolicies": 2,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 8
+    },
+    {
+      "name": "0066_platform_visual_cloud_installation_scope.sql",
+      "sha256": "f6015a4d53c9ad907c01f3d560b535c8e210b173fe438cbc60f1276881b8686b",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 0,
+      "rlsPolicies": 2,
+      "restrictivePolicies": 2,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 12
     }
   ],
   "requiredDecisions": [

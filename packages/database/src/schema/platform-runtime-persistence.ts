@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -90,4 +92,37 @@ export const platformCrmRecords = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("platform_crm_records_scope_idx").on(t.applicationId, t.tenantId, t.resourceId)],
+);
+
+// Canonical definitions for the tables already created by migration 0065.
+export const platformVisualAppIrs = pgTable(
+  "platform_visual_app_irs",
+  {
+    installationId: text("installation_id").notNull(),
+    applicationId: text("application_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    appId: text("app_id").notNull(),
+    epoch: integer("epoch").notNull().default(1),
+    irJson: jsonb("ir_json").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.installationId, t.applicationId, t.tenantId, t.appId] })],
+);
+
+export const platformCloudUsageEvents = pgTable(
+  "platform_cloud_usage_events",
+  {
+    installationId: text("installation_id").notNull(),
+    applicationId: text("application_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    eventId: text("event_id").notNull(),
+    units: integer("units").notNull(),
+    providerMode: text("provider_mode").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.installationId, t.applicationId, t.tenantId, t.eventId] }),
+    check("platform_cloud_usage_events_units_check", sql`${t.units} > 0`),
+  ],
 );

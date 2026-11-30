@@ -98,6 +98,7 @@ test.describe("M09 Browser E2E: Visual Builder PG16 Persistence, Arabic/RTL, IME
     if (pool) {
       const c = await pool.connect();
       try {
+        await c.query("SELECT set_config('vibress.installation_id', $1, false)", [installId]);
         await c.query("SELECT set_config('vibress.application_id', 'crm-app', false)");
         await c.query("SELECT set_config('vibress.tenant_id', 'tenant-e2e', false)");
         await c.query(`DELETE FROM platform_visual_app_irs WHERE installation_id = $1`, [installId]);

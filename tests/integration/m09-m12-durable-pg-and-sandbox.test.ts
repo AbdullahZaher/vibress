@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import Fastify from "fastify";
 import { Pool } from "pg";
 import { recordCloudUsageEventPg, runInIsolatedOsProcess, runInLinuxContainerSandbox } from "@vibress/platform-kernel";
@@ -31,6 +32,7 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
     if (pool) {
       const client = await pool.connect();
       try {
+        await client.query("SELECT set_config('vibress.installation_id', $1, false)", [installId]);
         await client.query("SELECT set_config('vibress.application_id', 'crm-app', false)");
         await client.query("SELECT set_config('vibress.tenant_id', 'tenant-a', false)");
         await client.query(`DELETE FROM platform_visual_app_irs WHERE installation_id = $1`, [installId]);
@@ -78,6 +80,25 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
     });
     expect(crossTenant.statusCode).toBe(404);
 
+    // Malformed IR must be a client error, not a thrown TypeError or a persisted record.
+    const malformed = await app.inject({ method: "PUT", url: "/api/platform/v1/visual-builder/apps/crm-durable-app",
+      headers: { "x-principal": "u1" }, payload: { ir: { ...sampleIr, forms: null } } });
+    expect(malformed.statusCode).toBe(400);
+    const badEpoch = await app.inject({ method: "PUT", url: "/api/platform/v1/visual-builder/apps/crm-durable-app",
+      headers: { "x-principal": "u1" }, payload: { ir: sampleIr, expectedEpoch: "1" } });
+    expect(badEpoch.statusCode).toBe(400);
+    const omittedEpoch = await app.inject({ method: "PUT", url: "/api/platform/v1/visual-builder/apps/crm-durable-app",
+      headers: { "x-principal": "u1" }, payload: { ir: sampleIr } });
+    expect(omittedEpoch.statusCode).toBe(409);
+    expect(omittedEpoch.json().epoch).toBe(1);
+    const forbidden = await app.inject({ method: "PUT", url: "/api/platform/v1/visual-builder/apps/crm-durable-app",
+      headers: { "x-principal": "u1", "x-perms": "visual_builder.read" }, payload: { ir: sampleIr, expectedEpoch: 1 } });
+    expect(forbidden.statusCode).toBe(403);
+    const raceIr = { ...sampleIr, appId: "crm-durable-race" };
+    const creations = await Promise.all([0, 1].map(() => app.inject({ method: "PUT",
+      url: "/api/platform/v1/visual-builder/apps/crm-durable-race", headers: { "x-principal": "u1" }, payload: { ir: raceIr, expectedEpoch: 0 } })));
+    expect(creations.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+
     // Stale epoch returns 409 CONFLICT_RECOVERABLE
     const stale = await app.inject({
       method: "PUT",
@@ -123,13 +144,36 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
     const client = await pool.connect();
     try {
       await client.query(`CREATE ROLE ${nonOwnerRole} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`);
-      await client.query(`GRANT SELECT ON platform_visual_app_irs, platform_cloud_usage_events TO ${nonOwnerRole}`);
+      await client.query(`GRANT SELECT, INSERT ON platform_visual_app_irs, platform_cloud_usage_events TO ${nonOwnerRole}`);
       await client.query("BEGIN");
       await client.query(`SET LOCAL ROLE ${nonOwnerRole}`);
+      await client.query("SELECT set_config('vibress.installation_id', $1, true)", [installId]);
       await client.query("SELECT set_config('vibress.application_id', 'crm-app', true)");
       await client.query("SELECT set_config('vibress.tenant_id', 'tenant-b', true)");
       const deniedRead = await client.query(`SELECT COUNT(*)::int AS cnt FROM platform_visual_app_irs WHERE installation_id = $1`, [installId]);
       expect(deniedRead.rows[0]?.cnt).toBe(0);
+      await client.query("SELECT set_config('vibress.tenant_id', 'tenant-a', true)");
+      const allowed = await client.query("SELECT COUNT(*)::int AS cnt FROM platform_visual_app_irs WHERE installation_id = $1", [installId]);
+      expect(allowed.rows[0]?.cnt).toBe(2);
+      await client.query("SELECT set_config('vibress.installation_id', 'another-installation', true)");
+      const crossInstall = await client.query("SELECT COUNT(*)::int AS cnt FROM platform_visual_app_irs WHERE installation_id = $1", [installId]);
+      expect(crossInstall.rows[0]?.cnt).toBe(0);
+      await client.query("SAVEPOINT cross_install_write");
+      await expect(client.query(
+        `INSERT INTO platform_visual_app_irs (installation_id, application_id, tenant_id, app_id, ir_json, updated_by)
+         VALUES ($1, 'crm-app', 'tenant-a', 'blocked-write', $2::jsonb, 'u1')`,
+        [installId, JSON.stringify(sampleIr)],
+      )).rejects.toMatchObject({ code: "42501" });
+      await client.query("ROLLBACK TO SAVEPOINT cross_install_write");
+      await client.query("SAVEPOINT cross_install_cloud_write");
+      await expect(client.query(
+        `INSERT INTO platform_cloud_usage_events (installation_id, application_id, tenant_id, event_id, units, provider_mode)
+         VALUES ($1, 'crm-app', 'tenant-a', 'blocked-write', 1, 'disposable-test')`, [installId],
+      )).rejects.toMatchObject({ code: "42501" });
+      await client.query("ROLLBACK TO SAVEPOINT cross_install_cloud_write");
+      await client.query("SELECT set_config('vibress.installation_id', '', true)");
+      const missingInstall = await client.query("SELECT COUNT(*)::int AS cnt FROM platform_visual_app_irs WHERE installation_id = $1", [installId]);
+      expect(missingInstall.rows[0]?.cnt).toBe(0);
       await client.query("COMMIT");
     } finally {
       await client.query("RESET ROLE").catch(() => {});
@@ -141,7 +185,14 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
   });
 
   it("M05/M10: enforces Node --permission and Linux container sandbox against fs/net/child_process escape", async () => {
+    const refused = await runInIsolatedOsProcess({ code: "throw new Error('must not run')" });
+    expect(refused.ok).toBe(false);
+    expect(refused.stderr).toBe("SANDBOX_TRUST_REQUIRED");
+    const rejectedImage = await runInLinuxContainerSandbox({ code: "throw new Error('must not run')", image: "node:latest" });
+    expect(rejectedImage.ok).toBe(false);
+    expect(rejectedImage.stderr).toBe("SANDBOX_APPROVED_DIGEST_REQUIRED");
     const clean = await runInIsolatedOsProcess({
+      trustedCode: true,
       code: "console.log(JSON.stringify({ hasDb: Boolean(process.env.DATABASE_URL), hasRedis: Boolean(process.env.REDIS_URL), hasSecret: Boolean(process.env.VIBRESS_ENCRYPTION_KEY), keys: Object.keys(process.env).length }))",
     });
     expect(clean.ok).toBe(true);
@@ -153,6 +204,7 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
 
     // Adversarial fs write blocked by --permission
     const fsWriteEscape = await runInIsolatedOsProcess({
+      trustedCode: true,
       code: "require('node:fs').writeFileSync('/tmp/vibress-escape.txt', 'pwn')",
     });
     expect(fsWriteEscape.ok).toBe(false);
@@ -160,6 +212,7 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
 
     // Adversarial fs read blocked by --permission
     const fsReadEscape = await runInIsolatedOsProcess({
+      trustedCode: true,
       code: "require('node:fs').readFileSync('/etc/passwd', 'utf8')",
     });
     expect(fsReadEscape.ok).toBe(false);
@@ -167,6 +220,7 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
 
     // Adversarial child_process spawn blocked by --permission
     const childEscape = await runInIsolatedOsProcess({
+      trustedCode: true,
       code: "require('node:child_process').execSync('id')",
     });
     expect(childEscape.ok).toBe(false);
@@ -174,21 +228,41 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
 
     // Infinite loop killed by SIGKILL timeout
     const hung = await runInIsolatedOsProcess({
+      trustedCode: true,
       code: "while(true){}",
       timeoutMs: 100,
     });
     expect(hung.ok).toBe(false);
     expect(hung.timedOut).toBe(true);
 
-    // Real Linux container sandbox (--network=none --read-only --cap-drop=ALL --user=nobody)
-    const containerOk = await runInLinuxContainerSandbox({
-      code: "let writeErr=''; try{require('node:fs').writeFileSync('/tmp/x','1')}catch(e){writeErr=e.code}; console.log(JSON.stringify({uid:process.getuid?.(), writeErr}))",
-    });
-    expect(containerOk.ok).toBe(true);
-    const cParsed = JSON.parse(containerOk.stdout) as { uid: number; writeErr: string };
-    expect(cParsed.uid).toBe(65534);
-    expect(cParsed.writeErr).toBe("ERR_ACCESS_DENIED");
-  }, 20000);
+    // Resolve a local digest for the disposable CI fixture ONLY. Production never
+    // resolves a mutable tag or auto-pulls; the operator must approve its digest.
+    const previousImage = process.env.VIBRESS_SANDBOX_IMAGE;
+    try {
+      if (!previousImage) {
+        execFileSync("docker", ["pull", "node:24-bookworm-slim"], { stdio: "pipe", timeout: 120000 });
+        const digests: unknown = JSON.parse(execFileSync("docker", ["image", "inspect", "node:24-bookworm-slim", "--format", "{{json .RepoDigests}}"], { encoding: "utf8" }));
+        if (!Array.isArray(digests)) throw new Error("Docker image has no repository digests");
+        const digest = digests.find((value: unknown): value is string => typeof value === "string" && /^(?:docker\.io\/library\/)?node@sha256:[a-f0-9]{64}$/.test(value));
+        if (!digest) throw new Error("Docker fixture digest unavailable");
+        process.env.VIBRESS_SANDBOX_IMAGE = `node:24-bookworm-slim@${digest.split("@")[1]}`;
+      }
+      const containerOk = await runInLinuxContainerSandbox({
+        code: "let writeErr=''; try{require('node:fs').writeFileSync('/tmp/x','1')}catch(e){writeErr=e.code}; console.log(JSON.stringify({uid:process.getuid?.(), writeErr}))",
+      });
+      expect(containerOk.ok).toBe(true);
+      const cParsed = JSON.parse(containerOk.stdout) as { uid: number; writeErr: string };
+      expect(cParsed.uid).toBe(65534);
+      expect(cParsed.writeErr).toBe("ERR_ACCESS_DENIED");
+      const stuck = await runInLinuxContainerSandbox({ code: "while(true){}", timeoutMs: 250 });
+      expect(stuck.ok).toBe(false);
+      const live = execFileSync("docker", ["ps", "--filter", "label=org.vibress.sandbox=disposable", "--format", "{{.Names}}"], { encoding: "utf8" });
+      expect(live.trim()).toBe("");
+    } finally {
+      if (previousImage === undefined) delete process.env.VIBRESS_SANDBOX_IMAGE;
+      else process.env.VIBRESS_SANDBOX_IMAGE = previousImage;
+    }
+  }, 150000);
 
   it("M11-E06: persists idempotent cloud usage metering in PG16 with advisory-lock concurrency safety", async () => {
     const r1 = await recordCloudUsageEventPg({

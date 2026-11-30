@@ -154,6 +154,7 @@ export async function recordCloudUsageEventPg(input: {
   const client = await input.pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query("SELECT set_config('vibress.installation_id', $1, true)", [input.installationId]);
     await client.query("SELECT set_config('vibress.application_id', $1, true)", [input.applicationId]);
     await client.query("SELECT set_config('vibress.tenant_id', $1, true)", [input.tenantId]);
     await client.query(

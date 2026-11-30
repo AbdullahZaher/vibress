@@ -4,7 +4,7 @@
   "packagesPublished": false,
   "observed": {
     "hostVersion": "1.2.0",
-    "node": ">=24.0.0 <25",
+    "node": ">=24.22.3 <25",
     "pnpmEngine": ">=11.17.0",
     "packageManager": "pnpm@11.22.0",
     "kernelVersion": "1.2.0",
@@ -14,8 +14,8 @@
     "schemaEngineVersion": "1.2.0",
     "schemaEnginePrivate": true,
     "composeVersionFallback": "${VIBRESS_VERSION:-1.0.0}",
-    "migrationJournalEntries": 58,
-    "latestMigrationTag": "0058_platform_installation_audit",
+    "migrationJournalEntries": 66,
+    "latestMigrationTag": "0066_platform_visual_cloud_installation_scope",
     "supportMatrixDocumented": true,
     "externalConsumerPresent": true,
     "workspaceManifestPresent": true
@@ -24,7 +24,7 @@
     {
       "id": "NODE-24",
       "expected": ">=24.0.0 <25",
-      "actual": ">=24.0.0 <25",
+      "actual": ">=24.22.3 <25",
       "pass": true
     },
     {
@@ -48,7 +48,7 @@
     {
       "id": "MIGRATION-JOURNAL",
       "expected": 58,
-      "actual": 58,
+      "actual": 66,
       "pass": true
     },
     {

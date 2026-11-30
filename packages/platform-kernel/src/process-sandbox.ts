@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 
 export interface ProcessSandboxResult {
   readonly ok: boolean;
@@ -9,133 +10,120 @@ export interface ProcessSandboxResult {
   readonly isolationMode: "node-permission" | "linux-container";
 }
 
+type Mode = ProcessSandboxResult["isolationMode"];
+
+function failure(mode: Mode, stderr: string): ProcessSandboxResult {
+  return Object.freeze({ ok: false, exitCode: -1, stdout: "", stderr, timedOut: false, isolationMode: mode });
+}
+
+function bound(value: number | undefined, min: number, max: number, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) ? Math.max(min, Math.min(max, Math.floor(value))) : fallback;
+}
+
 function runCommandWithTimeout(
   cmd: string,
   args: readonly string[],
   timeoutMs: number,
   maxOutputBytes: number,
-  isolationMode: "node-permission" | "linux-container",
+  isolationMode: Mode,
   hostEnv: NodeJS.ProcessEnv = {},
+  input?: string,
+  signal?: AbortSignal,
 ): Promise<ProcessSandboxResult> {
+  if (signal?.aborted) return Promise.resolve(failure(isolationMode, "SANDBOX_CANCELLED"));
   return new Promise((resolve) => {
-    const child = spawn(cmd, [...args], {
-      env: hostEnv,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    let stdout = "";
-    let stderr = "";
+    const child = spawn(cmd, [...args], { env: hostEnv, stdio: ["pipe", "pipe", "pipe"] });
+    const output: Buffer[] = [];
+    const errors: Buffer[] = [];
+    let outputBytes = 0;
+    let errorBytes = 0;
     let timedOut = false;
+    let cancelled = false;
     let settled = false;
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGKILL");
-    }, timeoutMs);
-
+    const cancel = () => { cancelled = true; child.kill("SIGKILL"); };
+    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
+    const finish = (result: ProcessSandboxResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      resolve(Object.freeze(result));
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+    if (signal?.aborted) cancel();
+    child.stdin.on("error", () => { /* Early child exit may close stdin. */ });
+    child.stdin.end(input);
     child.stdout.on("data", (chunk: Buffer) => {
-      if (stdout.length < maxOutputBytes) {
-        stdout += chunk.toString("utf8").slice(0, maxOutputBytes - stdout.length);
-      }
+      const kept = chunk.subarray(0, Math.max(0, maxOutputBytes - outputBytes));
+      if (kept.length) { output.push(Buffer.from(kept)); outputBytes += kept.length; }
     });
     child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < maxOutputBytes) {
-        stderr += chunk.toString("utf8").slice(0, maxOutputBytes - stderr.length);
-      }
+      const kept = chunk.subarray(0, Math.max(0, maxOutputBytes - errorBytes));
+      if (kept.length) { errors.push(Buffer.from(kept)); errorBytes += kept.length; }
     });
-
-    child.on("error", (err) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(
-        Object.freeze({
-          ok: false,
-          exitCode: -1,
-          stdout: stdout.trim(),
-          stderr: err.message,
-          timedOut: false,
-          isolationMode,
-        }),
-      );
-    });
-
-    child.on("close", (code) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(
-        Object.freeze({
-          ok: !timedOut && code === 0,
-          exitCode: code,
-          stdout: stdout.trim(),
-          stderr: stderr.trim(),
-          timedOut,
-          isolationMode,
-        }),
-      );
-    });
+    child.once("error", (err) => finish(failure(isolationMode, err.message)));
+    child.once("close", (code) => finish({
+      ok: !cancelled && !timedOut && code === 0,
+      exitCode: code,
+      stdout: Buffer.concat(output).toString("utf8").trim(),
+      stderr: cancelled ? "SANDBOX_CANCELLED" : Buffer.concat(errors).toString("utf8").trim(),
+      timedOut,
+      isolationMode,
+    }));
   });
 }
 
-/**
- * M05-E11 / M10-E05: Executes untrusted/sandboxed script in an isolated child OS process
- * enforcing Node.js --permission (zero fs-write, zero child_process, zero worker_threads,
- * no unauthorized fs-read), stripped env, --max-old-space-size=64, and SIGKILL timeout.
- * Fails closed if Node --permission is unavailable.
+/** Trusted first-party diagnostics only. Node permissions are not a security
+ * boundary for malicious code. Never derive trustedCode from a client request.
  */
 export function runInIsolatedOsProcess(input: {
   readonly code: string;
+  readonly trustedCode?: true;
   readonly timeoutMs?: number;
   readonly maxOutputBytes?: number;
   readonly allowedReadPaths?: readonly string[];
 }): Promise<ProcessSandboxResult> {
-  const timeoutMs = Math.max(50, Math.min(5000, input.timeoutMs ?? 1500));
-  const maxOutputBytes = Math.max(256, Math.min(65536, input.maxOutputBytes ?? 16384));
-
-  const args: string[] = [
-    "--permission",
-    "--max-old-space-size=64",
-  ];
-  for (const readPath of input.allowedReadPaths ?? []) {
-    args.push(`--allow-fs-read=${readPath}`);
-  }
-  args.push("-e", input.code);
-
-  return runCommandWithTimeout(process.execPath, args, timeoutMs, maxOutputBytes, "node-permission");
+  if (input.trustedCode !== true) return Promise.resolve(failure("node-permission", "SANDBOX_TRUST_REQUIRED"));
+  const args = ["--permission", "--max-old-space-size=64"];
+  for (const readPath of input.allowedReadPaths ?? []) args.push(`--allow-fs-read=${readPath}`);
+  args.push("-");
+  return runCommandWithTimeout(process.execPath, args, bound(input.timeoutMs, 50, 5000, 1500), bound(input.maxOutputBytes, 256, 65536, 16384), "node-permission", {}, input.code);
 }
 
-/**
- * M05-E11 / M10-E05: Executes untrusted script inside an isolated Linux container
- * (--network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=16).
- * Fails closed if container isolation is unavailable.
+/** Disposable, pre-provisioned Linux sandbox. The host operator must approve
+ * and preload the exact OCI digest. No client-selected image or automatic pull.
+ * The in-container deadline survives loss of the attaching CLI; explicit removal
+ * handles ordinary timeout/cancellation. Host loss still requires operator GC.
  */
-export function runInLinuxContainerSandbox(input: {
+export async function runInLinuxContainerSandbox(input: {
   readonly code: string;
   readonly image?: string;
   readonly timeoutMs?: number;
   readonly maxOutputBytes?: number;
+  readonly signal?: AbortSignal;
 }): Promise<ProcessSandboxResult> {
-  const timeoutMs = Math.max(200, Math.min(15000, input.timeoutMs ?? 8000));
-  const maxOutputBytes = Math.max(256, Math.min(65536, input.maxOutputBytes ?? 16384));
-  const image = input.image ?? "node:24-bookworm-slim";
-
-  const dockerArgs = [
-    "run",
-    "--rm",
-    "--network=none",
-    "--read-only",
-    "--cap-drop=ALL",
-    "--security-opt=no-new-privileges",
-    "--pids-limit=16",
-    "--memory=128m",
-    "--cpus=0.5",
-    "--user=nobody",
-    image,
-    "node",
-    "--permission",
-    "-e",
-    input.code,
+  const mode = "linux-container";
+  const image = process.env.VIBRESS_SANDBOX_IMAGE;
+  if (!image || !/^(?:docker\.io\/library\/)?node:24-bookworm-slim@sha256:[a-f0-9]{64}$/.test(image) || (input.image !== undefined && input.image !== image)) {
+    return failure(mode, "SANDBOX_APPROVED_DIGEST_REQUIRED");
+  }
+  if (input.signal?.aborted) return failure(mode, "SANDBOX_CANCELLED");
+  const timeoutMs = bound(input.timeoutMs, 200, 15000, 8000);
+  const maxOutputBytes = bound(input.maxOutputBytes, 256, 65536, 16384);
+  const name = `vibress-sandbox-${randomUUID()}`;
+  const args = [
+    "run", "--rm", "--interactive", "--name", name, "--label", "org.vibress.sandbox=disposable",
+    "--pull=never", "--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+    "--pids-limit=16", "--memory=128m", "--memory-swap=128m", "--cpus=0.5", "--user=65534:65534",
+    "--log-driver=none", "--entrypoint=/usr/bin/timeout", image,
+    "--signal=KILL", `${timeoutMs / 1000}s`, "node", "--permission", "--max-old-space-size=64", "-",
   ];
-  return runCommandWithTimeout("docker", dockerArgs, timeoutMs, maxOutputBytes, "linux-container", process.env);
+  const result = await runCommandWithTimeout("docker", args, timeoutMs + 2000, maxOutputBytes, mode, process.env, input.code, input.signal);
+  // A CLI SIGKILL is not a container kill. Explicitly remove the named container.
+  // An in-container deadline remains necessary if the parent process disappears.
+  const cleanup = await runCommandWithTimeout("docker", ["container", "rm", "--force", name], 5000, 2048, mode, process.env);
+  if (!cleanup.ok && !/No such container/i.test(cleanup.stderr)) {
+    return failure(mode, "SANDBOX_CLEANUP_UNVERIFIED");
+  }
+  return result;
 }

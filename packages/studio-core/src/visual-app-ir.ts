@@ -77,6 +77,17 @@ export function syncVisualWithCode(
     }
     return page;
   });
+  // A visual client may omit a developer-owned page, not delete its code route.
+  const incomingIds = new Set(incoming.pages.map((page) => page.id));
+  for (const previous of current.pages) {
+    if (previous.developerOwned && !incomingIds.has(previous.id)) mergedPages.push(previous);
+  }
+  const routes = new Set<string>();
+  for (const page of mergedPages) {
+    const key = JSON.stringify([page.locale, page.route]);
+    if (routes.has(key)) throw new VisualBuilderError("duplicate visual page route");
+    routes.add(key);
+  }
   return Object.freeze({
     ...incoming,
     pages: Object.freeze(mergedPages),
