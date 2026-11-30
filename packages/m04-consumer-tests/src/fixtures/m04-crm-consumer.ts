@@ -13,13 +13,20 @@ export function crmConsumer(options: { installation?: string; omitApproved?: boo
     { id: "stage", type: "enum", required: false, values: ["lead", "won"] },
     { id: "secret_note", type: "text", required: false, ...(options.manifestChange ? { default: "changed" } : {}) },
     { id: "occurred_at", type: "datetime", required: false },
+    { id: "quantity", type: "integer", required: false },
+    { id: "expected_close", type: "date", required: false },
+    { id: "unit_price", type: "decimal", precision: 12, scale: 2, required: false },
+    { id: "total", type: "money", precision: 12, scale: 2, required: false },
   ] }], scope));
-  const fields = ["title", "amount", "reason", "approved", "stage", "occurred_at"].filter(id => !options.omitApproved || id !== "approved");
+  const fields = ["title", "amount", "reason", "approved", "stage", "occurred_at",
+    "quantity", "expected_close", "unit_price", "total"].filter(id => !options.omitApproved || id !== "approved");
   if (options.equivalentOrder) fields.reverse();
   const contracts = compileCrudContracts(manifest, { ...scope, expectedManifestDigest: manifest.digest,
     exposure: [{ resourceId: "deals", fields, ...(options.omitApproved || options.editableApproved ? {} : {readOnly: ["approved"]}) }],
     customOperations: [{ resourceId: "deals", actionId: "approve", fields: [options.actionInput ?? "reason"] }] });
-  const row = { id: "deal_1", version: "rev_1", data: { title: "صفقة <demo>", amount: 20, reason: null, ...(!options.omitApproved ? {approved: false} : {}), stage: "lead", occurred_at: null } };
+  const row = { id: "deal_1", version: "rev_1", data: { title: "صفقة <demo>", amount: 20, reason: null,
+    ...(!options.omitApproved ? {approved: false} : {}), stage: "lead", occurred_at: null,
+    quantity: 2, expected_close: "2026-12-15", unit_price: "19.99", total: { amount: "39.98", currency: "USD" } } };
   const requests: MockContractRequest[] = [];
   function mock(fixture: { installation: string; tenant: string; permissions: readonly string[]; authenticated: boolean }) {
     const transport: MockContractTransport = { async send(request) {

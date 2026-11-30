@@ -63,6 +63,25 @@ describe("M04 mock-only public export consumer", () => {
     expect(await c.invoke("deals.list", { filter: { approved: true } })).toEqual({ ok: false, code: "INVALID_INPUT" });
     expect(f.requests).toHaveLength(0);
   });
+  it("accepts CRM integer, date, decimal and money values and rejects malformed wire values", async () => {
+    const f = crmConsumer(), c = f.mock(f.permitted);
+    const valid = { data: { title: "x", quantity: 2, expected_close: "2026-12-15",
+      unit_price: "19.99", total: { amount: "39.98", currency: "USD" } } };
+    expect(await c.invoke("deals.create", valid)).toMatchObject({ ok: true });
+    for (const data of [
+      { title: "x", quantity: 1.5 },
+      { title: "x", expected_close: "2026-02-30" },
+      { title: "x", unit_price: "1.234" },
+      { title: "x", unit_price: 1.23 },
+      { title: "x", total: { amount: "1.00" } },
+      { title: "x", total: { amount: "1.00", currency: "usd" } },
+      { title: "x", total: { amount: "1e3", currency: "USD" } },
+    ]) expect(await c.invoke("deals.create", { data })).toEqual({ ok: false, code: "INVALID_INPUT" });
+    const meta = f.contracts.admin[0]!;
+    expect(meta.fields.find(x => x.id === "quantity")).toMatchObject({ widget: "number" });
+    expect(meta.fields.find(x => x.id === "expected_close")).toMatchObject({ widget: "date" });
+    expect(meta.fields.find(x => x.id === "total")).toMatchObject({ widget: "money" });
+  });
   it("cancels and times out without retries or leaking transport errors", async () => {
     const f = crmConsumer();
     let calls = 0, cancelled = 0;
@@ -183,7 +202,7 @@ it("F02 equivalent independently compiled contracts bind; frozen identity and re
 
 it("F03 operation-specific projections match schemas, OpenAPI and Admin; custom effects remain unresolved",()=>{
   const f=crmConsumer();
-  const exposed=["amount","approved","occurred_at","reason","stage","title"];
+  const exposed=["amount","approved","expected_close","occurred_at","quantity","reason","stage","title","total","unit_price"];
   const editable=exposed.filter(x=>x!=="approved");
   for(const op of f.contracts.operations){
     const custom=op.action==="custom";

@@ -53,20 +53,55 @@ describe("M04-S01 restricted pure CRUD contracts", () => {
     ]) assertError(() => compileCrudContracts(manifest, invalid), "INVALID_CONTRACT");
     assertError(() => compileCrudContracts({ ...manifest, digest: "0".repeat(64) }, cfg), "INVALID_CONTRACT");
   });
-  it("rejects extended M03 field kinds without a bounded CRUD contract instead of emitting malformed schemas", () => {
-    const invoices = defineResource({ ...crmScope, id: "invoices", ownership: "tenant", fields: [
-      { id: "amount", type: "money", precision: 12, scale: 2, required: true },
+  it("rejects still-unsupported extended M03 field kinds without a bounded CRUD contract", () => {
+    const payloads = defineResource({ ...crmScope, id: "payloads_v2", ownership: "tenant", fields: [
+      { id: "payload", type: "json", maxBytes: 1024, maxDepth: 3, maxKeys: 10, required: true },
     ] });
-    const ir = compileResourceSchema([invoices], crmScope);
+    const ir = compileResourceSchema([payloads], crmScope);
     const manifest = createSchemaManifest(ir);
     assertError(
       () => compileCrudContracts(manifest, {
         ...crmScope,
         expectedManifestDigest: manifest.digest,
-        exposure: [{ resourceId: "invoices", fields: ["amount"] }],
+        exposure: [{ resourceId: "payloads_v2", fields: ["payload"] }],
       }),
       "INVALID_CONTRACT",
     );
+  });
+  it("compiles CRM-critical integer, date, decimal and money fields with exact wire validation", () => {
+    const invoices = defineResource({ ...crmScope, id: "invoices_v2", ownership: "tenant", fields: [
+      { id: "quantity", type: "integer", required: true },
+      { id: "issued_on", type: "date", required: false },
+      { id: "unit_price", type: "decimal", precision: 12, scale: 2, required: false },
+      { id: "total", type: "money", precision: 12, scale: 2, required: true },
+    ] });
+    const manifest = createSchemaManifest(compileResourceSchema([invoices], crmScope));
+    const compiled = compileCrudContracts(manifest, { ...crmScope, expectedManifestDigest: manifest.digest,
+      exposure: [{ resourceId: "invoices_v2", fields: ["quantity", "issued_on", "unit_price", "total"] }] });
+    const valid = { data: { quantity: 3, issued_on: "2026-11-30", unit_price: "19.99",
+      total: { amount: "59.97", currency: "USD" } } };
+    expect(compiled.validateInput("invoices_v2.create", valid)).toEqual(valid);
+    const minimal = { data: { quantity: 0, total: { amount: "-0.01", currency: "EUR" } } };
+    expect(compiled.validateInput("invoices_v2.create", minimal)).toEqual(minimal);
+    for (const data of [
+      { quantity: 1.5, total: { amount: "1.00", currency: "USD" } },
+      { quantity: 9007199254740992, total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, issued_on: "2026-02-30", total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, issued_on: "2026-1-1", total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, issued_on: "0000-01-01", total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, unit_price: "10000000000.00", total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, unit_price: "1.234", total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, unit_price: 1.23, total: { amount: "1.00", currency: "USD" } },
+      { quantity: 1, total: { amount: "1.00" } },
+      { quantity: 1, total: { amount: "1.00", currency: "usd" } },
+      { quantity: 1, total: { amount: "1.00", currency: "USD", note: "x" } },
+      { quantity: 1, total: { amount: "1e3", currency: "USD" } },
+    ]) assertError(() => compiled.validateInput("invoices_v2.create", { data }), "INVALID_INPUT");
+    const admin = compiled.admin[0]!.fields;
+    expect(admin.find(field => field.id === "quantity")?.widget).toBe("number");
+    expect(admin.find(field => field.id === "issued_on")?.widget).toBe("date");
+    expect(admin.find(field => field.id === "total")?.widget).toBe("money");
+    expect(compiled.openapi.paths["/generated/v1/invoices_v2/{id}"]).toHaveProperty("patch");
   });
   it("rejects relation exposure rather than speculating about relationship authorization", () => {
     const { customers, settings } = fixture();

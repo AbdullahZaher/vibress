@@ -66,6 +66,11 @@ describe("M04 independent OpenAPI 3.1 / JSON Schema conformance", () => {
       ["deals.create","input",{data:{title:"x",occurred_at:"2024-02-30T00:00:00Z"}},false],
       ["deals.create","input",{data:{title:"x",occurred_at:"0000-01-01T00:00:00Z"}},false],
       ["deals.create","input",{data:{title:"x",occurred_at:"2024-01-01T00:00:00+03:00"}},false],
+      ["deals.create","input",{data:{title:"x",quantity:2,expected_close:"2026-12-15",unit_price:"19.99",total:{amount:"39.98",currency:"USD"}}},true],
+      ["deals.create","input",{data:{title:"x",quantity:1.5}},false],
+      ["deals.create","input",{data:{title:"x",expected_close:"2026-02-30"}},false],
+      ["deals.create","input",{data:{title:"x",unit_price:"1.234"}},false],
+      ["deals.create","input",{data:{title:"x",total:{amount:"1.00"}}},false],
       ["deals.update","input",{id:"x",version:"v",data:{}},false],
       ["deals.update","input",{id:"x",version:"v",data:{amount:null}},true],
       ["deals.update","input",{id:"x\n",version:"v",data:{title:"x"}},false],
@@ -93,7 +98,7 @@ describe("M04 independent OpenAPI 3.1 / JSON Schema conformance", () => {
       expect(external(value), id + " external case " + executed).toBe(expected);
       executed++;
     }
-    expect(executed).toBe(29);
+    expect(executed).toBe(34);
   });
   it("retains stricter non-JSON and transport-level constraints rather than weakening validation", () => {
     const f = crmConsumer(), ajv = validator();

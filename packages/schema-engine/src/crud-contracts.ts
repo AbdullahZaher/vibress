@@ -27,7 +27,7 @@ export class CrudContractError extends Error {
 function fail(code: CrudErrorCode): never { throw new CrudContractError(code); }
 
 export type CrudValueSchema =
-  | Readonly<{ type: "string"; maxLength: number; minLength?: number; pattern?: string; format?: "date-time"; enum?: readonly string[] }>
+  | Readonly<{ type: "string"; maxLength: number; minLength?: number; pattern?: string; format?: "date" | "date-time"; enum?: readonly string[] }>
   | Readonly<{ type: "number" | "boolean" | "null" }>
   | Readonly<{ type: "integer"; minimum: number; maximum: number }>
   | Readonly<{ type: "object"; properties: Readonly<Record<string, Schema>>; required: readonly string[]; additionalProperties: false; minProperties?: number }>
@@ -66,7 +66,7 @@ export interface CrudOperationDescriptor {
 export interface CrudAdminMetadata {
   readonly resourceId: string;
   readonly ownership: ResourceOwnership;
-  readonly fields: readonly Readonly<{ id: string; kind: FieldDefinition["type"]; required: boolean; editable: boolean; widget: "text" | "number" | "checkbox" | "datetime" | "select"; validation: CrudValueSchema; values?: readonly string[] }>[];
+  readonly fields: readonly Readonly<{ id: string; kind: FieldDefinition["type"]; required: boolean; editable: boolean; widget: "text" | "number" | "checkbox" | "datetime" | "date" | "money" | "select"; validation: CrudValueSchema; values?: readonly string[] }>[];
   readonly forms: readonly Readonly<{ operationId: string; fields: readonly string[]; permission: string }>[];
   readonly operationAuthorization: readonly Readonly<{ operationId: string; requirements: CrudOperationDescriptor["authorization"] }>[];
   readonly columns: readonly string[];
@@ -128,15 +128,48 @@ function object(properties: Record<string, Schema>, required: readonly string[],
 const token: Schema = { type: "string", minLength: 1, maxLength: 128, pattern: "^[A-Za-z0-9_-]+$(?![\\s\\S])" };
 const cursor: Schema = { type: "string", minLength: 1, maxLength: 512, pattern: "^[A-Za-z0-9_-]+$(?![\\s\\S])" };
 const nullable = (schema: Schema): Schema => ({ anyOf: [schema, { type: "null" }] });
+/** Exact decimal wire value: optional sign, bounded integer digits and scale. */
+function decimalSchema(precision: number, scale: number): Schema {
+  const whole = precision - scale;
+  const integerPart = whole === 0 ? "0" : "\\d{1," + whole + "}";
+  const pattern = scale === 0
+    ? "^-?" + integerPart + "$(?![\\s\\S])"
+    : "^-?" + integerPart + "(?:\\.\\d{1," + scale + "})?$(?![\\s\\S])";
+  return { type: "string", minLength: 1, maxLength: precision + 3, pattern };
+}
+/** Money is an exact amount plus an explicit ISO-4217-style currency code. */
+function moneySchema(precision: number, scale: number): Schema {
+  return object({
+    amount: decimalSchema(precision, scale),
+    currency: { type: "string", minLength: 3, maxLength: 3, pattern: "^[A-Z]{3}$(?![\\s\\S])" },
+  }, ["amount", "currency"]);
+}
+function isCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= days[month - 1]!;
+}
 function fieldSchema(field: FieldDefinition): Schema {
   let schema: Schema;
   switch (field.type) {
     case "text": schema = { type: "string", maxLength: CRUD_LIMITS.textLength, pattern: "^[^\\u0000\\uD800-\\uDFFF]*$(?![\\s\\S])" }; break;
     case "number": schema = { type: "number" }; break;
+    case "integer": schema = { type: "integer", minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER }; break;
     case "boolean": schema = { type: "boolean" }; break;
+    case "date":
+      schema = { type: "string", minLength: 10, maxLength: 10, format: "date",
+        pattern: "^(?!0000-)\\d{4}-\\d{2}-\\d{2}$(?![\\s\\S])" }; break;
     case "datetime":
       schema = { type: "string", maxLength: 24, format: "date-time",
         pattern: "^(?!0000-)\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$(?![\\s\\S])" }; break;
+    case "decimal": schema = decimalSchema(field.precision, field.scale); break;
+    case "money": schema = moneySchema(field.precision, field.scale); break;
     case "enum": schema = { type: "string", maxLength: 63, enum: [...field.values] }; break;
     case "relation":
     default: return fail("INVALID_CONTRACT");
@@ -163,6 +196,9 @@ function validate(schema: Schema, value: unknown, code: CrudErrorCode): unknown 
         (schema.pattern !== undefined && !new RegExp(schema.pattern, "u").test(value)) ||
         /[\uD800-\uDFFF]/u.test(value) || value.includes("\u0000") || Buffer.byteLength(value, "utf8") > CRUD_LIMITS.maxTextBytes ||
         (schema.enum !== undefined && !schema.enum.includes(value))) return fail(code);
+      if (schema.format === "date") {
+        if (!isCalendarDate(value)) return fail(code);
+      }
       if (schema.format === "date-time") {
         const date = new Date(value);
         if (!value.endsWith("Z") || value.startsWith("0000-") || Number.isNaN(date.getTime()) ||
@@ -329,7 +365,7 @@ export function compileCrudContracts(manifestInput: unknown, trustedConfiguratio
     }
     admin.push({ resourceId, ownership: resource.ownership,
       fields: fields.map(f => ({ id: f.id, kind: f.type, required: f.required, editable: !readOnly.includes(f.id),
-        widget: f.type === "enum" ? "select" : f.type === "boolean" ? "checkbox" : f.type === "datetime" ? "datetime" : f.type === "number" ? "number" : "text",
+        widget: f.type === "enum" ? "select" : f.type === "boolean" ? "checkbox" : f.type === "datetime" ? "datetime" : f.type === "date" ? "date" : f.type === "money" ? "money" : f.type === "number" || f.type === "integer" ? "number" : "text",
         validation: properties[f.id]!, ...(f.type === "enum" ? { values: [...f.values] } : {}) })),
       forms: (["create", "update"] as const).map(a => ({ operationId: resourceId + "." + a,
         fields: editable.map(f => f.id), permission: "resource:" + resourceId + ":" + a })),
