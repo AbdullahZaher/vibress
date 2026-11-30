@@ -1,23 +1,24 @@
 # FINAL EPIC ACCEPTANCE MATRIX (ALL 140 EPICS · 13 MILESTONES · 5 WAVES)
 
 **Date:** 2026-11-30  
-**Audited Code Candidate:** `77f3e3d5e43eff9b8f9280a0543652e05df5684b` (Tree `f3a8cf188c1b36e1030e06cc6fa0840c84f21e83`, Draft PR [#219](https://github.com/AbdullahZaher/vibress/pull/219))  
+**Remote Audited Code Candidate (Unmodified):** `77f3e3d5e43eff9b8f9280a0543652e05df5684b` (Tree `f3a8cf188c1b36e1030e06cc6fa0840c84f21e83`, Draft PR [#219](https://github.com/AbdullahZaher/vibress/pull/219), `9/9` CI green)  
+**Local Engineering-Closure Candidate:** `3051c87f08f5743fcd48c93c167ee4f926c75ee9` (Tree `f9d18d491a37d9210471e94353058cad713e55a2`, locally verified, not pushed)  
 **Canonical Ledger:** [EPIC-EXECUTION-LEDGER.json](./EPIC-EXECUTION-LEDGER.json) · [EPIC-EXECUTION-LEDGER.md](./EPIC-EXECUTION-LEDGER.md)  
 **Independent Reviewer:** Agent 06 (Read-Only Certification Auditor)  
 **Formal Closure:** **`0 / 140` Epics formally closed** (technical acceptance ≠ formal governance closure)
 
 ---
 
-## 1. Program-Wide Summary
+## 1. Program-Wide Summary (Post-Local Engineering Closure on `3051c87f`)
 
 | Category | Count | Details |
 |---|---:|---|
 | **Total Epics** | **140** | Across 13 Milestones (`M00–M12`) and 5 Waves (`Wave 1–Wave 5`) |
-| `TESTED_PENDING_REVIEW` → `TECHNICAL_ACCEPTANCE_RESTRICTED` | **65** | Local/CI implementation and tests satisfy restricted technical acceptance criteria |
-| `TESTED_PENDING_REVIEW` → `CONDITIONAL_TECHNICAL_ACCEPTANCE` | **41** | Core unit/integration tests pass; staging, live IdP, publication, or full UI E2E remains open |
-| `TESTED_PENDING_REVIEW` → `INSUFFICIENT_FOR_ACCEPTANCE` | **4** | `M09-E03`, `M09-E04`, `M09-E05`, `M09-E07` (contract/smoke only; full feature/E2E missing) |
+| `TESTED_PENDING_REVIEW` → `TECHNICAL_ACCEPTANCE_RESTRICTED` | **72** | `65` prior + `M07-E05`, `M07-E06`, `M07-E08`, `M08-E10`, `M09-E05`, `M10-E06`, `M10-E07` |
+| `TESTED_PENDING_REVIEW` → `CONDITIONAL_TECHNICAL_ACCEPTANCE` | **52** | `41` prior + `M07-E10`, `M08-E03`, `M08-E04`, `M08-E06`, `M08-E12`, `M09-E03`, `M09-E04`, `M09-E07`, `M11-E05`, `M11-E06`, `M12-E05` |
+| `TESTED_PENDING_REVIEW` → `INSUFFICIENT_FOR_ACCEPTANCE` | **0** | All 4 prior `M09` insufficient Epics (`M09-E03/E04/E05/E07`) upgraded |
 | `IMPLEMENTED_PENDING_TESTS` → **Genuine External / Human Blockers** | **9** | `M07-E09`, `M07-E11`, `M08-E01`, `M08-E07`, `M08-E08`, `M08-E09`, `M12-E06`, `M12-E07`, `M12-E09` |
-| `IMPLEMENTED_PENDING_TESTS` → **Local / Staging Engineering Gaps** | **14** | `M07-E05`, `M07-E06`, `M07-E08`, `M07-E10`, `M08-E03`, `M08-E04`, `M08-E06`, `M08-E10`, `M08-E12`, `M10-E06`, `M10-E07`, `M11-E05`, `M11-E06`, `M12-E05` |
+| `IMPLEMENTED_PENDING_TESTS` → **Local / Staging Engineering Gaps** | **0** | All `14` prior local/staging engineering gaps implemented & tested on `3051c87f` |
 | `IN_PROGRESS` (Governance-Blocked) | **3** | `M03-E06`, `M03-E09`, `M03-E10` (`M03 D-01/D-02/D-03`, `F-012`) |
 | `BLOCKED` (Governance-Blocked) | **4** | `M00-E02`, `M00-E11`, `M02-E10`, `M02-E12` (`ADR-PLAT-001/002/003`, `R26`, `R35`, ops ownership) |
 | `NOT_STARTED` | **0** | — |
