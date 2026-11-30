@@ -108,6 +108,7 @@ export async function runInLinuxContainerSandbox(input: {
     return failure(mode, "SANDBOX_APPROVED_DIGEST_REQUIRED");
   }
   if (input.signal?.aborted) return failure(mode, "SANDBOX_CANCELLED");
+  if (Buffer.byteLength(input.code, "utf8") > 1_048_576) return failure(mode, "SANDBOX_CODE_TOO_LARGE");
   const timeoutMs = bound(input.timeoutMs, 200, 15000, 8000);
   const maxOutputBytes = bound(input.maxOutputBytes, 256, 65536, 16384);
   const name = `vibress-sandbox-${randomUUID()}`;
@@ -126,4 +127,26 @@ export async function runInLinuxContainerSandbox(input: {
     return failure(mode, "SANDBOX_CLEANUP_UNVERIFIED");
   }
   return result;
+}
+
+/** Operator/startup orphan recovery for disposable sandbox containers left behind by host/parent crashes. */
+export async function cleanupOrphanedSandboxContainers(maxAgeSeconds = 60): Promise<{ readonly ok: boolean; readonly removed: readonly string[] }> {
+  const listed = await runCommandWithTimeout(
+    "docker",
+    ["ps", "-a", "--filter", "label=org.vibress.sandbox=disposable", "--format", "{{.Names}}\t{{.State}}\t{{.CreatedAt}}"],
+    5000, 65536, "linux-container", process.env,
+  );
+  if (!listed.ok) return { ok: false, removed: [] };
+  const removed: string[] = [];
+  const cutoffMs = Date.now() - Math.max(0, maxAgeSeconds) * 1000;
+  for (const line of listed.stdout.split("\n").filter(Boolean)) {
+    const [containerName, state, createdAt] = line.split("\t");
+    if (!containerName || !/^vibress-sandbox-[0-9a-f-]+$/i.test(containerName)) continue;
+    const createdMs = createdAt ? Date.parse(createdAt.replace(/ \+[0-9]{4} [A-Z]+$/, "")) : 0;
+    if (state === "exited" || state === "dead" || state === "created" || (Number.isFinite(createdMs) && createdMs <= cutoffMs)) {
+      const rm = await runCommandWithTimeout("docker", ["container", "rm", "--force", containerName], 5000, 2048, "linux-container", process.env);
+      if (rm.ok || /No such container/i.test(rm.stderr)) removed.push(containerName);
+    }
+  }
+  return { ok: true, removed };
 }

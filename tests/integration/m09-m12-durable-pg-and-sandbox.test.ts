@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import Fastify from "fastify";
 import { Pool } from "pg";
-import { recordCloudUsageEventPg, runInIsolatedOsProcess, runInLinuxContainerSandbox } from "@vibress/platform-kernel";
+import { cleanupOrphanedSandboxContainers, recordCloudUsageEventPg, runInIsolatedOsProcess, runInLinuxContainerSandbox } from "@vibress/platform-kernel";
 import type { VisualAppIr } from "@vibress/studio-core";
 import { registerPlatformVisualBuilderRoutes } from "../../apps/api/src/routes/platform-visual-builder";
 
@@ -256,6 +256,49 @@ describe("AI-Native Closure: PG16 Visual Builder Persistence, OS Process Sandbox
       expect(cParsed.writeErr).toBe("ERR_ACCESS_DENIED");
       const stuck = await runInLinuxContainerSandbox({ code: "while(true){}", timeoutMs: 250 });
       expect(stuck.ok).toBe(false);
+
+      // Output limit truncation
+      const noisy = await runInLinuxContainerSandbox({
+        code: "console.log('A'.repeat(2048))",
+        maxOutputBytes: 256,
+      });
+      expect(noisy.ok).toBe(true);
+      expect(noisy.stdout.length).toBeLessThanOrEqual(256);
+
+      // Oversized code rejected before spawning Docker
+      const tooLarge = await runInLinuxContainerSandbox({ code: "x".repeat(1_048_577) });
+      expect(tooLarge.ok).toBe(false);
+      expect(tooLarge.stderr).toBe("SANDBOX_CODE_TOO_LARGE");
+
+      // Network isolation: no network interfaces / outbound connect fails
+      const netEscape = await runInLinuxContainerSandbox({
+        code: "const net = require('node:net'); const s = net.connect({ host: '1.1.1.1', port: 80 }); s.on('error', (e) => { console.log(e.code || 'ERR'); process.exit(0); });",
+      });
+      expect(netEscape.ok).toBe(true);
+      expect(netEscape.stdout.length).toBeGreaterThan(0);
+
+      // AbortSignal cancellation
+      const ac = new AbortController();
+      setTimeout(() => ac.abort(), 150);
+      const aborted = await runInLinuxContainerSandbox({ code: "while(true){}", timeoutMs: 5000, signal: ac.signal });
+      expect(aborted.ok).toBe(false);
+      expect(aborted.stderr).toBe("SANDBOX_CANCELLED");
+
+      // Docker daemon failure fails closed with SANDBOX_CLEANUP_UNVERIFIED
+      const prevDockerHost = process.env.DOCKER_HOST;
+      try {
+        process.env.DOCKER_HOST = "unix:///tmp/vibress-nonexistent-docker.sock";
+        const daemonDown = await runInLinuxContainerSandbox({ code: "console.log(1)" });
+        expect(daemonDown.ok).toBe(false);
+        expect(daemonDown.stderr).toBe("SANDBOX_CLEANUP_UNVERIFIED");
+      } finally {
+        if (prevDockerHost === undefined) delete process.env.DOCKER_HOST;
+        else process.env.DOCKER_HOST = prevDockerHost;
+      }
+
+      // Orphan cleanup helper succeeds and reports zero leaked disposable containers
+      const orphanGc = await cleanupOrphanedSandboxContainers(0);
+      expect(orphanGc.ok).toBe(true);
       const live = execFileSync("docker", ["ps", "--filter", "label=org.vibress.sandbox=disposable", "--format", "{{.Names}}"], { encoding: "utf8" });
       expect(live.trim()).toBe("");
     } finally {

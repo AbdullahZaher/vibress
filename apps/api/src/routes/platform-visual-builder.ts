@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool, PoolClient } from "pg";
 import { VisualAppIrV1Schema, VisualBuilderParamsV1Schema, VisualBuilderUpdateV1Schema } from "@vibress/api-contracts";
 import {
@@ -63,11 +63,25 @@ export function registerPlatformVisualBuilderRoutes(
   app: FastifyInstance,
   deps: {
     readonly pool: Pool;
-    readonly resolveContext: (headers: Record<string, string | string[] | undefined>) => Promise<VisualBuilderContext | null>;
+    readonly resolveContext?: (headers: Record<string, string | string[] | undefined>) => Promise<VisualBuilderContext | null>;
+    readonly resolveRequestContext?: (request: FastifyRequest) => Promise<VisualBuilderContext | null>;
+    readonly preHandler?: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+    readonly validateOrigin?: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   },
 ): void {
-  app.get("/api/platform/v1/visual-builder/apps/:appId", async (request, reply) => {
-    const ctx = await deps.resolveContext(request.headers);
+  const getContext = async (request: FastifyRequest): Promise<VisualBuilderContext | null> => {
+    if (deps.resolveRequestContext) return deps.resolveRequestContext(request);
+    if (deps.resolveContext) return deps.resolveContext(request.headers);
+    return null;
+  };
+  const readPreHandler = deps.preHandler ? [deps.preHandler] : [];
+  const writePreHandler = [
+    ...(deps.preHandler ? [deps.preHandler] : []),
+    ...(deps.validateOrigin ? [deps.validateOrigin] : []),
+  ];
+
+  app.get("/api/platform/v1/visual-builder/apps/:appId", { preHandler: readPreHandler }, async (request, reply) => {
+    const ctx = await getContext(request);
     if (!ctx) return reply.code(401).send({ error: "UNAUTHORIZED" });
     if (!ctx.permissions.includes("visual_builder.read")) return reply.code(403).send({ error: "FORBIDDEN" });
     const params = VisualBuilderParamsV1Schema.safeParse(request.params);
@@ -77,8 +91,8 @@ export function registerPlatformVisualBuilderRoutes(
     return reply.code(200).send(existing);
   });
 
-  app.put("/api/platform/v1/visual-builder/apps/:appId", async (request, reply) => {
-    const ctx = await deps.resolveContext(request.headers);
+  app.put("/api/platform/v1/visual-builder/apps/:appId", { preHandler: writePreHandler }, async (request, reply) => {
+    const ctx = await getContext(request);
     if (!ctx) return reply.code(401).send({ error: "UNAUTHORIZED" });
     if (!ctx.permissions.includes("visual_builder.write")) return reply.code(403).send({ error: "FORBIDDEN" });
     const params = VisualBuilderParamsV1Schema.safeParse(request.params);

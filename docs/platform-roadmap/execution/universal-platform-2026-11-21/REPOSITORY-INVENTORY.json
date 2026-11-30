@@ -17,7 +17,7 @@
         "preview",
         "typecheck"
       ],
-      "sourceFileCount": 1046,
+      "sourceFileCount": 1047,
       "dependencies": [
         "@vibress/api-contracts",
         "@vibress/i18n",
@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 598,
+      "sourceFileCount": 600,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",

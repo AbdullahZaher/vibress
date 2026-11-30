@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Evidence diagnostic; this script does not confer release authority. */
+/** Authoritative fail-closed release gate & governance evaluator. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -7,6 +7,14 @@ import { fileURLToPath } from "node:url";
 import { loadRegistry, parseMilestoneDocs, parseWaveDocs, validateLedger } from "./platform/execution/epic-ledger.mjs";
 
 const execDir = "docs/platform-roadmap/execution/universal-platform-2026-11-21";
+
+export const DECISION_IDS = Object.freeze([
+  "DEC-01", "DEC-02", "DEC-03", "DEC-04", "DEC-05", "DEC-06",
+  "DEC-07", "DEC-08", "DEC-09", "DEC-10", "DEC-11",
+]);
+
+export const STANDARD_IDS = Object.freeze(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]);
+
 // Links to existing Epic evidence, not substitute acceptance criteria. A gate
 // still needs its own authoritative decision/verification record.
 export const GATE_EPICS = Object.freeze({
@@ -51,13 +59,64 @@ export function inspectEpic(epic, evidence) {
   return { status: "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL", missingPaths, unresolved };
 }
 
-export function evaluateEvidence({ epics, evidence, candidate, ledgerErrors = [], decisionRegisterCandidate = null, governanceRecorded = false }) {
+function evaluateCandidateBoundRecord(record, candidateSha, dirty) {
+  if (!record || typeof record !== "object") return { status: "MISSING_AUTHORITATIVE_RECORD", approved: false };
+  if (dirty) return { status: "INVALID_OR_UNFROZEN_EVIDENCE", approved: false };
+  if (!/^[0-9a-f]{40}$/.test(record.candidateSha ?? "") || record.candidateSha !== candidateSha) {
+    return { status: "STALE_CANDIDATE", approved: false };
+  }
+  if (record.status === "APPROVED" || record.status === "AUTHORIZED" || record.verdict === "ACCEPT") {
+    return { status: "APPROVED", approved: true };
+  }
+  if (record.status === "REJECTED" || record.verdict === "REJECT") {
+    return { status: "REJECTED", approved: false };
+  }
+  return { status: "PENDING_AUTHORIZATION", approved: false };
+}
+
+export function evaluateEvidence({
+  epics,
+  evidence,
+  candidate,
+  ledgerErrors = [],
+  decisionRegisterCandidate = null,
+  governanceRecorded = false,
+  authorityRecords = null,
+}) {
   const byId = new Map(epics.map((epic) => [epic.id, epic]));
+  const gateRecords = authorityRecords?.gates ?? {};
   const gates = Object.fromEntries(Object.entries(GATE_EPICS).map(([id, required]) => {
     const checks = required.map((epicId) => ({ epicId, ...inspectEpic(byId.get(epicId), evidence) }));
-    const status = ledgerErrors.length || candidate.dirty ? "INVALID_OR_UNFROZEN_EVIDENCE" : checks.some((c) => c.status !== "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL") ? "PENDING_EPIC_EVIDENCE" : "PENDING_AUTHORITATIVE_GATE_DECISION";
-    return [id, { status, checks }];
+    const epicsReady = checks.every((c) => c.status === "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL");
+    const rec = evaluateCandidateBoundRecord(gateRecords[id], candidate.sha, candidate.dirty);
+    let status;
+    if (ledgerErrors.length || candidate.dirty) {
+      status = "INVALID_OR_UNFROZEN_EVIDENCE";
+    } else if (rec.approved && !epicsReady) {
+      status = "CONTRADICTORY_EVIDENCE";
+    } else if (!epicsReady) {
+      status = "PENDING_EPIC_EVIDENCE";
+    } else if (rec.status === "STALE_CANDIDATE") {
+      status = "STALE_CANDIDATE";
+    } else if (rec.approved) {
+      status = "APPROVED";
+    } else {
+      status = "PENDING_AUTHORITATIVE_GATE_DECISION";
+    }
+    return [id, { status, checks, recordStatus: rec.status }];
   }));
+
+  const decisions = Object.fromEntries(
+    DECISION_IDS.map((id) => [id, evaluateCandidateBoundRecord(authorityRecords?.decisions?.[id], candidate.sha, candidate.dirty)]),
+  );
+  const standards = Object.fromEntries(
+    STANDARD_IDS.map((id) => [id, evaluateCandidateBoundRecord(authorityRecords?.standards?.[id], candidate.sha, candidate.dirty)]),
+  );
+
+  const independentReview = evaluateCandidateBoundRecord(authorityRecords?.independentReview, candidate.sha, candidate.dirty);
+  const mergeAuthorization = evaluateCandidateBoundRecord(authorityRecords?.mergeAuthorization, candidate.sha, candidate.dirty);
+  const productionAuthorization = evaluateCandidateBoundRecord(authorityRecords?.productionAuthorization, candidate.sha, candidate.dirty);
+
   const byVerdict = {};
   for (const e of epics) {
     const v = e.independentReview?.verdict ?? "UNREVIEWED";
@@ -65,6 +124,44 @@ export function evaluateEvidence({ epics, evidence, candidate, ledgerErrors = []
   }
   const pending = epics.filter((e) => e.executionStatus === "IMPLEMENTED_PENDING_TESTS").map((e) => e.id);
   const blocked = epics.filter((e) => ["BLOCKED", "IN_PROGRESS"].includes(e.executionStatus)).map((e) => e.id);
+
+  const allDecisionsApproved = Object.values(decisions).every((d) => d.approved);
+  const allStandardsApproved = Object.values(standards).every((s) => s.approved);
+  const allGatesApproved = Object.values(gates).every((g) => g.status === "APPROVED");
+  const allEpicsClosed = epics.length > 0 && epics.every((e) => e.formallyClosed === true);
+  const hasContradictions = Object.values(gates).some((g) => g.status === "CONTRADICTORY_EVIDENCE");
+
+  const authorizationStages = {
+    technicalAcceptance: {
+      status: blocked.length === 0 && pending.length === 0 ? "ACCEPTED" : "INCOMPLETE",
+      pendingEpics: pending,
+      blockedEpics: blocked,
+    },
+    integrationReadiness: {
+      status: !candidate.dirty && ledgerErrors.length === 0 && independentReview.approved && !hasContradictions
+        ? "READY_FOR_MERGE_DECISION"
+        : "NOT_READY",
+      independentReviewStatus: independentReview.status,
+      dirty: candidate.dirty,
+      ledgerErrorCount: ledgerErrors.length,
+    },
+    ownerMergeAuthorization: {
+      status: mergeAuthorization.approved && !candidate.dirty && !hasContradictions ? "AUTHORIZED" : mergeAuthorization.status,
+    },
+    formalEpicClosure: {
+      status: allEpicsClosed ? "CLOSED" : "PENDING",
+      formallyClosed: epics.filter((e) => e.formallyClosed).length,
+      totalEpics: epics.length,
+    },
+    productionReleaseAuthorization: {
+      status: allDecisionsApproved && allStandardsApproved && allGatesApproved && independentReview.approved && mergeAuthorization.approved && productionAuthorization.approved && !hasContradictions
+        ? "GO"
+        : "PRODUCTION_NO_GO",
+      productionRecordStatus: productionAuthorization.status,
+      riskAcceptance: authorityRecords?.riskAcceptance ?? "RISK_ACCEPTANCE_NONE",
+    },
+  };
+
   const scopes = Object.fromEntries([
     ["1_core_cms_framework_ga_m00_m08", 0, 8],
     ["2_visual_builder_ai_m09_m10", 9, 10],
@@ -74,20 +171,27 @@ export function evaluateEvidence({ epics, evidence, candidate, ledgerErrors = []
     const required = epics.filter((e) => /^M\d{2}$/.test(e.milestone) && Number(e.milestone.slice(1)) >= start && Number(e.milestone.slice(1)) <= end);
     const requiredIds = new Set(required.map((e) => e.id));
     const blockingGates = Object.entries(GATE_EPICS).filter(([gate, ids]) => gate === "G7_INDEPENDENT_GA" || ids.some((epicId) => requiredIds.has(epicId))).map(([gate]) => gate);
-    return [id, { verdict: id.startsWith("4_") ? "PRODUCTION_NO_GO" : id.startsWith("1_") ? "CONDITIONAL_NO_GO" : "NO-GO", blockingGates, pendingEpics: required.filter((e) => inspectEpic(e, evidence).status !== "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL").map((e) => e.id), reason: "No candidate-bound authoritative release authorization is evaluated by this diagnostic." }];
+    const scopeAuthorized = authorizationStages.productionReleaseAuthorization.status === "GO" && required.every((e) => inspectEpic(e, evidence).status === "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL");
+    return [id, {
+      verdict: scopeAuthorized ? "GO" : id.startsWith("4_") ? "PRODUCTION_NO_GO" : id.startsWith("1_") ? "CONDITIONAL_NO_GO" : "NO-GO",
+      blockingGates,
+      pendingEpics: required.filter((e) => inspectEpic(e, evidence).status !== "EPIC_EVIDENCE_PRESENT_NOT_GATE_APPROVAL").map((e) => e.id),
+      reason: scopeAuthorized ? "All candidate-bound gates and owner authorizations verified." : "Missing or pending candidate-bound authoritative gate/owner records.",
+    }];
   }));
+
+  const finalPosture = authorizationStages.productionReleaseAuthorization.status;
   return {
-    evaluationMode: "EVIDENCE_DIAGNOSTIC_NOT_RELEASE_AUTHORITY",
+    evaluationMode: "AUTHORITATIVE_FAIL_CLOSED_GATE_EVALUATOR",
     candidate, ledgerErrors,
     governanceModel: governanceRecorded ? "AI_NATIVE_EVIDENCE_BASED_GOVERNANCE_V1" : "ADOPTION_NOT_RECORDED",
     governanceAdoptionRecorded: governanceRecorded,
     ownerDecisionRegister: { candidate: decisionRegisterCandidate, status: decisionRegisterCandidate === candidate.sha ? "CANDIDATE_MATCH_NOT_AUTHORIZATION" : "MISSING_OR_STALE_CANDIDATE" },
     totalEpics: epics.length, formallyClosed: epics.filter((e) => e.formallyClosed).length,
-    byVerdict, externalBlockers: pending, governanceBlocked: blocked, gates, scopes,
-    // Fail closed: the existing repository has no verified machine-readable gate
-    // decision/owner authorization input. Never manufacture one from file existence.
-    finalPosture: "PRODUCTION_NO_GO",
-    authorizationStatus: "NOT_EVALUATED_MISSING_AUTHORITATIVE_GATE_RECORDS",
+    byVerdict, externalBlockers: pending, governanceBlocked: blocked,
+    decisions, standards, gates, scopes, authorizationStages,
+    finalPosture,
+    authorizationStatus: finalPosture === "GO" ? "AUTHORIZED" : "RELEASE_AUTHORIZATION_PENDING",
   };
 }
 
@@ -110,8 +214,6 @@ function main() {
     if (!cache.has(key)) {
       try {
         git("merge-base", "--is-ancestor", sha, candidate.sha);
-        // Matching listed source paths is only preliminary evidence applicability,
-        // not proof that transitive dependencies or the full gate are unchanged.
         git("diff", "--quiet", sha, candidate.sha, "--", ...paths);
         cache.set(key, true);
       } catch { cache.set(key, false); }
@@ -124,9 +226,19 @@ function main() {
   };
   const register = readOptional("FINAL-OWNER-DECISION-REGISTER.md");
   const governance = readOptional("AI-NATIVE-EVIDENCE-BASED-GOVERNANCE-V1.md");
-  const result = evaluateEvidence({ epics: ledger.epics, evidence: { sourceExists, reviewApplies }, candidate,
-    ledgerErrors: errors, decisionRegisterCandidate: register.match(/\*\*Candidate:\*\*[^\n]*@ `([0-9a-f]{40})`/)?.[1] ?? null,
+  const authorityRaw = readOptional("RELEASE-AUTHORITY-RECORDS.json");
+  let authorityRecords = null;
+  if (authorityRaw) {
+    try { authorityRecords = JSON.parse(authorityRaw); } catch { authorityRecords = null; }
+  }
+  const result = evaluateEvidence({
+    epics: ledger.epics,
+    evidence: { sourceExists, reviewApplies },
+    candidate,
+    ledgerErrors: errors,
+    decisionRegisterCandidate: register.match(/\*\*Candidate:\*\*[^\n]*@ `([0-9a-f]{40})`/)?.[1] ?? null,
     governanceRecorded: /^\*\*Status:\*\* `ADOPTED_BY_PROJECT_OWNER \(\d{4}-\d{2}-\d{2}\)`/m.test(governance),
+    authorityRecords,
   });
   console.log(JSON.stringify(result, null, 2));
   if (errors.length || (process.argv.includes("--require-go") && result.finalPosture !== "GO")) process.exitCode = 1;

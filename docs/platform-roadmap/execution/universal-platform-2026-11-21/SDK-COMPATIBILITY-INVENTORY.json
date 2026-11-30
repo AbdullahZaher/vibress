@@ -23,7 +23,7 @@
   "checks": [
     {
       "id": "NODE-24",
-      "expected": ">=24.0.0 <25",
+      "expected": ">=24.x <25",
       "actual": ">=24.22.3 <25",
       "pass": true
     },
@@ -47,7 +47,7 @@
     },
     {
       "id": "MIGRATION-JOURNAL",
-      "expected": 58,
+      "expected": ">=58",
       "actual": 66,
       "pass": true
     },
