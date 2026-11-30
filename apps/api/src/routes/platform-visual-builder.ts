@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import {
+  VisualBuilderError,
   applyVisualCollaborationEdit,
   assertVisualAccessibilityAndRtl,
   type VisualAppIr,
@@ -59,7 +60,14 @@ export function registerPlatformVisualBuilderRoutes(
     if (!body?.ir || body.ir.appId !== appId) {
       return reply.code(400).send({ error: "INVALID_VISUAL_IR" });
     }
-    assertVisualAccessibilityAndRtl(body.ir);
+    try {
+      assertVisualAccessibilityAndRtl(body.ir);
+    } catch (err) {
+      if (err instanceof VisualBuilderError) {
+        return reply.code(400).send({ error: "VISUAL_VALIDATION_ERROR", message: err.message });
+      }
+      throw err;
+    }
 
     const client = await deps.pool.connect();
     try {

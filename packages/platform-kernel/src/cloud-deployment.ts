@@ -156,6 +156,10 @@ export async function recordCloudUsageEventPg(input: {
     await client.query("BEGIN");
     await client.query("SELECT set_config('vibress.application_id', $1, true)", [input.applicationId]);
     await client.query("SELECT set_config('vibress.tenant_id', $1, true)", [input.tenantId]);
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':' || $3))",
+      [input.installationId, input.applicationId, input.tenantId],
+    );
 
     const existing = await client.query(
       `SELECT 1 FROM platform_cloud_usage_events

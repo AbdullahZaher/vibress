@@ -1,8 +1,9 @@
 # AI_NATIVE_EVIDENCE_BASED_GOVERNANCE_V1 — Governance Amendment
 
 **Document ID:** `GOV-AMEND-2026-11-30-V1`  
-**Status:** `PROPOSED_FOR_PROJECT_OWNER_ADOPTION`  
-**Baseline:** `0c58ebb6616d92162f7625e0b64eac86e8d6e4cb` (PR #219) · Local Docs `2510fb15c26c0ff9215f35f46959dcd80f67b9e4`  
+**Status:** `ADOPTED_BY_PROJECT_OWNER (2026-11-30)`  
+**Authorizing Authority:** Project Owner (explicit adoption recorded 2026-11-30)  
+**Baseline:** `0c58ebb6616d92162f7625e0b64eac86e8d6e4cb` (PR #219) · `1bad410eeaadca1d4c0ae1bcad365ae4f66f0c2d` (`AGENTS.md`)  
 **Scope:** Replaces discretionary internal human-specialist signature gates with specialized AI engineering assessments, independent Agent 06 verification, and deterministic automated evidence—while preserving Project Owner reserved authority and genuine external/legal/regulatory requirements.
 
 ---
