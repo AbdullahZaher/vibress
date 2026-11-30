@@ -20,6 +20,16 @@ export async function ThemeLayout({
   const accentColor = isValidHexColor(settings.accentColor)
     ? settings.accentColor.trim()
     : "#f05230";
+  // Subscribe controls need an opaque background to make contrast independent
+  // of the surrounding surface. Keep the configured accent elsewhere.
+  const hex = accentColor.slice(1);
+  const buttonHex = hex.length <= 4 ? Array.from(hex.slice(0, 3), (digit) => digit.repeat(2)).join("") : hex.slice(0, 6);
+  const linearChannel = (start: number) => {
+    const channel = Number.parseInt(buttonHex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const buttonLuminance = 0.2126 * linearChannel(0) + 0.7152 * linearChannel(2) + 0.0722 * linearChannel(4);
+  const buttonText = buttonLuminance >= Math.sqrt(0.05 * 1.05) - 0.05 ? "#000000" : "#ffffff";
   const siteIcon = (extendedSite.iconUrl || extendedSite.icon) as
     string | undefined;
   const siteLogo = extendedSite.logoUrl as string | undefined;
@@ -34,13 +44,15 @@ export async function ThemeLayout({
     <div data-theme="vibress-default" data-accent={accentColor}>
       <link
         rel="stylesheet"
-        href="/theme-assets/vibress-default/1.0.0/casper.css?v=2"
+        href="/theme-assets/vibress-default/1.0.0/casper.css?v=3"
       />
       <style
         dangerouslySetInnerHTML={{
           __html: `
         :root {
           --vb-accent-color: ${accentColor};
+          --vb-subscribe-bg: #${buttonHex};
+          --vb-subscribe-text: ${buttonText};
           --accent-color: ${accentColor};
           --brand-pink: ${accentColor};
           --brand-pink-hover: ${accentColor};

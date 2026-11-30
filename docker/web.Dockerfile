@@ -20,7 +20,8 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=7778
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./.next/static
+# The monorepo standalone server resolves static assets relative to apps/web.
+COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /repo/apps/web/public ./public
 COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public
 COPY --from=builder --chown=node:node /repo/apps/web/src/themes ./src/themes

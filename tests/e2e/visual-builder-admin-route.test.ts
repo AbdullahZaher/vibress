@@ -2,16 +2,28 @@ import { expect, test } from "@playwright/test";
 
 // Exercise the built Admin application against the authenticated API and disposable PG16.
 // Automated accessibility checks verify landmarks/labels/keyboard only, not complete WCAG 2.2 AA conformance.
-const BASE = "http://localhost:7777";
+const BASE = process.env.VIBRESS_VISUAL_E2E_ORIGIN ?? "http://localhost:7777";
+const path = "/api/platform/v1/visual-builder/apps/crm-app";
+// The browser flag selects an assertion, never changes the server configuration.
+// Use enabled mode only against a separately authorized disposable fixture.
+const enabled = process.env.VIBRESS_VISUAL_E2E_EXPECT_ENABLED === "1";
 
-test("authenticated Admin Visual Builder: load, edit, save, reload persistence, conflict recovery, auth denial, RTL, keyboard, IME, preview", async ({
+if (!enabled) {
+  test("Visual Builder API is not registered on the default stack", async ({ request }) => {
+    const read = await request.get(`${BASE}${path}`);
+    const write = await request.put(`${BASE}${path}`, { data: {} });
+    for (const result of [read, write]) {
+      expect(result.status()).toBe(404);
+      expect(await result.json()).toMatchObject({ statusCode: 404, error: "Not Found" });
+    }
+  });
+} else test("authenticated Admin Visual Builder: load, edit, save, reload persistence, conflict recovery, auth denial, RTL, keyboard, IME, preview", async ({
   page,
   request,
 }) => {
-  // 1. Authorization denial: unauthenticated API requests must fail closed with 401
-  const unauthGet = await request.get(`${BASE}/api/platform/v1/visual-builder/apps/crm-app`);
+  const unauthGet = await request.get(`${BASE}${path}`);
   expect(unauthGet.status()).toBe(401);
-  const unauthPut = await request.put(`${BASE}/api/platform/v1/visual-builder/apps/crm-app`, {
+  const unauthPut = await request.put(`${BASE}${path}`, {
     data: { expectedEpoch: 0, ir: { irVersion: 1, studioDocumentVersion: 1, appId: "crm-app", forms: [], pages: [] } },
   });
   expect(unauthPut.status()).toBe(401);

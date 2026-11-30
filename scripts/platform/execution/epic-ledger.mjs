@@ -220,7 +220,7 @@ export function buildRegistry(parsedWave, parsedMilestones, existing) {
         scope: RESTRICTED_ASSESSMENTS.has(parsed.assessment)
           ? "RESTRICTED"
           : prior.scope ?? "NONE",
-        formallyClosed: false,
+        formallyClosed: prior.assessment === parsed.assessment && prior.formallyClosed === true,
         implementation: {
           codeSha: prior.implementation?.codeSha ?? null,
           pullRequest: prior.implementation?.pullRequest ?? null,
@@ -498,11 +498,13 @@ export function renderMarkdownLedger(registry) {
     "",
     "## Epics",
     "",
-    "| Epic | Milestone | Title | Assessment | Execution status | Scope | Closed |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "Integration ancestry records inclusion of the pinned implementation or planning evidence, not acceptance or activation.",
+    "",
+    "| Epic (original acceptance checklist) | Milestone | Title | Assessment | Execution status | Scope | Integration merge | Closed |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...registry.epics.map(
       (epic) =>
-        `| ${epic.id} | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.formallyClosed ? "yes" : "no"} |`,
+        `| [${epic.id}](./${epic.wave}) | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.merge?.mergeSha ? `[${epic.merge.mergeSha.slice(0, 12)}](https://github.com/AbdullahZaher/vibress/commit/${epic.merge.mergeSha})` : "unverified"} | ${epic.formallyClosed ? "yes" : "no"} |`,
     ),
     "",
   ];

@@ -10,8 +10,8 @@
 #     attach to it, but it has NO external routes, so databases are never
 #     reachable from outside the compose project.
 #
-# All containers run as non-root ("node" user for Node images, uid 101 for
-# the unprivileged nginx images, built-in non-root users for postgres/redis).
+# Runtime services run as non-root. The PostgreSQL bootstrap sets ownership
+# of the named WAL volume before the upstream entrypoint drops privileges.
 
 name: vibress-prod
 
@@ -31,15 +31,14 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     command:
-      - "postgres"
-      - "-c"
-      - "wal_level=replica"
-      - "-c"
-      - "archive_mode=on"
-      - "-c"
-      - "archive_command=test ! -f /var/lib/postgresql/wal_archive/%f && cp %p /var/lib/postgresql/wal_archive/%f"
-      - "-c"
-      - "archive_timeout=900"
+      - sh
+      - -ec
+      - |
+        archive=/var/lib/postgresql/wal_archive
+        install -d -m 0700 -o postgres -g postgres "$$archive"
+        exec docker-entrypoint.sh postgres \
+          -c wal_level=replica -c archive_mode=on -c archive_timeout=900 \
+          -c 'archive_command=if test -f /var/lib/postgresql/wal_archive/%f; then cmp -s %p /var/lib/postgresql/wal_archive/%f; else cp %p /var/lib/postgresql/wal_archive/%f.tmp && mv -f /var/lib/postgresql/wal_archive/%f.tmp /var/lib/postgresql/wal_archive/%f; fi'
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-vibress}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
