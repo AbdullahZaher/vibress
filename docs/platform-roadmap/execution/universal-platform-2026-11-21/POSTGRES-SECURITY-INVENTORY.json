@@ -3,13 +3,13 @@
   "method": "static-read-only-source-scan",
   "databaseContacted": false,
   "grantsApplied": false,
-  "migrationCount": 58,
-  "digest": "2b0a77bfb5e614dfa25acb7d66018caee5b5dfb0b9c7f95197fbbaf09c666186",
+  "migrationCount": 63,
+  "digest": "131c79e8972a06828253cc262f9597ffbb057da8681218f11f9960ea5af86436",
   "totals": {
-    "securityDefiner": 0,
-    "searchPath": 0,
-    "forceRls": 1,
-    "rlsPolicies": 1,
+    "securityDefiner": 10,
+    "searchPath": 9,
+    "forceRls": 3,
+    "rlsPolicies": 4,
     "restrictivePolicies": 0,
     "publicGrants": 0,
     "defaultPrivileges": 0,
@@ -17,7 +17,7 @@
     "foreignTables": 0,
     "truncateGrants": 0,
     "referencesGrants": 0,
-    "auditFunctions": 4
+    "auditFunctions": 33
   },
   "roleConfigs": [
     {
@@ -37,12 +37,12 @@
     }
   ],
   "observations": {
-    "superuserReferences": 7,
-    "bypassRlsReferences": 27,
-    "nonSuperuserChecks": 28,
-    "searchPathHardening": 0,
-    "r26References": 5,
-    "f012References": 2
+    "superuserReferences": 24,
+    "bypassRlsReferences": 40,
+    "nonSuperuserChecks": 61,
+    "searchPathHardening": 9,
+    "r26References": 7,
+    "f012References": 4
   },
   "migrations": [
     {
@@ -972,6 +972,86 @@
       "truncateGrants": 0,
       "referencesGrants": 0,
       "auditFunctions": 0
+    },
+    {
+      "name": "0059_platform_schema_execution_registry.sql",
+      "sha256": "aaad8ee36b98c5111a09465dc1d6904c65e7c161c5e06b2f2e6cf6a1c1d96cf3",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 0,
+      "rlsPolicies": 0,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 0
+    },
+    {
+      "name": "0060_platform_schema_authenticated_approvals.sql",
+      "sha256": "c633ff4d4abadd1a4fd044cc142a5e00eace8d2a2ecfe3ac918141202bcedee8",
+      "securityDefiner": 9,
+      "searchPath": 8,
+      "forceRls": 0,
+      "rlsPolicies": 0,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 18
+    },
+    {
+      "name": "0061_legacy_cms_publication_identity.sql",
+      "sha256": "ac89cba8e5d7a740202783e2502db76f95e3fa2eabde0916e8f9feacc7dd569f",
+      "securityDefiner": 1,
+      "searchPath": 1,
+      "forceRls": 0,
+      "rlsPolicies": 0,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 2
+    },
+    {
+      "name": "0062_platform_worker_effect_receipts.sql",
+      "sha256": "48f00646edf31c730ca0fef5f0d667fe1dbf53e9c3266acbf53bb8b9e9b41ad9",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 1,
+      "rlsPolicies": 2,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 5
+    },
+    {
+      "name": "0063_platform_runtime_persistence.sql",
+      "sha256": "64060e9b2658865f521bf00d3ad9b281bb7edba6859ec081810b48a2269b8c81",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 1,
+      "rlsPolicies": 1,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 4
     }
   ],
   "requiredDecisions": [
@@ -981,8 +1061,6 @@
     "D-03 migration 0061 trusted-owner UPDATE/TRUNCATE — named human DBA/IAM"
   ],
   "gaps": [
-    "No SECURITY DEFINER definition found in committed migrations",
-    "No search_path hardening definition found in committed migrations",
     "No explicit PUBLIC grant audit result in committed migrations",
     "No view/security_invoker inventory in committed migrations"
   ],

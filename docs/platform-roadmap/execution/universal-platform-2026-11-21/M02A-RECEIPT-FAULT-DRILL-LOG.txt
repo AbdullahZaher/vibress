@@ -1,67 +1,65 @@
 M02A_RECEIPT_FAULT_DRILL
-run_at_utc=2026-11-29T16:53:28Z
+run_at_utc=2026-11-30T05:38:39Z
 node=v24.22.3 pnpm=11.22.0
 psql=unavailable
 postgres=PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
 redis=redis_version:7.4.12
 drill_source_sha256=04db08407574b3b0427f465355e566f12992651d43c04761a2427d9e09c6024a
 worker_source_sha256=fdffe217fc70b6f99d60f45c608f9ce1bbbfe923e9234f918f7a32272687d83b
-working_tree_sha=90ba116569f4ea393414b7d4114348f8ff24c3ff
-working_tree_delta_sha256=959e616d5b022b7877b877aa42b3e1f6aeb15bd9ebb40cb334fe24f26d79ebaf
-working_tree_status_sha256=fdb3e8369e2acc30bb4c213518e29c32f268fe02b8b5d605baebce6b2ed40650
+working_tree_sha=2782ddb4e0517360473c67ec10b163eb2d6749a9
+working_tree_delta_sha256=86f8f2e5aa6f8bbdfa0860baf1a1d235eea4a5651445413693733f17504cf23f
+working_tree_status_sha256=dd59d2a3a97693e2f4028972e155fe5ce8955fc622464f7f26110268a314c3e0
 --- migrations ---
 $ tsx src/migrate.ts
-Running migrations from /Users/abdullahzaher/vibress-m02a/packages/database/migrations...
+Running migrations from /Users/abdullahzaher/vibress-integration/packages/database/migrations...
 Migrations completed successfully.
 migration_exit=0
 --- drill ---
-M02A receipt fault drill run=bbfceb3e
+M02A receipt fault drill run=f4835c12
 --- separate processes ---
-[separate-a] READY separate-a 57303
-[separate-b] READY separate-b 57302
-PASS 3/1-2 separate Worker processes collapse ten duplicates: pids=57290,57291 states=completed,completed,completed,completed,completed,completed,completed,completed,completed,completed effect=1 receipt=1
+[separate-a] READY separate-a 96318
+[separate-b] READY separate-b 96319
+PASS 3/1-2 separate Worker processes collapse ten duplicates: pids=96306,96307 states=completed,completed,completed,completed,completed,completed,completed,completed,completed,completed effect=1 receipt=1
 --- crash before COMMIT ---
-[crash-before] READY crash-before 57312
+[crash-before] READY crash-before 96331
 PASS 8 crash before COMMIT leaves no receipt or effect: exit=42 effect=0 receipt=0
-[crash-before-recovery] READY crash-before-recovery 57322
+[crash-before-recovery] READY crash-before-recovery 96339
 PASS 15 retry after process restart commits once: state=completed effect=1 receipt=1
 --- crash after COMMIT ---
-[crash-after] READY crash-after 57334
+[crash-after] READY crash-after 96350
 PASS 9-10 crash after COMMIT before BullMQ ack persists one effect: exit=43 effect=1 receipt=1
-[crash-after-recovery] READY crash-after-recovery 57341
+[crash-after-recovery] READY crash-after-recovery 96357
 PASS 10 redelivery after lost ack does not duplicate the effect: state=completed effect=1 receipt=1
 --- connection loss ---
-[connection-loss] READY connection-loss 57463
+[connection-loss] READY connection-loss 96369
 [connection-loss!] CLIENT_ERROR Connection terminated unexpectedly
-[connection-loss] FAILED connection-loss platform-action-0ab4675f790099db08fb21c99ae74920b58e622370b997cdac6b7b73fc16189b-70c3b2c4-9f53-4add-a333-3a3fe4067cbc Connection terminated unexpectedly
+[connection-loss] FAILED connection-loss platform-action-3c322a1cc8a11ee82a57b410b910607b51fd0d317cca8f820622739685df1a6a-804dff93-a923-4d75-9126-1fe3bd3a713e Connection terminated unexpectedly
 PASS 12 PostgreSQL connection loss during COMMIT yields an unknown, consistent outcome: state=failed effect=1 receipt=1 (outcome not asserted as committed)
-[connection-loss-recovery] READY connection-loss-recovery 57473
+[connection-loss-recovery] READY connection-loss-recovery 96376
 PASS 13 replay reconciles unknown COMMIT to one effect: state=completed effect=1 receipt=1
 --- delayed revocation ---
-[delayed-revocation] READY delayed-revocation 57482
-[delayed-revocation] FAILED delayed-revocation platform-action-9065aa709756111be210aca8beeb5af164c849f0a5cc7cf20134af8a18a05e9e-703029a9-7740-460e-9d51-5f98f56eaf86 authority is not active
+[delayed-revocation] READY delayed-revocation 96385
+[delayed-revocation] FAILED delayed-revocation platform-action-03d0029e238860ddbcf9edc3db65ce1cab201fc6d281654dd960a1ffdc468bc7-3679fa9e-3491-4803-a5c7-c244ee8c98ea authority is not active
 PASS 14 delayed delivery after revocation fails closed: state=failed effect=0 receipt=0
 PASS 16 dead-letter replay after repair commits once: state=completed effect=1 receipt=1
 --- redis reconnect ---
-[redis-reconnect] READY redis-reconnect 57494
-[redis-reconnect] READY redis-reconnect 57494
-PASS 11 Redis reconnect does not lose the durable receipt guard: state=completed effect=1 receipt=1
+PENDING 11 Redis reconnect: M02A_REDIS_CONTAINER is not set
 --- identity rejections ---
-[identity] READY identity 57535
-[identity] FAILED identity platform-action-0d90b817f60bed0f8cf6ad1baadac7bd4d00b8a2a3b4bc92da8dcd3d6a39e289-6b7dfbb0-a300-473d-b127-b418ec58b0ad envelope is outside its acceptance window
+[identity] READY identity 96411
+[identity] FAILED identity platform-action-565d1f46b9b362f9cc6be3636c68772186f42802bf9b4754c10e13eff9f4161b-29401707-3237-4646-844f-52a4ac024e88 envelope is outside its acceptance window
 PASS 20 expired envelope fails closed: state=failed effect=0 receipt=0
-[identity] FAILED identity platform-action-aeedba6a9b6ea7c0b273cf6c0abd5fc11331e3f60a19d868c7305c5c07fdf404-511fafec-142f-4108-b0c8-b6a173659399 envelope signature is invalid
+[identity] FAILED identity platform-action-04dc99ce5e74d47e4ab2100a5e31956f1e4bbfef504df3f31e54a857aa951408-80d5eb69-89fe-4c12-a53d-dea0e3325a02 envelope signature is invalid
 PASS 18 forged HMAC fails closed: state=failed effect=0 receipt=0
-[identity] FAILED identity platform-action-a332bd213c9786e1b342314c8d37b4cfb130cbd3b7ecf9613ceca2e59e07a328-af36e72d-74f9-4a4e-a29d-6ecefee501f6 operation identity was reused with different authenticated claims
+[identity] FAILED identity platform-action-fff3cfaa2d3c98680ccf71ecbcc2307cd4bfb375bd883be89048e84f8decb3c9-0e522b79-697b-428c-8d8b-eea1cd386ecb operation identity was reused with different authenticated claims
 PASS 4 same nonce with changed payload digest is rejected: state=failed effect=1 receipt=1
 --- installation isolation ---
-[install-a] READY install-a 57544
-[install-b] READY install-b 57551
+[install-a] READY install-a 96596
+[install-b] READY install-b 96611
 PASS 7 same nonce is independent per installation: states=completed,completed effect=2 receipt=2
-[install-b] FAILED install-b platform-action-56f2a4c9ea1e507e346155a0fdbebedea115b5060747b62300f01a6e216a8c65-7fd44cf6-77bd-4fe3-8143-2bc013f42e77 envelope does not belong to the receiving application/installation
+[install-b] FAILED install-b platform-action-d63f464d51a875d79af1b3f9c5c33edc342bd60b13cb5c857a0e883b7ab7e706-5d861a0b-5c9a-43aa-aa33-c223b7daed26 envelope does not belong to the receiving application/installation
 PASS 19 wrong application/installation binding is rejected: state=failed effect=0 receipt=0
 PENDING 17 retention boundary: no approved receipt-retention/tombstone policy exists
 PENDING 20 revoked signing key: no signing-key registry/rotation contract exists
-SUMMARY 15/15 executed assertions PASS; 2 NOT_EXECUTED
+SUMMARY 14/14 executed assertions PASS; 3 NOT_EXECUTED
 drill_exit=0
-sha256=4ce78be4fc3d003fea58a3687274430ea6e9467088ac8c3808a8005a4c2a529d
+sha256=594de67042af2ee125afaf23033a2fed2db617e68bca06cdef477616341e93f6

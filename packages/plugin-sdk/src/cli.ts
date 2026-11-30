@@ -218,3 +218,26 @@ export function cliGenerateKeypair(): { publicKeyPem: string; privateKeyPem: str
   });
   return { publicKeyPem: publicKey, privateKeyPem: privateKey };
 }
+
+import { scaffoldApplicationTemplate, type StarterTemplateKind } from "./app-platform-sdk";
+
+/**
+ * M07 — Scaffolds a clean external application (minimal or crm) to disk
+ * using public contracts only.
+ */
+export function cliInitApplication(
+  targetDir: string,
+  template: StarterTemplateKind,
+  id: string,
+  name: string,
+): readonly string[] {
+  const scaffolded = scaffoldApplicationTemplate(template, { id, name });
+  const written: string[] = [];
+  for (const file of scaffolded.files) {
+    const outPath = path.join(targetDir, file.path);
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    writeFileSync(outPath, file.content, "utf8");
+    written.push(outPath);
+  }
+  return written;
+}
