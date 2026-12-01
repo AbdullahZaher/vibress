@@ -185,6 +185,44 @@ clock, validate the actual referenced evidence and release scope, and
 enforce all existing authorization and publication requirements. Do not
 wire a test fixture or caller-controlled evidence callbacks into production.
 
+## Proposed short-lived trust and revocation snapshot
+
+The release trust verifier reuses detached Ed25519 and operator-pinned
+identity patterns from the existing plugin trust model, without sharing
+plugin keys or permissions. A separate root signs canonical JSON bytes with
+the domain prefix UTF-8 "vibress:release-trust:v1" followed by NUL.
+The snapshot binds the canonical repository, monotonic positive sequence,
+UTC issuance/expiry (proposed maximum five minutes), one active authority
+record digest, distinct owner and reviewer key digests, and sorted unique
+lists of revoked key/record digests (each bounded at 256). The root key,
+owner key and reviewer key must be distinct. All pins use SHA-256.
+The verifier requires independently authenticated root-key digest, exact
+current snapshot digest, minimum accepted sequence and trusted clock.
+It rejects stale pins, rollback, wrong scope, bad signatures, expired or
+future snapshots, malformed lists and active revoked keys/records.
+
+The rehearsal bridge derives authority pins only from verified snapshot
+bytes and checks the separate expected source and artifact identities.
+It does not accept authority-supplied trust pins or clock. Rotating a role
+key or changing the active record invalidates the old authority for this
+snapshot. The unchanged canonical evaluator still reports missing evidence.
+No output is production admission. Tests use disposable keys and fixtures.
+
+Not implemented: durable monotonic state storage, live authenticated snapshot
+retrieval, root custody/rotation or recovery, actual key revocation operations,
+and synchronization of the trust check with registry publication. A stale
+external pin and clock can still permit a stale snapshot; a signed snapshot
+does not prove that it is the latest. Before activation require a fresh
+authenticated current pin and rollback floor, persist the accepted sequence
+with equivocation detection in operator-controlled state, fail on unavailable
+trust service, and recheck immediately before privileged operations. Expiry
+bounds a cache window, not instant revocation or cancellation of an in-flight
+write. Five minutes, one active record, and the root/role separation are
+proposed design choices, not adopted governance. No production keys, trust
+service, signer, publisher or credentials are provisioned.
+
+Run `node --test scripts/test-verify-release-trust-snapshot.mjs`.
+
 ## Publication activation checklist (not implemented)
 
 1. Require the existing canonical `scripts/evaluate-release-gates.mjs`
