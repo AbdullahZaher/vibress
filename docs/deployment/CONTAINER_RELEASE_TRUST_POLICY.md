@@ -1,0 +1,88 @@
+# Proposed container release trust and publication policy
+
+**Status: PROPOSED — NOT APPROVED — PRODUCTION_NO_GO.**
+
+This is an additive consumer verification slice, not a production publisher.
+No existing release authority, signing pin, OIDC policy, GitHub environment,
+package access or deployment contract changes. The source-build installation
+remains canonical. PR #236's OCI/SBOM candidate workflow is not a release
+workflow. Do not promote its pull-request merge checkout to a production tag.
+
+## Proposed identity (requires owner and independent review)
+
+- Registry destinations: exactly ghcr.io/vibress/{api,worker,web,admin,portal,gateway}.
+- Source: the authorized immutable release revision on a protected version tag.
+- Proposed signing workflow: .github/workflows/container-release.yml (not yet
+  implemented). Exact Sigstore certificate identity:
+  https://github.com/vibress/vibress/.github/workflows/container-release.yml@refs/tags/vVERSION.
+- Exact OIDC issuer: https://token.actions.githubusercontent.com.
+- Sign each of the six index digests and twelve child manifest digests.
+  Do not accept wildcard identities, mutable tags, PR identities, the old
+  repository identity or disabled transparency-log/certificate checks.
+- Protect release workflow source, tag creation/update/deletion and registry
+  writers. An environment alone is not proof that the configuration exists or
+  that an owner authorized the exact revision.
+
+The verifier uses the proposed exact identity and issuer with Cosign's normal
+signature verification. Its required plan digest, revision and version must
+come from an independently authenticated, owner-authorized release record;
+never calculate a new trusted pin from untrusted downloaded metadata. The
+verifier is not a trust bootstrap, an approval evaluator, an inventory validator
+or a provenance verifier. A matching identity does not alone prove the source
+commit or approved build. The trusted release record, signed provenance,
+SBOM attestations and trusted Cosign installation remain prerequisites.
+
+## Read-only verifier
+
+`scripts/verify-container-release.py` reads the candidate promotion-plan v1
+format used by the OCI preparer. It verifies an externally pinned plan hash,
+requires six allowlisted image repositories and two platforms per repository,
+recomputes the deterministic index digest from child descriptors, then asks
+Cosign to verify all eighteen digest-pinned images against the exact identity
+for the supplied version tag. It stops on the first error. No writes to GHCR,
+tag lookups, signing or installation.
+
+Offline unit tests: `python3 -B scripts/test-verify-container-release.py`.
+The tests mock the Cosign process; real verification against official images
+and independently trusted installation of a pinned Cosign binary remain
+required. Do not distribute a release or install based on the tests alone.
+
+## Publication activation checklist (not implemented)
+
+1. Require the existing canonical `scripts/evaluate-release-gates.mjs`
+   production authorization evaluation to return GO for the exact clean
+   candidate, plus the actual owner authorization and independent review.
+   A successful CI run or a candidate evidence file is not an approval.
+2. Verify package ownership, visibility, repository linkage and registry
+   writers, configure a protected environment with required human review,
+   restrict deployments to approved release tags, prevent self-review
+   where a separate authorized operator is available, and disallow bypass.
+   Do not assume referencing a new environment automatically protects it.
+3. Pin and independently verify production actions, registry client, Cosign
+   and build bases. Keep read-only build/scan jobs separate from the approved
+   publication/signing job. Grant only that job the necessary package-write
+   and OIDC permissions. Do not grant such permissions to a PR workflow.
+4. Rebuild and scan only the approved release source, retain all twelve
+   artifacts from a single successful run/attempt and verify the complete
+   set before any registry writes. Promote the exact scanned manifests with
+   digest preservation; verify remote read-back. Generate and authenticate
+   source-bound provenance and per-platform SBOM attestations.
+5. Serialize releases, restrict other registry writers, preflight all version
+   destinations, and reject existing incompatible version bindings. Do not
+   treat a failed lookup as absence. A registry tag preflight is not an atomic
+   compare-and-set; GHCR multi-package writes cannot be assumed transactional.
+   Stage by unique candidate references; never overwrite an authorized
+   version. Fail closed on conflicts; handle partial writes through explicit
+   reconciliation and owner-approved recovery, not destructive cleanup.
+6. Only expose the final signed, complete release descriptor after all six
+   indexes, twelve child manifests, trusted signatures, provenance, SBOMs,
+   registry read-back, and clean consumer verification succeed. Require
+   digest-pinned install/upgrade bundles, and actual fresh-install, supported
+   upgrade and backup/restore tests on both architectures. Do not publish or
+   consume a partial release or use latest as an installation contract.
+
+## References
+
+- https://docs.sigstore.dev/quickstart/quickstart-ci/
+- https://docs.sigstore.dev/certificate_authority/oidc-in-fulcio/
+- https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
