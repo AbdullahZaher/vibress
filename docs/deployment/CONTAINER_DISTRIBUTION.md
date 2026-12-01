@@ -5,8 +5,8 @@ Status: **validation only; no production image distribution is authorized**.
 The existing source-based deployment (`compose.prod.yml` and
 `scripts/deploy-production.sh`) remains canonical. This change adds a read-only
 validation workflow, not a replacement installation method. The workflow
-supports manual dispatch and a temporary, same-repository integration PR
-trigger restricted to the existing consolidated branch for renewed evidence.
+uses manual dispatch only. The temporary same-repository integration PR
+trigger has been removed following renewed evidence collection.
 
 ## Consolidated integration evidence
 
@@ -38,12 +38,10 @@ The exact generated lockfile includes argon2 0.45.2, node-addon-api 8.9.2,
 and ws 8.23.0. No temporary lockfile helper remains.
 
 The two prior source heads remain traceable through the integration commit's
-parents. Re-enable the branch-restricted PR validation trigger temporarily
+parents. The branch-restricted PR validation trigger was temporarily re-enabled
 for fresh 12-platform OCI evidence on the combined checkout. All build, scan,
 SBOM and loopback promotion job bodies remain unchanged. No new credentials,
-registry-write permissions, OIDC or publishing are permitted. Record actual
-checkout SHA/tree and compare them with the review candidate. Remove the
-PR trigger again after evidence collection; re-check applicable final-source
+registry-write permissions, OIDC or publishing are permitted. The temporary trigger has now been removed. Re-check applicable final-source
 CI and require fresh manual OCI validation on the accepted source. Independent
 review of the combined candidate, owner decisions, native runtime boot/upgrade
 coverage and actual publication approval remain required. #242 is retained
@@ -52,6 +50,52 @@ accept or merge it into main.
 This candidate does not adopt the proposed detached trust policy from #238.
 Follow decision and independent review handoff #239. The earlier successful
 runs are historical evidence, not certification of this new source.
+
+## Renewed OCI evidence — 2026-12-01
+
+Combined review head `ce77628f14cc1ae6fd85151955c225719f2b78e6`, tree
+`34aa76527ef7fe3bb9416a36ceb16d2405504db6`. Run
+[46743641402](https://github.com/vibress/vibress/actions/runs/46743641402),
+attempt 1, passed all 14 jobs (dependency audit, 12 native builds/scans,
+aggregate promotion rehearsal); M04 run
+[46743641467](https://github.com/vibress/vibress/actions/runs/46743641467)
+also passed. The ordinary combined CI run 46743641656 was still in progress
+when inspected; its result is not claimed here.
+
+Actual PR merge checkout `91355947ba0acb49ad168bccee49ed1736a00459`
+has the identical tree and parents main `f158735b055d0957833b324f79ed0ccf630dee71`
+and combined head above. The image labels, plan, and unsigned evidence use the
+actual merge checkout revision, not the head revision or the later cleanup SHA.
+Dependency audit reported no known vulnerabilities; all 30 Python OCI verifier,
+promotion and SBOM unit tests passed. Both architectures for all six components
+passed the mandatory vulnerability/secret scan and SBOM jobs. The loopback
+registry read-back and disposable-key positive/negative tests passed.
+
+Artifact metadata contained exactly 25 unexpired artifacts at inspection:
+12 OCI archives, 12 SBOM artifacts, and one aggregate plan/evidence archive.
+Aggregate artifact 15539832728 was downloaded, its ZIP digest matched Actions
+metadata, and the two JSON files were inspected locally.
+
+| Evidence object | SHA-256 |
+| --- | --- |
+| ZIP | b20e6a235d700b27ee20a3645a27d9224741d05616da2038d335d69c05498834 |
+| promotion-plan.json | e52cc088a999b283c2534222faf0f0c6d89a5c1f392f67614015c56d9fd18162 |
+| supply-chain-evidence.json | c3a82b9d66f06da8680befd1bb9ac4eb58a58bf443f4cb179870bacc24379054 |
+
+Local cross-check: six proposed repositories, six index digests, twelve unique
+Linux AMD64/ARM64 manifest bindings, matching plan digest and exact run,
+attempt, revision and version metadata (1.2.0). This is aggregate consistency
+verification, not an independent rehash of all OCI blobs or twelve SBOM files.
+The SBOM's component counts do not prove completeness, including bundled
+JavaScript dependencies. Artifacts retain the existing one-day lifetime;
+historical candidate evidence is not a release input or trusted signature.
+
+The following cleanup restores the exact prior manual-only workflow blob
+`1babdc4cba14677c87bd0a1494376dbfa686e670` and updates this document only.
+No build, scan, SBOM, runtime, lockfile, migration or authorization changes.
+No production package, tag, release or signature was created. Final ordinary CI,
+independent review, approved source validation and production authority remain
+outstanding. Keep PRODUCTION_NO_GO.
 
 ## Component mapping
 
@@ -141,8 +185,7 @@ manifests with digest preservation, create six multi-platform indexes, and verif
 registry read-back before signing and releasing a digest-pinned bundle. This
 candidate deliberately emits no BuildKit attestations; the signed provenance and
 SBOM must be implemented and reviewed before release. Partial artifacts or mixed
-runs are not acceptable publication input. The temporary PR trigger is for this integration evidence only and must be
-removed before final integration acceptance. The previous local-image smoke
+runs are not acceptable publication input. The temporary PR trigger has been removed; validation is manual-only. The previous local-image smoke
 tests remain in CI.
 
 ## Required before publication (not implemented by this workflow)
