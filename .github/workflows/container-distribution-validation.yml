@@ -192,10 +192,11 @@ jobs:
             index=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$layout/index.json")
             curl --noproxy '*' -fsS -H 'Accept: application/vnd.oci.image.index.v1+json' "http://127.0.0.1:5000/v2/vibress/$component/manifests/candidate" -o "$RUNNER_TEMP/registry-manifest"
             cmp "$RUNNER_TEMP/registry-manifest" "$layout/blobs/sha256/${index#sha256:}"
+            children=$(python3 -c 'import json,sys; ms=json.load(open(sys.argv[1]))["manifests"]; assert len(ms)==2; print("\n".join(m["digest"] for m in ms))' "$layout/blobs/sha256/${index#sha256:}")
             while IFS= read -r child; do
               curl --noproxy '*' -fsS -H 'Accept: application/vnd.oci.image.manifest.v1+json' "http://127.0.0.1:5000/v2/vibress/$component/manifests/$child" -o "$RUNNER_TEMP/registry-manifest"
               cmp "$RUNNER_TEMP/registry-manifest" "$layout/blobs/sha256/${child#sha256:}"
-            done < <(python3 -c 'import json,sys; print("\n".join(m["digest"] for m in json.load(open(sys.argv[1]))["manifests"]))' "$layout/blobs/sha256/${index#sha256:}")
+            done <<< "$children"
           done
           printf 'Loopback promotion rehearsal passed for six indexes and twelve manifests.\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain unsigned promotion plan after successful rehearsal
