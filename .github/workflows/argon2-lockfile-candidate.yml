@@ -54,7 +54,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level moderate
           test "$(git diff --name-only)" = pnpm-lock.yaml
+      - name: Start isolated test infrastructure
+        run: docker compose -f compose.dev.yml up -d --wait postgres redis
       - name: Verify password compatibility and existing security primitives
+        env:
+          DATABASE_URL: postgresql://vibress:vibress@127.0.0.1:5433/vibress
+          REDIS_URL: redis://127.0.0.1:6380
         run: |
           pnpm exec vitest run packages/security/src/__tests__/argon2-phc-compatibility.test.ts packages/security/src/__tests__/security.test.ts
           test "$(git diff --name-only)" = pnpm-lock.yaml
@@ -70,3 +75,6 @@ jobs:
             ${{ runner.temp }}/argon2-lockfile.patch
           if-no-files-found: error
           retention-days: 7
+      - name: Clean up disposable test infrastructure
+        if: always()
+        run: docker compose -f compose.dev.yml down --volumes --remove-orphans
