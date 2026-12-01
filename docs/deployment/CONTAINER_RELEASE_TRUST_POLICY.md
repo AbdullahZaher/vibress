@@ -47,6 +47,33 @@ The tests mock the Cosign process; real verification against official images
 and independently trusted installation of a pinned Cosign binary remain
 required. Do not distribute a release or install based on the tests alone.
 
+## Read-only publisher preflight
+
+`scripts/preflight-container-release.py` reuses the plan validation contract,
+checks the exact clean local checkout, root package version and tag, invokes
+the existing canonical evaluator with `--require-go`, and verifies the returned
+candidate SHA/tree and authorization. Only then does it check all six version
+destinations via fixed HTTPS GET requests to GHCR. It requires a short-lived
+registry-scoped read bearer in `GHCR_READ_TOKEN`, supplied by an authorized
+operator (not a raw GitHub token). A successful repository tags-list response
+must establish repository access before an explicit MANIFEST_UNKNOWN response
+is accepted for the version tag. Existing tags, missing repositories, denied
+access, redirects, unknown or malformed responses and network failures block.
+There is no initial package provisioning or automatic recovery in this slice.
+No credentials should be pasted into chat, source, or logs.
+
+Preflight is read-only, not an atomic reservation or proof of exclusive
+write access. Owner-approved package/environment provisioning and the
+authenticated release record remain independent requirements. The caller
+must supply an independently trusted plan digest; the script does not
+authenticate that record or prove that all deployment gates are met.
+Run only in the approved operator environment against the exact tagged
+source after the canonical gate permits it. The current NO-GO is expected
+to block before network access. Offline unit tests:
+`python3 -B scripts/test-preflight-container-release.py`.
+Registry and gate process calls are mocked in these tests; real registry
+permissions and protected-release verification remain untested.
+
 ## Publication activation checklist (not implemented)
 
 1. Require the existing canonical `scripts/evaluate-release-gates.mjs`

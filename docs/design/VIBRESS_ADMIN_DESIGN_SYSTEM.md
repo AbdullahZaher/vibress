@@ -16,6 +16,8 @@ This document defines the interaction and visual rules for the admin product. It
 
 ## 2. Visual foundations
 
+Platform branding uses the approved [Open Press identity](VIBRESS_BRAND_GUIDELINES.md). Use the shared `VibressBrandMark` for admin branding and preserve all semantic UI colors and tenant-specific publication branding.
+
 ### Color and surfaces
 
 Use the existing semantic tokens in `apps/admin/src/styles/globals.css`:

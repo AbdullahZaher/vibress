@@ -6,12 +6,16 @@ on:
     paths:
       - scripts/verify-container-release.py
       - scripts/test-verify-container-release.py
+      - scripts/preflight-container-release.py
+      - scripts/test-preflight-container-release.py
       - .github/workflows/container-release-verifier.yml
   push:
     branches: [main]
     paths:
       - scripts/verify-container-release.py
       - scripts/test-verify-container-release.py
+      - scripts/preflight-container-release.py
+      - scripts/test-preflight-container-release.py
       - .github/workflows/container-release-verifier.yml
 
 permissions:
@@ -26,4 +30,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Test proposed verification contract without registry credentials
-        run: python3 -B scripts/test-verify-container-release.py
+        run: |
+          python3 -B scripts/test-verify-container-release.py
+          python3 -B scripts/test-preflight-container-release.py
