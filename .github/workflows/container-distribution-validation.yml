@@ -1,4 +1,4 @@
-name: OCI distribution candidate
+name: OCI promotion rehearsal
 
 # Candidate-only validation. This workflow must never publish images or releases.
 on:
@@ -13,13 +13,15 @@ on:
       - 'docker/**'
       - scripts/verify-oci-candidate.py
       - scripts/test-verify-oci-candidate.py
+      - scripts/prepare-oci-promotion.py
+      - scripts/test-prepare-oci-promotion.py
 
 permissions:
   contents: read
 
 jobs:
   dependency-audit:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/oci-distribution-candidate-20261201')
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/oci-promotion-rehearsal-20261201')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -42,6 +44,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level moderate
           python3 -B scripts/test-verify-oci-candidate.py
+          python3 -B scripts/test-prepare-oci-promotion.py
 
   build-and-scan:
     needs: dependency-audit
@@ -145,4 +148,60 @@ jobs:
           path: ${{ runner.temp }}/oci-candidate/
           if-no-files-found: error
           compression-level: 0
+          retention-days: 1
+  promotion-rehearsal:
+    needs: build-and-scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download only this run and attempt's scanned OCI candidates
+        uses: actions/download-artifact@v8
+        with:
+          pattern: oci-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scanned-oci
+          merge-multiple: false
+          digest-mismatch: error
+      - name: Verify complete candidate set and assemble six indexes
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          python3 -B scripts/prepare-oci-promotion.py "$RUNNER_TEMP/scanned-oci" "$RUNNER_TEMP/promotion" "$GITHUB_SHA" "$version" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+      - name: Install registry copy client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends skopeo
+          skopeo --version
+      - name: Rehearse digest-preserving promotion to loopback registry only
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --pull=always --rm -d --name vibress-promotion-registry -p 127.0.0.1:5000:5000 registry:3
+          trap 'docker rm -f vibress-promotion-registry >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --noproxy '*' -fsS http://127.0.0.1:5000/v2/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --noproxy '*' -fsS http://127.0.0.1:5000/v2/ >/dev/null
+          for component in api worker web admin portal gateway; do
+            layout="$RUNNER_TEMP/promotion/$component"
+            skopeo copy --all --preserve-digests --dest-tls-verify=false "oci:$layout:candidate" "docker://127.0.0.1:5000/vibress/$component:candidate"
+            index=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$layout/index.json")
+            curl --noproxy '*' -fsS -H 'Accept: application/vnd.oci.image.index.v1+json' "http://127.0.0.1:5000/v2/vibress/$component/manifests/candidate" -o "$RUNNER_TEMP/registry-manifest"
+            cmp "$RUNNER_TEMP/registry-manifest" "$layout/blobs/sha256/${index#sha256:}"
+            while IFS= read -r child; do
+              curl --noproxy '*' -fsS -H 'Accept: application/vnd.oci.image.manifest.v1+json' "http://127.0.0.1:5000/v2/vibress/$component/manifests/$child" -o "$RUNNER_TEMP/registry-manifest"
+              cmp "$RUNNER_TEMP/registry-manifest" "$layout/blobs/sha256/${child#sha256:}"
+            done < <(python3 -c 'import json,sys; print("\n".join(m["digest"] for m in json.load(open(sys.argv[1]))["manifests"]))' "$layout/blobs/sha256/${index#sha256:}")
+          done
+          printf 'Loopback promotion rehearsal passed for six indexes and twelve manifests.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain unsigned promotion plan after successful rehearsal
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: promotion-plan-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/promotion/promotion-plan.json
+          if-no-files-found: error
           retention-days: 1

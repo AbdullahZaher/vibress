@@ -48,7 +48,25 @@ upload candidates. There is no registry login, package-write permission, OIDC to
 release tag or publication. Candidate metadata is not signed provenance, SBOM,
 proof of runtime boot, or release authorization.
 
-## Promotion handoff (not implemented)
+## Promotion rehearsal (candidate only)
+
+The aggregate job requires all twelve build/scan jobs to succeed. It downloads
+only this run and attempt's artifacts with digest mismatch treated as an error.
+The preparer checks the exact set, archive checksums, safe tar paths, platform
+identity and all referenced OCI blobs. It produces six deterministic indexes
+without rebuilding or rewriting child manifests. Partial sets, mixed attempts,
+wrong evidence and unsafe archive entries fail closed. Rerun all jobs rather
+than reusing artifacts across attempts.
+
+The job rehearses `skopeo copy --all --preserve-digests` to an ephemeral
+registry bound to loopback. It compares registry read-back of the six index
+and twelve child manifest byte streams with the local verified blobs, and
+retains only an unsigned promotion plan. The loopback registry and runner
+packages are test infrastructure; they are not pinned production dependencies.
+This is not a GHCR publish, a signature, SBOM or a full runtime smoke test.
+Production publication remains blocked pending the conditions below.
+
+## Production promotion handoff (not implemented)
 
 The proposed GHCR repository in evidence.json is an allowlisted destination, not a
 live package or instruction to publish. A later isolated, authorized publisher
