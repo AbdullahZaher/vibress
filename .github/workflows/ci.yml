@@ -480,6 +480,7 @@ jobs:
           name: admin-ui-design-review-${{ github.run_id }}
           path: |
             artifacts/theme-studio-ci/**
+            artifacts/brand-review/**
             artifacts/theme-studio/**
             test-results/**/design-*.png
           if-no-files-found: ignore
