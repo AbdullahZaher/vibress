@@ -12,8 +12,8 @@ workflow. Do not promote its pull-request merge checkout to a production tag.
 
 - Registry destinations: exactly ghcr.io/vibress/{api,worker,web,admin,portal,gateway}.
 - Source: the authorized immutable release revision on a protected version tag.
-- Proposed signing workflow: .github/workflows/container-release.yml (not yet
-  implemented). Exact Sigstore certificate identity:
+- Proposed signing workflow: .github/workflows/container-release.yml (read-only
+  admission implemented; signer not implemented). Exact Sigstore certificate identity:
   https://github.com/vibress/vibress/.github/workflows/container-release.yml@refs/tags/vVERSION.
 - Exact OIDC issuer: https://token.actions.githubusercontent.com.
 - Sign each of the six index digests and twelve child manifest digests.
@@ -73,6 +73,37 @@ to block before network access. Offline unit tests:
 `python3 -B scripts/test-preflight-container-release.py`.
 Registry and gate process calls are mocked in these tests; real registry
 permissions and protected-release verification remain untested.
+
+## Read-only release admission workflow
+
+The proposed signing workflow path now contains a manual-dispatch,
+read-only source admission job. It serializes admission runs globally, requires
+the canonical repository and GitHub server, a protected version tag context,
+matching workflow ref and SHA, and the existing canonical release gate. Its
+checkout action is pinned to the commit observed for v7.0.1 in the verifier CI.
+No environment, secrets, inputs that assert approval, package-write, OIDC,
+attestation permission, registry call or publication job is configured.
+
+`GITHUB_REF_PROTECTED` is a necessary indicator, not proof that a tag ruleset
+has all required controls. Before activation, inspect the actual ruleset and
+protected environment. A named GitHub environment must not be referenced
+until the owner has verified its protection settings; an unknown environment
+may be created without protection. No branch or PR invocation is accepted.
+The workflow requires a clean checkout and reuses the existing
+`--require-go` gate, not an independent approval mechanism. The canonical
+authority-record path was absent from main at
+`f158735b055d0957833b324f79ed0ccf630dee71`. The current gate is expected
+to block release admission. A candidate SHA stored in a tracked record on
+the same candidate also raises a self-reference problem; the approval-record
+binding model must be clarified and formally approved before enabling a
+publisher. Do not solve it by ignoring the candidate SHA, synthesizing GO or
+injecting untrusted approval records.
+
+Offline tests: `python3 -B scripts/test-check-container-release-admission.py`.
+Mocked authorization calls test control flow; they do not establish real
+owner approval or tag protections. The actual admission workflow is
+manual-only and cannot be dispatched until available on the default branch.
+The GHCR publication job is deliberately absent pending these prerequisites.
 
 ## Publication activation checklist (not implemented)
 
