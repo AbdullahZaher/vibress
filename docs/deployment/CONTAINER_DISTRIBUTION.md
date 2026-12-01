@@ -36,11 +36,30 @@ dependency audit threshold (`moderate`). An audit failure blocks the entire
 matrix. The six components build and scan independently on native AMD64 and
 ARM64 GitHub-hosted runners (12 jobs, at most four concurrent).
 
-Each job loads one image into its ephemeral Docker engine, checks its platform
-and revision, and fails on HIGH or CRITICAL findings, including unfixed ones.
-The job summary records the local image ID. This is not a registry digest,
-SBOM, signed attestation, or evidence that the stack boots. No registry login,
-package-write permission, OIDC token, release tag, or publication is involved.
+Each job builds one single-platform OCI layout. The standard-library verifier checks
+manifest, config and referenced layer sizes and SHA-256 digests, source, component,
+version and architecture. Trivy scans the layout at the exact platform manifest
+digest and fails on HIGH or CRITICAL findings, including unfixed findings. After
+scanning, the verifier runs again and the identity record must match. Successful
+jobs retain an OCI tar, unsigned evidence JSON and SHA256SUMS as Actions artifacts
+for one day. These artifacts may be accessible to signed-in users of the public
+repository: do not supply private build inputs or credentials. Failed jobs do not
+upload candidates. There is no registry login, package-write permission, OIDC token,
+release tag or publication. Candidate metadata is not signed provenance, SBOM,
+proof of runtime boot, or release authorization.
+
+## Promotion handoff (not implemented)
+
+The proposed GHCR repository in evidence.json is an allowlisted destination, not a
+live package or instruction to publish. A later isolated, authorized publisher
+must obtain exactly twelve verified platform candidates from the same approved
+source/run, independently verify every archive and manifest, copy the exact
+manifests with digest preservation, create six multi-platform indexes, and verify
+registry read-back before signing and releasing a digest-pinned bundle. This
+candidate deliberately emits no BuildKit attestations; the signed provenance and
+SBOM must be implemented and reviewed before release. Partial artifacts or mixed
+runs are not acceptable publication input. The temporary PR trigger must be removed
+before permanent integration. The previous local-image smoke tests remain in CI.
 
 ## Required before publication (not implemented by this workflow)
 

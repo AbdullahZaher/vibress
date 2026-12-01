@@ -1,4 +1,4 @@
-name: Container distribution validation
+name: OCI distribution candidate
 
 # Candidate-only validation. This workflow must never publish images or releases.
 on:
@@ -11,13 +11,15 @@ on:
       - pnpm-workspace.yaml
       - pnpm-lock.yaml
       - 'docker/**'
+      - scripts/verify-oci-candidate.py
+      - scripts/test-verify-oci-candidate.py
 
 permissions:
   contents: read
 
 jobs:
   dependency-audit:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/container-integration-candidate-20261201')
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/oci-distribution-candidate-20261201')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,6 +41,7 @@ jobs:
           test "$(pnpm -v)" = 11.22.0
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level moderate
+          python3 -B scripts/test-verify-oci-candidate.py
 
   build-and-scan:
     needs: dependency-audit
@@ -73,7 +76,7 @@ jobs:
       - uses: docker/setup-buildx-action@v4
         with:
           driver: docker-container
-      - name: Build candidate in local image store
+      - name: Build candidate as single-platform OCI layout
         shell: bash
         env:
           COMPONENT: ${{ matrix.component.name }}
@@ -92,36 +95,54 @@ jobs:
             web|gateway) ;;
             *) exit 1 ;;
           esac
-          docker buildx build --load --platform "linux/$ARCH" \
+          docker buildx build --platform "linux/$ARCH" --provenance=false --sbom=false \
+            --output "type=oci,tar=false,oci-mediatypes=true,dest=$RUNNER_TEMP/vibress-oci" \
             --file "$DOCKERFILE" --tag "vibress-$COMPONENT:validation" \
+            --label "org.opencontainers.image.title=vibress-$COMPONENT" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.version=$version" \
             "${build_args[@]}" .
-      - name: Verify image platform and revision
+      - name: Verify OCI descriptors and identity before scan
+        id: verify
         shell: bash
         env:
           COMPONENT: ${{ matrix.component.name }}
           ARCH: ${{ matrix.target.arch }}
         run: |
-          image="vibress-$COMPONENT:validation"
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = "linux/$ARCH"
-          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
-      - name: Scan built image for high and critical vulnerabilities
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          python3 -B scripts/verify-oci-candidate.py "$RUNNER_TEMP/vibress-oci" "$COMPONENT" "$ARCH" "$GITHUB_SHA" "$version" > "$RUNNER_TEMP/oci-evidence.json"
+          digest=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifest"])' "$RUNNER_TEMP/oci-evidence.json")
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Scan exact OCI platform manifest
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          image-ref: vibress-${{ matrix.component.name }}:validation
+          input: ${{ runner.temp }}/vibress-oci@${{ steps.verify.outputs.digest }}
           format: table
           exit-code: '1'
           severity: HIGH,CRITICAL
           ignore-unfixed: false
-      - name: Record local image identity after successful scan
+          scanners: vuln,secret
+      - name: Reverify scanned OCI layout and package candidate
         shell: bash
         env:
           COMPONENT: ${{ matrix.component.name }}
           ARCH: ${{ matrix.target.arch }}
         run: |
-          image_id=$(docker image inspect --format '{{.Id}}' "vibress-$COMPONENT:validation")
-          printf 'Component: %s\nPlatform: linux/%s\nSource: %s\nLocal image ID: %s\n' \
-            "$COMPONENT" "$ARCH" "$GITHUB_SHA" "$image_id" >> "$GITHUB_STEP_SUMMARY"
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          python3 -B scripts/verify-oci-candidate.py "$RUNNER_TEMP/vibress-oci" "$COMPONENT" "$ARCH" "$GITHUB_SHA" "$version" > "$RUNNER_TEMP/oci-after-scan.json"
+          cmp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-after-scan.json"
+          mkdir "$RUNNER_TEMP/oci-candidate"
+          cp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-candidate/evidence.json"
+          tar -C "$RUNNER_TEMP/vibress-oci" -cf "$RUNNER_TEMP/oci-candidate/image.oci.tar" oci-layout index.json blobs
+          (cd "$RUNNER_TEMP/oci-candidate" && sha256sum image.oci.tar evidence.json > SHA256SUMS)
+          cat "$RUNNER_TEMP/oci-evidence.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain scanned candidate (not an authorized release)
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: oci-${{ matrix.component.name }}-${{ matrix.target.arch }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oci-candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
