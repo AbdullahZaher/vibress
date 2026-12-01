@@ -1,0 +1,68 @@
+name: Security lockfile candidate
+
+# Temporary remediation helper. Remove from the PR after committing the
+# generated and reviewed lockfile. It does not replace the mandatory CI gates.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - pnpm-workspace.yaml
+      - .github/workflows/security-lockfile-candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/security-dependency-audit-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+      - name: Verify toolchain and regenerate lockfile
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(node -v)" = v24.22.3
+          test "$(pnpm -v)" = 11.22.0
+          test "$(pnpm view cross-spawn@7.1.0 version)" = 7.1.0
+          test "$(pnpm view glob@14.0.6 version)" = 14.0.6
+          pnpm install --lockfile-only --ignore-scripts
+          test "$(git diff --name-only)" = pnpm-lock.yaml
+          git diff --check
+          if grep -Eq '^  (cross-spawn@7\.0\.[0-9]+|glob@14\.0\.[0-5]):' pnpm-lock.yaml; then
+            echo 'Known vulnerable resolutions remain in the lockfile.' >&2
+            exit 1
+          fi
+          grep -Eq '^  cross-spawn@7\.1\.0:' pnpm-lock.yaml
+          grep -Eq '^  glob@14\.0\.6:' pnpm-lock.yaml
+      - name: Validate frozen resolution and mandatory audit
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm audit --prod --audit-level moderate
+          test "$(git diff --name-only)" = pnpm-lock.yaml
+      - name: Record candidate evidence
+        shell: bash
+        run: |
+          git diff -- pnpm-lock.yaml > "$RUNNER_TEMP/security-lockfile.patch"
+          sha256sum pnpm-lock.yaml
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: security-lockfile-${{ github.event.pull_request.head.sha }}
+          path: |
+            pnpm-lock.yaml
+            ${{ runner.temp }}/security-lockfile.patch
+          if-no-files-found: error
+          retention-days: 7
