@@ -286,22 +286,31 @@ export function VibressStudio({
   useEffect(() => {
     if (parsedDoc) setHasLoadedDocument(true);
   }, [parsedDoc]);
-  const [readyProvider, setReadyProvider] = useState<CollaborationConfig["providerFactory"]>();
+  const [roomBinding, setRoomBinding] = useState<{
+    factory: CollaborationConfig["providerFactory"];
+    provider: ReturnType<CollaborationConfig["providerFactory"]>;
+    ready: boolean;
+  }>();
   const collaborativeProvider = useMemo(() => {
     if (!collaboration) return undefined;
     const makeProvider: CollaborationConfig["providerFactory"] = (id, docMap) => {
       const provider = collaboration.providerFactory(id, docMap);
+      setRoomBinding({ factory: makeProvider, provider, ready: false });
+      const setReady = (ready: boolean) => {
+        setRoomBinding((current) => current?.provider === provider && current.factory === makeProvider
+          ? { ...current, ready }
+          : current);
+      };
       const markInitialSync = (synced: boolean) => {
         if (!synced) return;
         provider.off("sync", markInitialSync);
-        setReadyProvider(() => makeProvider);
+        setReady(true);
       };
       provider.on("sync", markInitialSync);
       if (provider instanceof WebSocketCollaborationProvider) {
         const markFenced = () => {
           provider.off("sync", markInitialSync);
-          setReadyProvider((current: CollaborationConfig["providerFactory"] | undefined) =>
-            current === makeProvider ? undefined : current);
+          setReady(false);
         };
         provider.on("restore", markFenced);
         provider.on("epoch-conflict", markFenced);
@@ -310,7 +319,8 @@ export function VibressStudio({
     };
     return makeProvider;
   }, [collaboration]);
-  const collaborationPending = Boolean(collaborativeProvider && readyProvider !== collaborativeProvider);
+  const collaborationPending = Boolean(collaborativeProvider &&
+    (roomBinding?.factory !== collaborativeProvider || !roomBinding.ready));
   // Do not accept edits in a room whose editable root can still be replaced
   // by initial Yjs state. Subsequent disconnects retain the initialized draft.
   const editingPaused = readOnly || Boolean(migrationError) || collaborationPending;

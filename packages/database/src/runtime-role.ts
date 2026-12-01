@@ -211,7 +211,8 @@ async function provisionInTransaction(
                    OR (
                      (c.relname::text = ANY($2::text[]) OR c.relkind IN ('m','f') OR
                        (c.relkind = 'v' AND NOT coalesce(c.reloptions, '{}') @> ARRAY['security_invoker=true']))
-                     AND has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+                     AND (has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+                          OR has_table_privilege($1, c.oid, 'DELETE'))
                    )
                    OR (c.relname::text = ANY($3::text[]) AND
                        (has_any_column_privilege($1, c.oid, 'INSERT, UPDATE, REFERENCES') OR

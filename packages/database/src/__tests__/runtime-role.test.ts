@@ -150,6 +150,22 @@ describe("least-privilege runtime role", () => {
     expect(privileges).toEqual({ ddl: false, operator: false, search: true, write_ledger: false, registry: false, journal: false });
   });
 
+  it.runIf(process.env.AG02_DISPOSABLE_PG_CONFIRMED === "1")(
+    "rejects effective PUBLIC DELETE on an operator-only relation",
+    async () => {
+      const { rows: [before] } = await runtime.query(`SELECT has_table_privilege(
+        current_user, 'public.platform_schema_migration_journal', 'DELETE') AS allowed`);
+      expect(before?.allowed).toBe(false);
+      await owner.query("GRANT DELETE ON public.platform_schema_migration_journal TO PUBLIC");
+      try {
+        await expect(provisionRuntimeRole(owner, { roleName, password }))
+          .rejects.toThrow("Runtime role retains unauthorized effective privileges");
+      } finally {
+        await owner.query("REVOKE DELETE ON public.platform_schema_migration_journal FROM PUBLIC");
+      }
+    },
+  );
+
   it("reapplies the same policy without restoring a historical direct grant", async () => {
     const role = owner.escapeIdentifier(roleName);
     await owner.query(`GRANT CREATE ON SCHEMA public TO ${role}`);

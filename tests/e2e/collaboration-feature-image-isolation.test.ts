@@ -284,12 +284,20 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
     const released = new Promise<void>((resolve) => { allowSync = resolve; });
     let receivedSync: () => void = () => {};
     const waiting = new Promise<void>((resolve) => { receivedSync = resolve; });
+    let allowConfirmation: () => void = () => {};
+    const confirmationReleased = new Promise<void>((resolve) => { allowConfirmation = resolve; });
+    let receivedConfirmation: () => void = () => {};
+    const confirmationWaiting = new Promise<void>((resolve) => { receivedConfirmation = resolve; });
     await page.routeWebSocket("**/collaboration/ws?**", (client) => {
       const server = client.connectToServer();
       server.onMessage((frame) => {
-        if (typeof frame === "string" && frame.startsWith("{") && JSON.parse(frame).type === "sync-done") {
+        const type = typeof frame === "string" && frame.startsWith("{") ? JSON.parse(frame).type : null;
+        if (type === "sync-done") {
           receivedSync();
           void released.then(() => client.send(frame));
+        } else if (type === "sync-confirmed") {
+          receivedConfirmation();
+          void confirmationReleased.then(() => client.send(frame));
         } else {
           client.send(frame);
         }
@@ -306,7 +314,17 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
       await page.waitForTimeout(2800);
       await expect(editor).not.toBeEditable();
       allowSync();
+      await confirmationWaiting;
+      await expect(editor).not.toBeEditable();
+      allowConfirmation();
       await expect(editor).toBeEditable();
+      const blocks = editor.locator(":scope > *");
+      const readBody = () => blocks.evaluateAll((nodes) => nodes.map((node) => ({
+        tag: node.tagName,
+        text: node.textContent ?? "",
+      })));
+      await expect(blocks).toHaveCount(51);
+      const bodyBefore = await readBody();
       const marker = `INITIAL_SYNC_PRESERVES_TEXT_${Date.now()}`;
       await editor.locator("p").first().click();
       await page.keyboard.press("Home");
@@ -321,8 +339,11 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
       await page.reload();
       await expect(editor).toBeEditable();
       await expect(editor).toContainText(marker);
+      const reloadedBody = await readBody();
+      expect(reloadedBody.map((block) => ({ ...block, text: block.text.replace(` ${marker} `, "") }))).toEqual(bodyBefore);
     } finally {
       allowSync();
+      allowConfirmation();
       await context.close();
     }
   });
