@@ -48,9 +48,9 @@ function make(scope = core, opts = {}) {
   };
   manifest.provenance = addBlob({ _type: "https://in-toto.io/Statement/v1", predicateType: "https://slsa.dev/provenance/v1",
     subject: Object.entries(manifest.artifacts).map(([name, hash]) => ({ name, digest: { sha256: opts.provenanceMismatch ? sha("other web") : hash } })),
-    predicate: { buildDefinition: { buildType: "https://github.com/AbdullahZaher/vibress/build/production/v1",
+    predicate: { buildDefinition: { buildType: opts.buildType ?? "https://github.com/vibress/vibress/build/production/v1",
       externalParameters: { configurationSha256: manifest.configurationSha256 },
-      resolvedDependencies: [{ uri: "git+https://github.com/AbdullahZaher/vibress", digest: { gitCommit: manifest.source.sha, gitTree: manifest.source.tree } }] },
+      resolvedDependencies: [{ uri: opts.repositoryUri ?? "git+https://github.com/vibress/vibress", digest: { gitCommit: manifest.source.sha, gitTree: manifest.source.tree } }] },
     runDetails: { builder: { id: trust.builder.id }, metadata: { invocationId: "test-build-run" } } } });
   manifest.sboms = Object.fromEntries(Object.entries(manifest.artifacts).map(([name, hash]) => [name, addBlob({
     spdxVersion: "SPDX-2.3", dataLicense: "CC0-1.0", SPDXID: "SPDXRef-DOCUMENT", documentNamespace: `https://example.invalid/${name}`,
@@ -96,6 +96,15 @@ describe("Scoped release evidence", () => {
     expect(result.scopes[cloud].verdict).toBe("PRODUCTION_NO_GO");
     expect(result.scopes[COMPLETE_SCOPE].verdict).toBe("PRODUCTION_NO_GO");
     expect(evaluate({ authorityRecords }).finalPosture).toBe("PRODUCTION_NO_GO");
+  });
+
+  it("does not authorize old-repository provenance even with otherwise valid signed evidence", () => {
+    expect(() => verified(core, make(core, {
+      repositoryUri: "git+https://github.com/AbdullahZaher/vibress",
+    }))).toThrow("INVALID_BUILD_PROVENANCE");
+    expect(() => verified(core, make(core, {
+      buildType: "https://github.com/AbdullahZaher/vibress/build/production/v1",
+    }))).toThrow("INVALID_BUILD_PROVENANCE");
   });
 
   it("requires all four scoped decisions over the same artifacts for complete GO", () => {

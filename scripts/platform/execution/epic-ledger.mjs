@@ -96,7 +96,8 @@ const EPIC_HEADER =
   /^- \[( |x)\] \*\*(M\d{2}-E\d{2}) — (.+?)\*\* · `([A-Z_0-9]+)` · ([A-Za-z0-9/]+)\./;
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
-const URL_PATTERN = /^https:\/\/github\.com\/AbdullahZaher\/vibress\//;
+// Existing evidence keeps its original URL; new records can use the canonical repo.
+const URL_PATTERN = /^https:\/\/github\.com\/(?:AbdullahZaher|vibress)\/vibress\//;
 
 export function repoRootFromModule() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -504,7 +505,7 @@ export function renderMarkdownLedger(registry) {
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...registry.epics.map(
       (epic) =>
-        `| [${epic.id}](./${epic.wave}) | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.merge?.mergeSha ? `[${epic.merge.mergeSha.slice(0, 12)}](https://github.com/AbdullahZaher/vibress/commit/${epic.merge.mergeSha})` : "unverified"} | ${epic.formallyClosed ? "yes" : "no"} |`,
+        `| [${epic.id}](./${epic.wave}) | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.merge?.mergeSha ? `[${epic.merge.mergeSha.slice(0, 12)}](https://github.com/vibress/vibress/commit/${epic.merge.mergeSha})` : "unverified"} | ${epic.formallyClosed ? "yes" : "no"} |`,
     ),
     "",
   ];

@@ -317,10 +317,12 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
 
     const markerText = `CONCURRENT_BODY_EDIT_USER_A_${Date.now()}`;
 
-    // User A types an edit in the body
-    await editorAreaA.click();
-    await pageA.keyboard.press("Control+Home");
-    await pageA.keyboard.type(`${markerText} `);
+    // Apply one body edit in a stable text block. Per-character typing at the
+    // root can split this marker across selections as collaboration hydrates.
+    await pageA.bringToFront();
+    await editorAreaA.locator("p").first().click();
+    await pageA.keyboard.insertText(` ${markerText} `);
+    await expect(editorAreaA).toContainText(markerText);
 
     // User B mutates Feature Image concurrently via API
     const patchRes = await pageB.request.patch(

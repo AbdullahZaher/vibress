@@ -14,7 +14,9 @@ const sha256 = /^[0-9a-f]{64}$/;
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const signatureDomain = "vibress:detached-release-authority:v1\0";
 const verified = new WeakSet();
-const repositoryUri = "git+https://github.com/AbdullahZaher/vibress";
+// Bind future proofs to the canonical source, without changing or granting any trust pins.
+const repositoryUri = "git+https://github.com/vibress/vibress";
+const productionBuildType = "https://github.com/vibress/vibress/build/production/v1";
 const provenanceType = "https://slsa.dev/provenance/v1";
 const maxMetadata = 16 * 1024 * 1024;
 
@@ -96,7 +98,7 @@ function checkBuilderEvidence(manifest, build, pins, readEvidenceBlob) {
   ensure(provenance?._type === "https://in-toto.io/Statement/v1" && provenance.predicateType === provenanceType &&
     Array.isArray(provenance.subject) && provenance.subject.length === subjects.length && subjects.every(({ name, digest: expected }) =>
       provenance.subject.filter((s) => exact(s, ["name", "digest"]) && s.name === name && exact(s.digest, ["sha256"]) && s.digest.sha256 === expected.sha256).length === 1) &&
-    definition?.buildType === "https://github.com/AbdullahZaher/vibress/build/production/v1" &&
+    definition?.buildType === productionBuildType &&
     definition.externalParameters?.configurationSha256 === manifest.configurationSha256 &&
     sources.length === 1 && sources[0].digest?.gitCommit === manifest.source.sha && sources[0].digest?.gitTree === manifest.source.tree &&
     details?.builder?.id === pins.builder.id && details.metadata?.invocationId === build.run, "INVALID_BUILD_PROVENANCE");
