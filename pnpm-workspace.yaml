@@ -34,6 +34,8 @@ overrides:
   # Scope the upgrade to rimraf's glob edge to avoid changing unrelated tooling.
   # 14.0.6 also fixes GHSA-qxr8-q827-836c without broadening the override.
   "rimraf@5>glob": 14.0.6
+  # GHSA-ghv9-86vm-4v8m: fix the argon2 -> cross-env production path only.
+  "cross-env@10>cross-spawn": 7.1.0
   # GHSA-g3hv-75wg-m249 affects minimatch >=7 <11.0.1. Dev tooling only.
   # Pin just the affected 10.x edges to the already-resolved patched 11.0.3;
   # the legacy 3.1.5 eslint-plugin edges remain untouched.
