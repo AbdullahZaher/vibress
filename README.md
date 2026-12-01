@@ -1,7 +1,7 @@
 # Vibress
 
-[![CI](https://github.com/AbdullahZaher/vibress/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdullahZaher/vibress/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/AbdullahZaher/vibress?color=blue)](https://github.com/AbdullahZaher/vibress/releases)
+[![CI](https://github.com/vibress/vibress/actions/workflows/ci.yml/badge.svg)](https://github.com/vibress/vibress/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vibress/vibress?color=blue)](https://github.com/vibress/vibress/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node: >=24.22.3](https://img.shields.io/badge/Node-%3E%3D24.22.3-brightgreen.svg)](package.json)
 [![pnpm: >=11.17.0](https://img.shields.io/badge/pnpm-%3E%3D11.17.0-orange.svg)](package.json)
@@ -74,7 +74,7 @@ The production container topology isolates internal databases and caches on a de
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/AbdullahZaher/vibress.git
+   git clone https://github.com/vibress/vibress.git
    cd vibress
    ```
 

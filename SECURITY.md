@@ -23,7 +23,7 @@ If you identify a security vulnerability in Vibress, **please do NOT report it i
 ### Responsible Private Disclosure
 
 1. **GitHub Private Security Advisory (Preferred):**  
-   Submit a private advisory report directly via [GitHub Security Advisories](https://github.com/AbdullahZaher/vibress/security/advisories/new).
+   Submit a private advisory report directly via [GitHub Security Advisories](https://github.com/vibress/vibress/security/advisories/new).
 2. **Security Contact:**  
    If GitHub Advisories is unavailable, contact the project maintainers directly via repository security contacts.
 

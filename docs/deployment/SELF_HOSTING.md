@@ -23,7 +23,7 @@ Docker Compose.
 ### Step 1: Clone Repository
 
 ```bash
-git clone https://github.com/AbdullahZaher/vibress.git /opt/vibress
+git clone https://github.com/vibress/vibress.git /opt/vibress
 cd /opt/vibress
 ```
 
