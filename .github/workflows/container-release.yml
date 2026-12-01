@@ -21,10 +21,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check supported Node version
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7, observed in Core CI
+        with:
+          node-version: '24.22.3'
+      - name: Check exact Node version
         shell: bash
-        run: |
-          test -n "$(command -v node)"
-          node --version
+        run: test "$(node -v)" = v24.22.3
       - name: Verify protected tag context and canonical release authorization
         run: python3 -B scripts/check-container-release-admission.py
