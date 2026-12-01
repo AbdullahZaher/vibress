@@ -152,6 +152,39 @@ Run `node --test scripts/test-verify-detached-release-authority.mjs`.
 The tests exercise real cryptographic verification with generated disposable
 keys; they do not certify the production authority infrastructure.
 
+## Detached authority evaluator integration rehearsal
+
+The test-only module `scripts/rehearse-detached-release-evaluation.mjs`
+connects the detached verifier to the existing exported `evaluateEvidence`
+function. It snapshots and verifies the signed bytes before parsing their
+authorityRecords, binds them to the same clean candidate SHA/tree and rejects
+caller-supplied authority records. It invokes the existing canonical logic,
+not a duplicate gate implementation, and returns diagnostic blockers and
+incomplete scopes only. It never returns the canonical GO/authorization
+result, the records, or permission to publish. A positive fixture is still
+a rehearsal. This module has no production CLI or caller; do not use its
+diagnostics as admission or release authorization.
+
+The synthetic test harness supplies ledger entries and evidence callbacks,
+external trust pins and a fixed test clock. These are not a trusted production
+context. Tests use real Ed25519 signatures, and verify that valid signatures
+do not override blocked/missing Epics, missing source, stale independent
+review, ledger errors or dirty/mismatched candidates. They also cover
+invalid signatures, expiry, replaced record pins, direct record injection
+and scope gaps. The canonical evaluator can report its gate conditions
+satisfied while a scope or formal Epic closure remains incomplete; this
+rehearsal explicitly reports those conditions separately, without changing
+the existing semantics or declaring a release authorized.
+
+Run `node --test scripts/test-rehearse-detached-release-evaluation.mjs`.
+The canonical evaluator CLI and release admission workflow are unchanged.
+Before production integration, an independently reviewed and owner-approved
+adapter must obtain the canonical ledger and real Git/source evidence from
+the exact frozen checkout, authenticate live trust/revocation data and
+clock, validate the actual referenced evidence and release scope, and
+enforce all existing authorization and publication requirements. Do not
+wire a test fixture or caller-controlled evidence callbacks into production.
+
 ## Publication activation checklist (not implemented)
 
 1. Require the existing canonical `scripts/evaluate-release-gates.mjs`

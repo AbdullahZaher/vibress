@@ -12,6 +12,8 @@ on:
       - scripts/test-check-container-release-admission.py
       - scripts/verify-detached-release-authority.mjs
       - scripts/test-verify-detached-release-authority.mjs
+      - scripts/rehearse-detached-release-evaluation.mjs
+      - scripts/test-rehearse-detached-release-evaluation.mjs
       - scripts/evaluate-release-gates.mjs
       - .github/workflows/container-release.yml
       - .github/workflows/container-release-verifier.yml
@@ -26,6 +28,8 @@ on:
       - scripts/test-check-container-release-admission.py
       - scripts/verify-detached-release-authority.mjs
       - scripts/test-verify-detached-release-authority.mjs
+      - scripts/rehearse-detached-release-evaluation.mjs
+      - scripts/test-rehearse-detached-release-evaluation.mjs
       - scripts/evaluate-release-gates.mjs
       - .github/workflows/container-release.yml
       - .github/workflows/container-release-verifier.yml
@@ -49,4 +53,4 @@ jobs:
           python3 -B scripts/test-verify-container-release.py
           python3 -B scripts/test-preflight-container-release.py
           python3 -B scripts/test-check-container-release-admission.py
-          node --test scripts/test-verify-detached-release-authority.mjs
+          node --test scripts/test-verify-detached-release-authority.mjs scripts/test-rehearse-detached-release-evaluation.mjs
