@@ -208,7 +208,7 @@ key or changing the active record invalidates the old authority for this
 snapshot. The unchanged canonical evaluator still reports missing evidence.
 No output is production admission. Tests use disposable keys and fixtures.
 
-Not implemented: durable monotonic state storage, live authenticated snapshot
+Not implemented in the snapshot verifier itself: durable monotonic state storage, live authenticated snapshot
 retrieval, root custody/rotation or recovery, actual key revocation operations,
 and synchronization of the trust check with registry publication. A stale
 external pin and clock can still permit a stale snapshot; a signed snapshot
@@ -222,6 +222,47 @@ proposed design choices, not adopted governance. No production keys, trust
 service, signer, publisher or credentials are provisioned.
 
 Run `node --test scripts/test-verify-release-trust-snapshot.mjs`.
+
+## Proposed local persistent trust checkpoint and file handoff
+
+The Linux-only checkpoint module accepts a bounded, signed snapshot file
+set (snapshot.json, root.der, snapshot.sig) from a separate operator-controlled
+distribution directory. Both directories must be canonical, owned by the
+operator UID and mode 0700; files must be regular, singly linked, mode 0600,
+and read through a bounded no-follow descriptor. The operator must protect
+all ancestor directories and use a local filesystem with atomic rename and
+fsync semantics. This is a local handoff contract, not an authenticated
+network service. Exact independent current snapshot/root pins, minimum
+sequence and trusted time are still required. Mixed files fail verification.
+
+The explicit bootstrap function initializes a missing checkpoint once; normal
+acceptance never bootstraps or resets missing/corrupt state. An exclusive
+directory lock serializes local callers. A new checkpoint is written to a
+private exclusive temporary file, fsynced, atomically renamed and its parent
+directory fsynced before returning. Older sequence numbers, conflicting
+snapshot digests at the same sequence, removal of prior revocations, and
+root-pin changes are refused. Existing locks fail closed, including a lock
+left after a crash. Do not automatically delete a lock or reset state; an
+authorized operator must establish that no writer is active and reconcile
+the checkpoint against a separately authenticated current pin and rollback
+floor. Back up state and use a verified current floor during recovery; a
+compromised operator UID, filesystem rollback or deletion can defeat local
+state alone. This is not distributed locking, hardware-backed monotonic
+storage, or defense against a malicious privileged local operator.
+
+No trust root is created or rotated and no real current-pin service,
+network transport, recovery automation or release publisher is installed.
+Revocations are cumulative within the bounded v1 lists; reaching the limit
+requires an approved successor policy rather than pruning old entries.
+This module returns non-authorizing diagnostics only and is not connected
+to production admission. The local file handoff cannot prove live freshness:
+the separately authenticated latest pin and clock must be refreshed before
+each future privileged operation. The proposed single-host local checkpoint
+requires independent review and owner approval before any deployment.
+
+Run `node --test scripts/test-release-trust-checkpoint.mjs` on Linux.
+The tests use temporary directories and ephemeral keys, including a
+separate Node process to check persisted rollback refusal.
 
 ## Publication activation checklist (not implemented)
 
