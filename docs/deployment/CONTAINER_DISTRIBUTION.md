@@ -4,9 +4,9 @@ Status: **validation only; no production image distribution is authorized**.
 
 The existing source-based deployment (`compose.prod.yml` and
 `scripts/deploy-production.sh`) remains canonical. This change adds a read-only
-validation workflow, not a replacement installation method. The temporary
-same-repository integration PR trigger is for candidate evidence only; remove
-it before a permanent merge. Manual dispatch remains the normal intended mode.
+validation workflow, not a replacement installation method. The workflow
+uses manual dispatch only; the temporary integration PR trigger was removed
+after the consolidated evidence run.
 
 ## Consolidated integration evidence
 
@@ -14,8 +14,15 @@ This draft candidate is based on Core main `f158735b055d0957833b324f79ed0ccf630d
 preserves the current dependency remediation, branding, and unrelated CI
 changes. It imports the validated OCI/SBOM scripts and Web runtime security
 fix from #236, plus the two pinned LMS repository-name corrections from
-#229. The temporary same-repository PR trigger is restricted to
-`ci/consolidated-container-validation-20261201`; remove it before permanent integration.
+#229. The temporary same-repository PR trigger was restricted to
+`ci/consolidated-container-validation-20261201` during evidence collection.
+The consolidated candidate at `e0229ccbe6c0c28bc8e9f133f543be0817703216` passed all 14 OCI supply-chain
+jobs (including 12 native image builds/scans) in run
+[46697673114](https://github.com/vibress/vibress/actions/runs/46697673114).
+That run used the GitHub-generated PR merge checkout, not the final source.
+The trigger is now removed; job steps and executable scripts are unchanged.
+The final source still requires ordinary CI, independent review, and a fresh
+manual validation run once the workflow is available on the default branch.
 This candidate does not adopt the proposed detached trust policy from #238.
 Follow decision and independent review handoff #239. The earlier successful
 runs are historical evidence, not certification of this new source.
@@ -37,12 +44,13 @@ PostgreSQL and Redis continue to use their existing upstream images.
 
 ## Candidate validation
 
-The temporary integration PR checks the actual GitHub-generated merge checkout
-with `GITHUB_SHA` recorded in each candidate image. Evidence applies only to
-that exact source revision; re-run on the final merged/release candidate.
+The historical integration PR checked the actual GitHub-generated merge checkout.
+Manual dispatch checks the selected source ref, with `GITHUB_SHA` recorded
+in each candidate image. Evidence applies only to that exact source revision;
+re-run on the final merged/release candidate.
 
-Once the workflow exists on the default branch, use **Actions → Container
- distribution validation → Run workflow** and select the candidate ref. The
+Once the workflow exists on the default branch, use **Actions → OCI supply
+chain evidence → Run workflow** and select the candidate ref. The
 workflow checks the actual checkout SHA and requires the existing production
 dependency audit threshold (`moderate`). An audit failure blocks the entire
 matrix. The six components build and scan independently on native AMD64 and
@@ -107,8 +115,8 @@ manifests with digest preservation, create six multi-platform indexes, and verif
 registry read-back before signing and releasing a digest-pinned bundle. This
 candidate deliberately emits no BuildKit attestations; the signed provenance and
 SBOM must be implemented and reviewed before release. Partial artifacts or mixed
-runs are not acceptable publication input. The temporary PR trigger must be removed
-before permanent integration. The previous local-image smoke tests remain in CI.
+runs are not acceptable publication input. The workflow is manual-dispatch
+only. The previous local-image smoke tests remain in CI.
 
 ## Required before publication (not implemented by this workflow)
 

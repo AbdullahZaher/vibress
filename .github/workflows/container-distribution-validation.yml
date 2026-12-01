@@ -3,27 +3,12 @@ name: OCI supply chain evidence
 # Candidate-only validation. This workflow must never publish images or releases.
 on:
   workflow_dispatch:
-  # Temporary integration candidate trigger; remove after evidence collection.
-  pull_request:
-    branches: [main]
-    paths:
-      - .github/workflows/container-distribution-validation.yml
-      - pnpm-workspace.yaml
-      - pnpm-lock.yaml
-      - 'docker/**'
-      - scripts/verify-oci-candidate.py
-      - scripts/test-verify-oci-candidate.py
-      - scripts/prepare-oci-promotion.py
-      - scripts/test-prepare-oci-promotion.py
-      - scripts/collect-oci-sbom.py
-      - scripts/test-collect-oci-sbom.py
 
 permissions:
   contents: read
 
 jobs:
   dependency-audit:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/consolidated-container-validation-20261201')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
