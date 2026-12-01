@@ -66,6 +66,25 @@ packages are test infrastructure; they are not pinned production dependencies.
 This is not a GHCR publish, a signature, SBOM or a full runtime smoke test.
 Production publication remains blocked pending the conditions below.
 
+## Candidate SBOM and signature rehearsal
+
+Trivy generates CycloneDX for the exact scanned platform manifest, separately
+from the existing mandatory vulnerability and secret scan. Each successful
+platform job retains its BOM and manifest binding separately from the OCI archive.
+The aggregate job accepts exactly twelve BOM artifacts from the current run
+and attempt, checks the format and required metadata, compares each binding
+to the verified promotion plan, and records SHA-256 of the BOM and plan bytes.
+This is a limited structure/identity check, not full CycloneDX schema or
+inventory-completeness certification. The unsigned evidence is not provenance.
+
+A disposable P-256 key is created in the runner's temporary directory only to
+exercise detached evidence signing and verify rejection of modified evidence
+and an unrelated key. The private key, test signature and public key are not
+published or retained. This does not sign OCI images, establish a trusted
+release identity, or create an attestation. Production signing still requires
+an independently reviewed trust policy, authorized identity, and verified
+registry digests. No OIDC or registry-write permissions have been granted.
+
 ## Production promotion handoff (not implemented)
 
 The proposed GHCR repository in evidence.json is an allowlisted destination, not a
