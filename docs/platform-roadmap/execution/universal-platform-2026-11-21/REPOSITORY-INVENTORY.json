@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 600,
+      "sourceFileCount": 601,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",
