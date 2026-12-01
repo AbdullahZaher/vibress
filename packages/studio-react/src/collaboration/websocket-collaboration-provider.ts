@@ -28,6 +28,7 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
   private manualDisconnect = false;
   private isFencedOut = false;
   private handshakeAcked = false;
+  private bootstrapDocument: unknown = undefined;
   private boundEpoch: number | null = null;
   private boundGenerationId: string | null = null;
   public currentEpoch = 1;
@@ -123,6 +124,13 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
 
   public off(type: string, cb: (...args: any[]) => void): void {
     this.awarenessListeners.get(type)?.delete(cb);
+  }
+
+  /** A bootstrap document came from the room, never a host HTTP response. */
+  public takeBootstrapDocument(): unknown {
+    const document = this.bootstrapDocument;
+    this.bootstrapDocument = undefined;
+    return document;
   }
 
   public connect(): void {
@@ -243,6 +251,9 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
                   parsed.epoch !== initialGeneration.epoch || parsed.generationId !== initialGeneration.id) return;
               // Lexical's sync listener can bootstrap editor state. Readiness
               // requires the server's confirmation of this room and challenge.
+              if (this.boundGenerationId === null && Object.hasOwn(parsed, "bootstrapDocument")) {
+                this.bootstrapDocument = parsed.bootstrapDocument;
+              }
               this.currentEpoch = this.boundEpoch = initialGeneration.epoch;
               this.currentGenerationId = this.boundGenerationId = initialGeneration.id;
               this.handshakeAcked = true;

@@ -3,8 +3,8 @@
   "method": "static-read-only-source-scan",
   "databaseContacted": false,
   "grantsApplied": false,
-  "migrationCount": 67,
-  "digest": "40028b54d12dca637bd452fbcd969fb9c88bf50495b7f70ddc857c39ab7ad471",
+  "migrationCount": 68,
+  "digest": "bf738bbf6faf9efee172981a6e70eaf94ed2a9d6bb82a1b78e721e4fbccbd0d1",
   "totals": {
     "securityDefiner": 10,
     "searchPath": 9,
@@ -1104,6 +1104,22 @@
     {
       "name": "0067_storage_active_configuration.sql",
       "sha256": "101148dde3c56312bb574026cb80c575bef392d70dcc83f6b3a685eeb49502da",
+      "securityDefiner": 0,
+      "searchPath": 0,
+      "forceRls": 0,
+      "rlsPolicies": 0,
+      "restrictivePolicies": 0,
+      "publicGrants": 0,
+      "defaultPrivileges": 0,
+      "views": 0,
+      "foreignTables": 0,
+      "truncateGrants": 0,
+      "referencesGrants": 0,
+      "auditFunctions": 0
+    },
+    {
+      "name": "0068_media_upload_intents.sql",
+      "sha256": "1ffa12cd1ac75cab64f59331d25dd9d9619e34bf8f98df423be6c4ebad2c6976",
       "securityDefiner": 0,
       "searchPath": 0,
       "forceRls": 0,

@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { runInTransaction } from "@vibress/database";
+import { getDb, runInTransaction } from "@vibress/database";
+import { sql } from "drizzle-orm";
 import {
   CreateStorageConfigurationInputSchema,
   UpdateStorageConfigurationInputSchema,
@@ -17,10 +18,12 @@ import {
 } from "../middleware/auth";
 import {
   DEFAULT_MEDIA_LIMITS,
+  MediaError,
   validateAndDetectFile,
   validateMediaMetadata,
 } from "@vibress/media";
-import type { StorageProvider } from "@vibress/storage-core";
+import { StorageError, storageInstallationId } from "@vibress/storage-core";
+import type { UploadSession } from "@vibress/storage-domain";
 import crypto from "node:crypto";
 import { rateLimitConfig } from "../constants/rate-limits";
 
@@ -46,29 +49,13 @@ function asCodedError(err: unknown): CodedError {
   ) as CodedError;
 }
 
+const MULTIPART_PART_BYTES = 5 * 1024 * 1024;
+
 function maxBytesForAssetType(assetType: string): number {
   if (assetType === "image") return DEFAULT_MEDIA_LIMITS.maxImageSize;
   if (assetType === "audio") return DEFAULT_MEDIA_LIMITS.maxAudioSize;
   if (assetType === "video") return DEFAULT_MEDIA_LIMITS.maxVideoSize;
   return DEFAULT_MEDIA_LIMITS.maxFileSize;
-}
-
-function codedError(code: string, message: string): CodedError {
-  const err = new Error(message) as CodedError;
-  err.code = code;
-  return err;
-}
-
-/**
- * Reads the leading bytes of a completed upload for magic-byte validation.
- * Fails closed: when no provider read path exists (or the read fails) the
- * upload is rejected instead of being registered unverified.
- */
-async function readObjectHead(provider: StorageProvider, key: string): Promise<Buffer> {
-  if (!provider.getObjectPrefix) {
-    throw codedError("STORAGE_SIGNATURE_UNSUPPORTED", "Storage provider cannot read a bounded upload prefix");
-  }
-  return provider.getObjectPrefix(key, 513);
 }
 
 type StorageConnectionTestBody = {
@@ -98,6 +85,150 @@ function mediaRepoOf(svc: typeof mediaService) {
       mediaRepo: import("@vibress/media").DrizzleMediaRepository;
     }
   ).mediaRepo;
+}
+
+function uploadError(req: FastifyRequest, code: number, errorCode: string, message: string): UploadResult {
+  return { code, payload: { errors: [{ code: errorCode, message, requestId: req.id }] } };
+}
+
+function validateUploadSession(req: FastifyRequest, session: UploadSession | null, multipart: boolean): UploadResult | null {
+  if (!session || Boolean(session.multipartUploadId) !== multipart) {
+    return uploadError(req, 404, multipart ? "STORAGE_MULTIPART_INVALID" : "STORAGE_UPLOAD_INVALID", "Upload session not found");
+  }
+  if (session.actorId !== req.user!.id) return uploadError(req, 403, "FORBIDDEN", "Upload session belongs to another user");
+  if (session.publicationId !== (req.publicationContext?.publicationId || "pub_default") ||
+      session.installationId !== storageInstallationId() || !session.configurationRevision || !session.storageConfigurationId) {
+    return uploadError(req, 409, "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE", "This upload has no verifiable storage destination. Start a new upload.");
+  }
+  if (session.state === "verified") return null;
+  if (session.state !== "pending") return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Upload session is no longer pending");
+  if (session.expiresAt.getTime() <= Date.now()) return uploadError(req, 400, "STORAGE_UPLOAD_EXPIRED", "Upload session has expired");
+  return null;
+}
+
+async function finalizeUpload(
+  req: FastifyRequest, id: string, multipart: boolean, parts?: { partNumber: number; etag: string }[],
+): Promise<UploadResult> {
+  const repo = storageRepoOf(storageService);
+  const publicationId = req.publicationContext?.publicationId || "pub_default";
+  const readLocked = async () => {
+    await getDb().execute(sql`SET LOCAL lock_timeout = '5s'`);
+    return repo.findUploadSessionById(id, true);
+  };
+  // Persist the chosen manifest before S3 consumes the upload ID. A retry
+  // inspects the same staging key, not a different provider or manifest.
+  if (multipart && parts) {
+    const manifest = [...parts].sort((a, b) => a.partNumber - b.partNumber)
+      .map((part) => ({ partNumber: part.partNumber, etag: part.etag.replace(/^"|"$/g, "") }));
+    if (manifest.some((part, index) => part.partNumber !== index + 1 || !part.etag)) {
+      return uploadError(req, 400, "STORAGE_MULTIPART_INVALID", "Multipart parts must be contiguous and unique");
+    }
+    const error = await runInTransaction(async () => {
+      const session = await readLocked();
+      const invalid = validateUploadSession(req, session, true);
+      if (!session || invalid) return invalid;
+      if (manifest.length !== Math.ceil(session.expectedSize / MULTIPART_PART_BYTES)) {
+        return uploadError(req, 400, "STORAGE_MULTIPART_INVALID", "Multipart manifest does not match the reserved part count");
+      }
+      if (session.multipartParts && JSON.stringify(session.multipartParts.map((p) => [p.partNumber, p.etag])) !==
+          JSON.stringify(manifest.map((p) => [p.partNumber, p.etag]))) {
+        return uploadError(req, 409, "STORAGE_MULTIPART_INVALID", "This upload already has a different completion manifest");
+      }
+      if (session.state === "pending" && !session.multipartParts) await repo.reserveMultipartParts(id, manifest);
+      return null;
+    });
+    if (error) return error;
+  }
+
+  return runInTransaction(async () => {
+    const session = await readLocked();
+    const invalid = validateUploadSession(req, session, multipart);
+    if (!session || invalid) return invalid ?? uploadError(req, 404, "STORAGE_UPLOAD_INVALID", "Upload session not found");
+    const match = /^media\/\.upload-staging\/([a-f0-9-]{36})\/([^/]+)$/.exec(session.storageKey);
+    if (!match) return uploadError(req, 409, "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE", "This legacy upload must be restarted.");
+    const assetId = match[1]!;
+    const finalKey = `media/${assetId}/${match[2]}`;
+    const assets = mediaRepoOf(mediaService);
+    if (session.state === "verified") {
+      const asset = await assets.findById(assetId, publicationId);
+      if (asset?.storageKey === finalKey && asset.storageProvider === session.storageConfigurationId) {
+        return { code: 200, payload: { media: asset } };
+      }
+      return uploadError(req, 409, "STORAGE_UPLOAD_INVALID", "The completed upload is no longer available");
+    }
+
+    const provider = await storageService.resolveSessionProvider(session, publicationId);
+    if (!provider?.verifyObject || !provider.publishVerifiedUpload) {
+      return uploadError(req, 409, "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE", "The stored destination cannot verify and publish the upload");
+    }
+    const limit = Math.min(session.expectedSize, maxBytesForAssetType(session.assetType));
+    // SVG policy inspects the whole file. All image uploads are bounded by
+    // the image ceiling; other types retain only their signature sample.
+    const sample = session.assetType === "image" ? limit : 513;
+    try {
+      let staged = await provider.verifyObject(session.storageKey, limit, sample);
+      if (!staged && session.multipartUploadId) {
+        if (!provider.completeMultipartUpload || !session.multipartParts?.length) {
+          return uploadError(req, 400, "STORAGE_MULTIPART_INVALID", "Multipart completion manifest is missing");
+        }
+        try {
+          await provider.completeMultipartUpload({
+            key: session.storageKey, uploadId: session.multipartUploadId, parts: session.multipartParts,
+          });
+        } catch {
+          // A timeout or a consumed upload ID does not prove that S3 failed
+          // to complete the object. The bounded read below is authoritative.
+        }
+        staged = await provider.verifyObject(session.storageKey, limit, sample);
+        if (!staged) return uploadError(req, 503, "STORAGE_READ_UNAVAILABLE", "Multipart completion has not been confirmed; retry");
+      }
+      if (!staged) return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Upload object missing in storage");
+      if (staged.size !== session.expectedSize || !staged.etag) {
+        return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Stored upload size or identity does not match its reservation");
+      }
+      if (multipart && staged.metadata?.["vibress-upload-id"] !== id) {
+        return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Stored upload does not belong to this session");
+      }
+      const validated = validateAndDetectFile({
+        filename: session.originalFilename, mimeType: session.declaredMime, buffer: staged.sample,
+      });
+      if (validated.assetType !== session.assetType ||
+          (validated.mimeType === "image/svg+xml" && staged.sample.length !== staged.size)) {
+        return uploadError(req, 400, "MEDIA_MIME_MISMATCH", "Stored content does not match the reserved media type");
+      }
+      if (await assets.findByStorageKey(finalKey, undefined, { includeDeleted: true })) {
+        return uploadError(req, 409, "STORAGE_UPLOAD_INVALID", "The reserved object already has a catalog reference");
+      }
+      let published = await provider.verifyObject(finalKey, limit);
+      if (!published) {
+        await provider.publishVerifiedUpload({
+          sourceKey: session.storageKey, key: finalKey, etag: staged.etag, size: staged.size,
+          sha256: staged.sha256, contentType: validated.mimeType, uploadId: id,
+        });
+        published = await provider.verifyObject(finalKey, limit);
+      }
+      if (!published || published.size !== staged.size || published.sha256 !== staged.sha256 ||
+          published.contentType !== validated.mimeType || published.metadata?.["vibress-upload-id"] !== id) {
+        return uploadError(req, 409, "STORAGE_UPLOAD_INVALID", "Published object does not match the verified upload");
+      }
+      const media = await assets.create({
+        id: assetId, publicationId, storageProvider: provider.name, storageKey: finalKey,
+        originalFilename: validated.originalFilename, displayName: validated.displayName,
+        mimeType: validated.mimeType, extension: validated.extension, assetType: validated.assetType,
+        sizeBytes: published.size, checksum: published.sha256, width: validated.width, height: validated.height,
+        uploadedBy: session.actorId,
+      });
+      await repo.updateUploadSessionState(id, "verified");
+      return { code: 201, payload: { media } };
+    } catch (error) {
+      if (error instanceof MediaError) return uploadError(req, 400, error.code, error.message);
+      if (error instanceof StorageError) {
+        if (error.code === "STORAGE_OBJECT_TOO_LARGE") return uploadError(req, 400, "MEDIA_TOO_LARGE", "Stored upload exceeds its declared size");
+        return uploadError(req, 503, "STORAGE_READ_UNAVAILABLE", "The reserved storage destination could not confirm the upload; retry");
+      }
+      throw error; // DB rollback or ambiguous commit never triggers object deletion.
+    }
+  });
 }
 
 export async function storageRoutes(fastify: FastifyInstance) {
@@ -423,8 +554,8 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId) => {
-        if (!storageConfigurationId || !provider.getCapabilities().directUpload || !provider.createSignedUploadUrl) {
+      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId, configurationRevision) => {
+        if (!storageConfigurationId || !configurationRevision || !provider.getCapabilities().directUpload || !provider.createSignedUploadUrl) {
           return { unsupported: provider.name } as const;
         }
 
@@ -435,11 +566,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
           contentType: inputData.declaredMime,
           contentLength: inputData.expectedSize,
           expiresInSeconds: 900,
+          ifAbsent: true,
         });
         const session = await storageRepoOf(storageService).createUploadSession({
           actorId: req.user!.id,
           publicationId: req.publicationContext?.publicationId || "pub_default",
           storageConfigurationId,
+          configurationRevision,
+          installationId: storageInstallationId(),
           storageKey: stagedKey,
           originalFilename: inputData.originalFilename,
           declaredMime: inputData.declaredMime,
@@ -469,204 +603,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
   // Direct Upload: Complete / Finalize
   fastify.post("/media/uploads/direct/complete", {
     config: rateLimitConfig(60),
-    preHandler: [
-      requireStaffSession,
-      requirePermission("media.upload"),
-      validateOrigin,
-    ],
-    handler: transactionalUpload(async (req, reply) => {
-      const parseResult = CompleteDirectUploadInputSchema.safeParse(req.body);
-      if (!parseResult.success) {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "VALIDATION_ERROR",
-              message: parseResult.error.issues[0]?.message || "Invalid input",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const { uploadSessionId } = parseResult.data;
-      const repo = storageRepoOf(storageService);
-      const session = await repo.findUploadSessionById(uploadSessionId, true);
-
-      if (!session || session.multipartUploadId) {
-        return reply.status(404).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_INVALID",
-              message: "Upload session not found",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.actorId !== req.user!.id) {
-        return reply.status(403).send({
-          errors: [
-            {
-              code: "FORBIDDEN",
-              message: "Upload session belongs to another user",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.publicationId !== (req.publicationContext?.publicationId || "pub_default")) {
-        return reply.status(409).send({ errors: [{
-          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
-          message: "This upload has no verifiable storage destination. Start a new upload.",
-          requestId: req.id,
-        }] });
-      }
-      if (session.state === "verified") {
-        const key = session.storageKey.replace(/^media\/\.upload-staging\//, "media/");
-        const id = key.split("/")[1];
-        const asset = id ? await mediaRepoOf(mediaService).findById(id, session.publicationId) : null;
-        if (asset?.storageKey === key) return reply.status(200).send({ media: asset });
-      }
-      if (session.state !== "pending") {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_INVALID",
-              message: `Session state is '${session.state}', expected 'pending'`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.expiresAt.getTime() < Date.now()) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_EXPIRED",
-              message: "Upload session has expired",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
-      if (!activeProvider) {
-        return reply.status(409).send({ errors: [{
-          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
-          message: "This upload has no verifiable storage destination. Start a new upload.",
-          requestId: req.id,
-        }] });
-      }
-      const head = activeProvider.headObject
-        ? await activeProvider.headObject(session.storageKey)
-        : null;
-
-      if (!head) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_INVALID",
-              message: "Direct upload object missing in storage",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      // Check size matches expected bounds
-      if (head.size <= 0) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "MEDIA_INVALID_FILE",
-              message: "Direct uploaded file is zero bytes",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      // The client-chosen signed URL can upload any size; enforce the declared
-      // bound and the per-asset-type ceiling at completion.
-      const maxAllowedBytes = Math.min(
-        session.expectedSize,
-        maxBytesForAssetType(session.assetType),
-      );
-      if (head.size > maxAllowedBytes) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "MEDIA_TOO_LARGE",
-              message: `Uploaded file is ${head.size} bytes; maximum allowed is ${maxAllowedBytes} bytes`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      // The client has PUT authority only over the staging key. Inspect
-      // bytes at the server-side snapshot before publishing a catalog entry.
-      const finalKey = session.storageKey.replace(/^media\/\.upload-staging\//, "media/");
-      let detectedMime: string;
-      try {
-        if (finalKey === session.storageKey || !head.etag || !activeProvider.copyUploadSnapshot) {
-          throw codedError("STORAGE_SIGNATURE_UNSUPPORTED", "Storage cannot seal this upload for verification");
-        }
-        await activeProvider.copyUploadSnapshot(session.storageKey, finalKey, head.etag);
-        const sealed = await activeProvider.headObject?.(finalKey);
-        if (!sealed || sealed.size !== head.size || sealed.size > maxAllowedBytes) {
-          throw codedError("STORAGE_SIGNATURE_UNAVAILABLE", "The sealed object did not match the upload metadata");
-        }
-        detectedMime = validateAndDetectFile({
-          filename: session.originalFilename,
-          buffer: await readObjectHead(activeProvider, finalKey),
-          mimeType: session.declaredMime,
-        }).mimeType;
-      } catch (valErr) {
-        const ve = asCodedError(valErr);
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        if (finalKey !== session.storageKey) await activeProvider.delete(finalKey).catch(() => {});
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({ errors: [{
-          code: ve.code || "MEDIA_MIME_MISMATCH",
-          message: `Direct upload verification failed: ${ve.message}`,
-          requestId: req.id,
-        }] });
-      }
-
-      const assetId = finalKey.split("/")[1] || crypto.randomUUID();
-      const ext = session.originalFilename.split(".").pop() || "";
-
-      const mediaAsset = await mediaRepoOf(mediaService).create({
-        id: assetId,
-        publicationId: req.publicationContext?.publicationId || "pub_default",
-        storageProvider: activeProvider.name,
-        storageKey: finalKey,
-        originalFilename: session.originalFilename,
-        displayName: session.originalFilename,
-        mimeType: detectedMime,
-        extension: ext,
-        sizeBytes: head.size,
-        checksum: head.etag || crypto.randomUUID(),
-        assetType: session.assetType,
-        width: null,
-        height: null,
-        durationMs: null,
-        metadata: null,
-        uploadedBy: req.user!.id,
-      });
-
-      await repo.updateUploadSessionState(uploadSessionId, "verified");
-
-      return reply.status(201).send({ media: mediaAsset });
-    }),
+    preHandler: [requireStaffSession, requirePermission("media.upload"), validateOrigin],
+    handler: async (req, reply) => {
+      const parsed = CompleteDirectUploadInputSchema.safeParse(req.body);
+      const result = parsed.success
+        ? await finalizeUpload(req, parsed.data.uploadSessionId, false)
+        : uploadError(req, 400, "VALIDATION_ERROR", "Invalid upload session ID");
+      return reply.status(result.code).send(result.payload);
+    },
   });
 
   // Multipart Upload: Initiate
@@ -699,21 +643,32 @@ export async function storageRoutes(fastify: FastifyInstance) {
           code: "MEDIA_TOO_LARGE", message: "Declared upload exceeds the asset size limit", requestId: req.id,
         }] });
       }
-      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId) => {
-        if (!storageConfigurationId || !provider.getCapabilities().multipartUpload || !provider.createMultipartUpload) {
+      try {
+        validateMediaMetadata(inputData.originalFilename, inputData.declaredMime, inputData.expectedSize);
+      } catch (error) {
+        const invalid = asCodedError(error);
+        return reply.status(400).send(uploadError(req, 400, invalid.code ?? "MEDIA_INVALID_FILE", invalid.message).payload);
+      }
+      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId, configurationRevision) => {
+        if (!storageConfigurationId || !configurationRevision || !provider.getCapabilities().multipartUpload || !provider.createMultipartUpload) {
           return { unsupported: provider.name } as const;
         }
 
-        const storageKey = `media/${crypto.randomUUID()}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const sessionId = crypto.randomUUID();
+        const storageKey = `media/.upload-staging/${sessionId}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
         const { uploadId } = await provider.createMultipartUpload({
           key: storageKey,
           contentType: inputData.declaredMime,
+          metadata: { "vibress-upload-id": sessionId },
         });
         try {
           const session = await storageRepoOf(storageService).createUploadSession({
+            id: sessionId,
             actorId: req.user!.id,
             publicationId: req.publicationContext?.publicationId || "pub_default",
             storageConfigurationId,
+            configurationRevision,
+            installationId: storageInstallationId(),
             storageKey,
             originalFilename: inputData.originalFilename,
             declaredMime: inputData.declaredMime,
@@ -722,7 +677,7 @@ export async function storageRoutes(fastify: FastifyInstance) {
             expiresAt: new Date(Date.now() + 86400 * 1000),
             multipartUploadId: uploadId,
           });
-          return { payload: { uploadSessionId: session.id, uploadId, storageKey } } as const;
+          return { payload: { uploadSessionId: session.id, uploadId, storageKey, partSize: MULTIPART_PART_BYTES } } as const;
         } catch (error) {
           await provider.abortMultipartUpload?.({ key: storageKey, uploadId }).catch(() => {});
           throw error;
@@ -748,7 +703,7 @@ export async function storageRoutes(fastify: FastifyInstance) {
       requirePermission("media.upload"),
       validateOrigin,
     ],
-    handler: async (req, reply) => {
+    handler: transactionalUpload(async (req, reply) => {
       const parseResult = SignMultipartPartInputSchema.safeParse(req.body);
       if (!parseResult.success) {
         return reply.status(400).send({
@@ -767,7 +722,8 @@ export async function storageRoutes(fastify: FastifyInstance) {
         return reply.status(400).send({ errors: [{ code: "VALIDATION_ERROR", message: "Invalid part number", requestId: req.id }] });
       }
       const repo = storageRepoOf(storageService);
-      const session = await repo.findUploadSessionById(uploadSessionId);
+      await getDb().execute(sql`SET LOCAL lock_timeout = '5s'`);
+      const session = await repo.findUploadSessionById(uploadSessionId, true);
 
       if (!session || !session.multipartUploadId) {
         return reply.status(404).send({
@@ -799,12 +755,15 @@ export async function storageRoutes(fastify: FastifyInstance) {
           requestId: req.id,
         }] });
       }
-      if (session.state !== "pending" || session.expiresAt.getTime() < Date.now()) {
+      if (session.state !== "pending" || session.multipartParts || session.expiresAt.getTime() - Date.now() < 1000) {
         return reply.status(400).send({ errors: [{
           code: "STORAGE_UPLOAD_INVALID",
-          message: "Upload session is no longer pending",
+          message: "Upload session is no longer accepting parts",
           requestId: req.id,
         }] });
+      }
+      if (partNumber > Math.ceil(session.expectedSize / MULTIPART_PART_BYTES)) {
+        return reply.status(400).send(uploadError(req, 400, "STORAGE_MULTIPART_INVALID", "Part exceeds the reserved upload size").payload);
       }
 
       const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
@@ -831,211 +790,25 @@ export async function storageRoutes(fastify: FastifyInstance) {
         key: session.storageKey,
         uploadId: session.multipartUploadId,
         partNumber,
-        expiresInSeconds: 3600,
+        contentLength: Math.min(MULTIPART_PART_BYTES, session.expectedSize - (partNumber - 1) * MULTIPART_PART_BYTES),
+        expiresInSeconds: Math.min(900, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000)),
       });
 
       return reply.status(200).send(partResult);
-    },
+    }),
   });
 
   // Multipart Upload: Complete
   fastify.post("/media/uploads/multipart/complete", {
     config: rateLimitConfig(30),
-    preHandler: [
-      requireStaffSession,
-      requirePermission("media.upload"),
-      validateOrigin,
-    ],
-    handler: transactionalUpload(async (req, reply) => {
-      const parseResult = CompleteMultipartUploadInputSchema.safeParse(
-        req.body,
-      );
-      if (!parseResult.success) {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "VALIDATION_ERROR",
-              message: parseResult.error.issues[0]?.message || "Invalid input",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const { uploadSessionId, parts } = parseResult.data;
-      const repo = storageRepoOf(storageService);
-      const session = await repo.findUploadSessionById(uploadSessionId, true);
-
-      if (!session || !session.multipartUploadId) {
-        return reply.status(404).send({
-          errors: [
-            {
-              code: "STORAGE_MULTIPART_INVALID",
-              message: "Multipart upload session not found",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.actorId !== req.user!.id) {
-        return reply.status(403).send({
-          errors: [
-            {
-              code: "FORBIDDEN",
-              message: "Upload session belongs to another user",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.publicationId !== (req.publicationContext?.publicationId || "pub_default")) {
-        return reply.status(409).send({ errors: [{
-          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
-          message: "This upload has no verifiable storage destination. Start a new upload.",
-          requestId: req.id,
-        }] });
-      }
-      if (session.state === "verified") {
-        const key = session.storageKey;
-        const id = key.split("/")[1];
-        const asset = id ? await mediaRepoOf(mediaService).findById(id, session.publicationId) : null;
-        if (asset?.storageKey === key) return reply.status(200).send({ media: asset });
-      }
-      if (session.state !== "pending") {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_INVALID",
-              message: `Session state is '${session.state}', expected 'pending'`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-      if (session.expiresAt.getTime() < Date.now()) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_UPLOAD_EXPIRED",
-              message: "Upload session has expired",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
-      if (!activeProvider) {
-        return reply.status(409).send({ errors: [{
-          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
-          message: "This upload has no verifiable storage destination. Start a new upload.",
-          requestId: req.id,
-        }] });
-      }
-      if (typeof activeProvider.completeMultipartUpload !== "function") {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_CAPABILITY_NOT_SUPPORTED",
-              message: "Provider missing completeMultipartUpload",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const storedObj = await activeProvider.completeMultipartUpload({
-        key: session.storageKey,
-        uploadId: session.multipartUploadId,
-        parts,
-      });
-
-      // Check size > 0
-      if (storedObj.size <= 0) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "MEDIA_INVALID_FILE",
-              message: "Multipart uploaded file is zero bytes",
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const maxAllowedBytes = Math.min(
-        session.expectedSize,
-        maxBytesForAssetType(session.assetType),
-      );
-      if (storedObj.size > maxAllowedBytes) {
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "MEDIA_TOO_LARGE",
-              message: `Uploaded file is ${storedObj.size} bytes; maximum allowed is ${maxAllowedBytes} bytes`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      let detectedMime: string;
-      try {
-        const headBuf = await readObjectHead(
-          activeProvider,
-          session.storageKey,
-        );
-        detectedMime = validateAndDetectFile({
-          filename: session.originalFilename,
-          buffer: headBuf,
-          mimeType: session.declaredMime,
-        }).mimeType;
-      } catch (valErr) {
-        const ve = asCodedError(valErr);
-        await repo.updateUploadSessionState(uploadSessionId, "failed");
-        await activeProvider.delete(session.storageKey).catch(() => {});
-        return reply.status(400).send({
-          errors: [
-            {
-              code: ve.code || "MEDIA_MIME_MISMATCH",
-              message: `Multipart upload signature verification failed: ${ve.message}`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
-      const assetId = session.storageKey.split("/")[1] || crypto.randomUUID();
-      const ext = session.originalFilename.split(".").pop() || "";
-
-      const mediaAsset = await mediaRepoOf(mediaService).create({
-        id: assetId,
-        publicationId: req.publicationContext?.publicationId || "pub_default",
-        storageProvider: activeProvider.name,
-        storageKey: session.storageKey,
-        originalFilename: session.originalFilename,
-        displayName: session.originalFilename,
-        mimeType: detectedMime,
-        extension: ext,
-        sizeBytes: storedObj.size || session.expectedSize,
-        checksum: storedObj.etag || crypto.randomUUID(),
-        assetType: session.assetType,
-        width: null,
-        height: null,
-        durationMs: null,
-        metadata: null,
-        uploadedBy: req.user!.id,
-      });
-
-      await repo.updateUploadSessionState(uploadSessionId, "verified");
-
-      return reply.status(201).send({ media: mediaAsset });
-    }),
+    preHandler: [requireStaffSession, requirePermission("media.upload"), validateOrigin],
+    handler: async (req, reply) => {
+      const parsed = CompleteMultipartUploadInputSchema.safeParse(req.body);
+      const result = parsed.success
+        ? await finalizeUpload(req, parsed.data.uploadSessionId, true, parsed.data.parts)
+        : uploadError(req, 400, "VALIDATION_ERROR", "Invalid multipart completion");
+      return reply.status(result.code).send(result.payload);
+    },
   });
 
   // Multipart Upload: Abort
@@ -1088,7 +861,7 @@ export async function storageRoutes(fastify: FastifyInstance) {
           requestId: req.id,
         }] });
       }
-      if (session.state !== "pending" || session.expiresAt.getTime() < Date.now()) {
+      if (session.state !== "pending" || session.multipartParts || session.expiresAt.getTime() < Date.now()) {
         return reply.status(400).send({ errors: [{
           code: "STORAGE_UPLOAD_INVALID",
           message: "Upload session is no longer pending",

@@ -4,6 +4,17 @@ export interface PutObjectInput {
   contentType?: string;
   contentLength?: number;
   metadata?: Record<string, string>;
+  /** Refuse to replace an object that already exists. */
+  ifAbsent?: boolean;
+}
+
+export interface VerifiedObject {
+  size: number;
+  sha256: string;
+  sample: Buffer;
+  contentType?: string | undefined;
+  etag?: string | undefined;
+  metadata?: Record<string, string> | undefined;
 }
 
 export interface StoredObject {
@@ -32,6 +43,7 @@ export interface CreateSignedUploadInput {
   contentType: string;
   contentLength?: number;
   expiresInSeconds?: number;
+  ifAbsent?: boolean;
 }
 
 export interface SignedUploadUrlResult {
@@ -56,6 +68,7 @@ export interface SignPartInput {
   key: string;
   uploadId: string;
   partNumber: number;
+  contentLength?: number;
   expiresInSeconds?: number;
 }
 
@@ -88,13 +101,21 @@ export interface StorageProvider {
   getCapabilities(): StorageCapabilities;
   put(input: PutObjectInput): Promise<StoredObject>;
   delete(key: string): Promise<void>;
+  deleteIfMatch?(key: string, etag: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   getUrl(key: string): Promise<string>;
   getSignedUrl?(key: string, options?: SignedUrlOptions): Promise<string>;
   headObject?(key: string): Promise<ObjectHeadResult | null>;
+  /** Bounded full-byte read; null means confirmed absence, not an I/O error. */
+  verifyObject?(key: string, maxBytes: number, sampleBytes?: number): Promise<VerifiedObject | null>;
   getObjectBuffer?(key: string): Promise<Buffer | null>;
   getObjectPrefix?(key: string, maxBytes: number): Promise<Buffer>;
   copyUploadSnapshot?(sourceKey: string, destinationKey: string, etag: string): Promise<void>;
+  /** Write-once publication of the exact validated source bytes. */
+  publishVerifiedUpload?(input: {
+    sourceKey: string; key: string; etag: string; sha256: string; size: number;
+    contentType: string; uploadId: string;
+  }): Promise<void>;
   createSignedUploadUrl?(
     input: CreateSignedUploadInput,
   ): Promise<SignedUploadUrlResult>;

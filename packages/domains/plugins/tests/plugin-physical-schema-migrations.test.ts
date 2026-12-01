@@ -147,8 +147,27 @@ describe("EXT-203B1 operator-only physical model table creation", () => {
         await expect(client.query(`CREATE TABLE ${ns}.unauthorized (id text)`)).rejects.toMatchObject({ code: "42501" });
         await expect(client.query(`DROP TABLE ${ns}.${table}`)).rejects.toMatchObject({ code: "42501" });
         expect((await client.query(`SELECT count(*)::int AS n FROM ${ns}.${table}`)).rows[0]?.n).toBe(0);
+        const row = await client.query(`INSERT INTO ${ns}.${table} (publication_id,id,title) VALUES ('pub-a','a','Draft') RETURNING version`);
+        expect(row.rows[0]?.version).toBe(1);
+        expect((await client.query(`UPDATE ${ns}.${table} SET title = 'Published' WHERE id = 'a'`)).rowCount).toBe(1);
+        expect((await client.query(`DELETE FROM ${ns}.${table} WHERE id = 'a' RETURNING title`)).rows[0]?.title).toBe("Published");
         await client.query("RESET ROLE");
       }
+      const replay = async () => {
+        await client.query(`SET ROLE ${provisioner}`);
+        try { return await migration.applyApprovedPhysical(approved); }
+        finally { await client.query("RESET ROLE"); }
+      };
+      await client.query(`GRANT SELECT (title) ON ${ns}.${table} TO PUBLIC`);
+      await expect(replay()).rejects.toMatchObject({ code: "PLUGIN_PHYSICAL_PRIVILEGE_DRIFT" });
+      await client.query(`REVOKE SELECT (title) ON ${ns}.${table} FROM PUBLIC`);
+      await client.query(`REVOKE DELETE ON ${ns}.${table} FROM ${worker}`);
+      await expect(replay()).rejects.toMatchObject({ code: "PLUGIN_PHYSICAL_PRIVILEGE_DRIFT" });
+      await client.query(`GRANT DELETE ON ${ns}.${table} TO ${worker}`);
+      await client.query(`ALTER TABLE ${ns}.${table} ALTER COLUMN title DROP NOT NULL`);
+      await expect(replay()).rejects.toMatchObject({ code: "PLUGIN_PHYSICAL_SCHEMA_DRIFT" });
+      await client.query(`ALTER TABLE ${ns}.${table} ALTER COLUMN title SET NOT NULL`);
+      expect(await replay()).toBe("already_applied");
     } finally {
       await client.query("RESET ROLE");
       await client.query("RESET search_path");

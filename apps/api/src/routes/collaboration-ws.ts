@@ -32,6 +32,7 @@ interface ValidatedWsContext {
   publicationId: string;
   canEdit: boolean;
   reconciled: ReconciledCrdtState;
+  persistedDocument: unknown;
 }
 
 declare module "fastify" {
@@ -245,6 +246,7 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
           publicationId,
           canEdit,
           reconciled,
+          persistedDocument: post.content,
         };
       },
     },
@@ -414,6 +416,9 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
                   generationId: room.generationId,
                   challengeNonce: peer.challengeNonce,
                   stateVector: Buffer.from(room.getStateVector()).toString("base64"),
+                  ...(!room.hasEditorRoot() ? {
+                    bootstrapDocument: room.restoredContent ?? ctx.persistedDocument ?? null,
+                  } : {}),
                 }));
               } else {
                 peer.fenced = true;

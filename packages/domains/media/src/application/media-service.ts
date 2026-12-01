@@ -51,10 +51,7 @@ export function isSafeMediaAssetUrl(value: unknown): value is string {
     !value.split("/").some((segment) => segment === "..");
 }
 
-interface MediaStorageRouting {
-  withActiveProvider<T>(write: (provider: StorageProvider) => Promise<T>): Promise<T>;
-  resolveAssetProvider(name: string | null | undefined): Promise<StorageProvider | null>;
-}
+import type { MediaStorageRouting, MediaUploadJournal } from "./media-upload-journal";
 
 export class MediaService {
   constructor(
@@ -63,6 +60,7 @@ export class MediaService {
     private auditRepo?: AuditRepository,
     private limitsConfig?: MediaLimitsConfig,
     private routing?: MediaStorageRouting,
+    private writeJournal?: MediaUploadJournal,
   ) {}
 
   resolveProviderForAsset(
@@ -128,6 +126,12 @@ export class MediaService {
     publicationId?: string,
   ): Promise<MediaAsset> {
     const validated = validateAndDetectFile(input, this.limitsConfig);
+    if (this.writeJournal) {
+      return this.writeJournal.upload({
+        validated, bytes: input.buffer, publicationId: input.publicationId || publicationId || "pub_default",
+        actorId: actorId || input.uploadedBy || null, idempotencyKey: input.idempotencyKey,
+      });
+    }
     const write = (provider: StorageProvider) =>
       this.uploadToProvider(provider, validated, input, actorId, publicationId);
     return this.routing ? this.routing.withActiveProvider(write) : write(this.storageRegistry.getActiveProvider());
@@ -214,6 +218,8 @@ export class MediaService {
   async canStreamLocalMedia(storageKey: string, publicationId: string): Promise<boolean> {
     const asset = await this.mediaRepo.findByStorageKey(storageKey, undefined, { includeDeleted: true });
     if (!asset) {
+      // An unpublished or expired reservation is not a legacy file.
+      if (await this.writeJournal?.isManagedKey(storageKey)) return false;
       // Files that predate the media catalog belong to the original site.
       return publicationId === "pub_default";
     }

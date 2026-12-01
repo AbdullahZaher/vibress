@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { DrizzleAuditRepository } from "@vibress/audit";
 import { getDb, getDbPool, eq, storageConfigurations, uploadSessions, users } from "@vibress/database";
 import { DrizzleStorageRepository, StorageService } from "../../packages/domains/storage/src";
-import { LocalStorageProvider, StorageRegistry } from "../../packages/storage-core/src";
+import { LocalStorageProvider, StorageRegistry, storageInstallationId } from "../../packages/storage-core/src";
 
 const endpoint = process.env.VIBRESS_TEST_STORAGE_ENDPOINT;
 const bucketA = process.env.VIBRESS_TEST_STORAGE_BUCKET_A;
@@ -67,14 +67,15 @@ describe.skipIf(!fixtureSupplied)("PostgreSQL + S3 authoritative storage routing
       expect(routed.map((entry) => entry.id)).toEqual([a.id, a.id]);
       await expect(first.activateConfiguration(invalid.id, actor)).rejects.toThrow();
       expect((await second.getActiveConfiguration())?.id).toBe(a.id);
-      const uploads = await second.withActiveProvider(async (provider, id) => {
-        if (!id || !provider.createSignedUploadUrl || !provider.createMultipartUpload) throw new Error("S3 capabilities missing");
-        const common = { actorId: actor, publicationId, storageConfigurationId: id, originalFilename: "object.txt",
+      const uploads = await second.withActiveProvider(async (provider, id, revision) => {
+        if (!id || !revision || !provider.createSignedUploadUrl || !provider.createMultipartUpload) throw new Error("S3 capabilities missing");
+        const common = { actorId: actor, publicationId, storageConfigurationId: id, configurationRevision: revision,
+          installationId: storageInstallationId(), originalFilename: "object.txt",
           declaredMime: "text/plain", expectedSize: bytes.length, assetType: "file" as const };
         const directKey = `media/.upload-staging/${fixture}/direct.txt`;
         const partKey = `media/${fixture}/multipart.txt`;
         const direct = await provider.createSignedUploadUrl({
-          key: directKey, contentType: "text/plain", contentLength: bytes.length, expiresInSeconds: 180,
+          key: directKey, contentType: "text/plain", contentLength: bytes.length, expiresInSeconds: 180, ifAbsent: true,
         });
         const multipart = await provider.createMultipartUpload({ key: partKey, contentType: "text/plain" });
         const directSession = await repo.createUploadSession({ ...common, storageKey: directKey, expiresAt: direct.expiresAt });
@@ -127,14 +128,22 @@ describe.skipIf(!fixtureSupplied)("PostgreSQL + S3 authoritative storage routing
       expect(await first.resolveSessionProvider({ ...uploads.directSession, storageConfigurationId: null }, publicationId)).toBeNull();
       const directResponse = await fetch(uploads.direct.uploadUrl, { method: "PUT", body: bytes, headers: uploads.direct.headers });
       expect(directResponse.ok).toBe(true);
-      if (!bound?.copyUploadSnapshot || !bound.getObjectPrefix) throw new Error("No bound snapshot provider");
+      const secondPut = await fetch(uploads.direct.uploadUrl, { method: "PUT", body: bytes, headers: uploads.direct.headers });
+      expect(secondPut.status).toBe(412);
+      if (!bound?.publishVerifiedUpload || !bound.verifyObject) throw new Error("No bound verified publication provider");
       const immutableKey = `media/${fixture}/direct.txt`;
-      const staged = await bound.headObject?.(uploads.directSession.storageKey);
+      const staged = await bound.verifyObject(uploads.directSession.storageKey, bytes.length, 5);
       if (!staged?.etag) throw new Error("Staged object ETag missing");
-      await bound.copyUploadSnapshot(uploads.directSession.storageKey, immutableKey, staged.etag);
+      expect(staged.sample).toEqual(bytes.subarray(0, 5));
+      const publish = { sourceKey: uploads.directSession.storageKey, key: immutableKey,
+        etag: staged.etag, size: staged.size, sha256: staged.sha256, contentType: "application/octet-stream", uploadId: fixture };
+      await bound.publishVerifiedUpload(publish);
       objects.push({ id: a.id, key: immutableKey });
-      expect(await bound.getObjectPrefix(immutableKey, 5)).toEqual(bytes.subarray(0, 5));
-      expect(hash((await bound.getObjectBuffer?.(immutableKey)) ?? Buffer.alloc(0))).toBe(hash(bytes));
+      await expect(bound.publishVerifiedUpload(publish)).rejects.toThrow();
+      expect(await bound.verifyObject(immutableKey, bytes.length, 5)).toMatchObject({
+        sha256: hash(bytes), sample: bytes.subarray(0, 5), contentType: "application/octet-stream",
+        metadata: { "vibress-upload-id": fixture },
+      });
       if (!bound.getSignedPartUrl || !bound.completeMultipartUpload) throw new Error("No bound multipart provider");
       const part = await bound.getSignedPartUrl({ key: uploads.partSession.storageKey,
         uploadId: uploads.multipart.uploadId, partNumber: 1, expiresInSeconds: 180 });

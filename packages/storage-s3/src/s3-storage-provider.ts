@@ -11,6 +11,7 @@ import {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
 } from "@aws-sdk/client-s3";
+import { Readable } from "node:stream";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   StorageProvider,
@@ -27,6 +28,8 @@ import {
   CompleteMultipartInput,
   AbortMultipartInput,
   ObjectHeadResult,
+  VerifiedObject,
+  verifyObjectStream,
   StorageError,
 } from "@vibress/storage-core";
 import { S3StorageConfig } from "./types";
@@ -92,9 +95,10 @@ export class S3StorageProvider implements StorageProvider {
         Body: input.body,
         ContentType: input.contentType || "application/octet-stream",
         Metadata: input.metadata,
+        ...(input.ifAbsent ? { IfNoneMatch: "*" } : {}),
       });
 
-      const response = await this.client.send(command);
+      const response = await this.client.send(command, { abortSignal: AbortSignal.timeout(30_000) });
       const url = await this.getUrl(key);
 
       return {
@@ -130,6 +134,14 @@ export class S3StorageProvider implements StorageProvider {
     }
   }
 
+  async deleteIfMatch(key: string, etag: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({
+      Bucket: this.resolvedConfig.bucket,
+      Key: this.normalizeKey(key),
+      IfMatch: `"${etag}"`,
+    }), { abortSignal: AbortSignal.timeout(20_000) });
+  }
+
   async exists(key: string): Promise<boolean> {
     const head = await this.headObject(key);
     return head !== null;
@@ -158,7 +170,29 @@ export class S3StorageProvider implements StorageProvider {
       ) {
         return null;
       }
-      return null;
+      throw new StorageError("Object metadata could not be read", "STORAGE_READ_UNAVAILABLE");
+    }
+  }
+
+  async verifyObject(key: string, maxBytes: number, sampleBytes = 0): Promise<VerifiedObject | null> {
+    const signal = AbortSignal.timeout(60_000);
+    try {
+      const result = await this.client.send(new GetObjectCommand({
+        Bucket: this.resolvedConfig.bucket,
+        Key: this.normalizeKey(key),
+      }), { abortSignal: signal });
+      if (!(result.Body instanceof Readable)) {
+        throw new StorageError("Storage returned no object stream", "STORAGE_READ_UNAVAILABLE");
+      }
+      const verified = await verifyObjectStream(result.Body, maxBytes, sampleBytes, signal);
+      if (result.ContentLength !== verified.size) {
+        throw new StorageError("Object length did not match the received bytes", "STORAGE_READ_UNAVAILABLE");
+      }
+      return { ...verified, contentType: result.ContentType, etag: result.ETag?.replace(/"/g, ""), metadata: result.Metadata };
+    } catch (error) {
+      if (error instanceof Error && (error.name === "NoSuchKey" || error.name === "NotFound")) return null;
+      if (error instanceof StorageError) throw error;
+      throw new StorageError("Object bytes could not be verified", "STORAGE_READ_UNAVAILABLE");
     }
   }
 
@@ -223,6 +257,36 @@ export class S3StorageProvider implements StorageProvider {
       CopySource: `${encodeURIComponent(bucket)}/${source}`,
       CopySourceIfMatch: `"${etag}"`,
     }), { abortSignal: AbortSignal.timeout(20_000) });
+  }
+
+  async publishVerifiedUpload(input: {
+    sourceKey: string; key: string; etag: string; sha256: string; size: number;
+    contentType: string; uploadId: string;
+  }): Promise<void> {
+    const signal = AbortSignal.timeout(120_000);
+    const result = await this.client.send(new GetObjectCommand({
+      Bucket: this.resolvedConfig.bucket,
+      Key: this.normalizeKey(input.sourceKey),
+      IfMatch: `"${input.etag}"`,
+    }), { abortSignal: signal });
+    if (!(result.Body instanceof Readable) || result.ContentLength !== input.size) {
+      if (result.Body instanceof Readable) result.Body.destroy();
+      throw new StorageError("Validated source is no longer available", "STORAGE_READ_UNAVAILABLE");
+    }
+    try {
+      await this.client.send(new PutObjectCommand({
+        Bucket: this.resolvedConfig.bucket,
+        Key: this.normalizeKey(input.key),
+        Body: result.Body,
+        ContentLength: input.size,
+        ContentType: input.contentType,
+        ChecksumSHA256: Buffer.from(input.sha256, "hex").toString("base64"),
+        IfNoneMatch: "*",
+        Metadata: { "vibress-upload-id": input.uploadId },
+      }), { abortSignal: signal });
+    } finally {
+      result.Body.destroy();
+    }
   }
 
   async getObjectPrefix(key: string, maxBytes: number): Promise<Buffer> {
@@ -294,10 +358,12 @@ export class S3StorageProvider implements StorageProvider {
         Key: key,
         ContentType: input.contentType,
         ...(input.contentLength === undefined ? {} : { ContentLength: input.contentLength }),
+        ...(input.ifAbsent ? { IfNoneMatch: "*" } : {}),
       });
 
       const uploadUrl = await getSignedUrl(this.client, command, {
         expiresIn: ttl,
+        signableHeaders: new Set(["content-type", "content-length", "if-none-match"]),
       });
       const expiresAt = new Date(Date.now() + ttl * 1000);
 
@@ -306,6 +372,7 @@ export class S3StorageProvider implements StorageProvider {
         key,
         headers: {
           "Content-Type": input.contentType,
+          ...(input.ifAbsent ? { "If-None-Match": "*" } : {}),
         },
         expiresAt,
       };
@@ -362,9 +429,10 @@ export class S3StorageProvider implements StorageProvider {
         Key: key,
         UploadId: input.uploadId,
         PartNumber: input.partNumber,
+        ...(input.contentLength === undefined ? {} : { ContentLength: input.contentLength }),
       });
 
-      const url = await getSignedUrl(this.client, command, { expiresIn: ttl });
+      const url = await getSignedUrl(this.client, command, { expiresIn: ttl, signableHeaders: new Set(["content-length"]) });
       return {
         partNumber: input.partNumber,
         url,
@@ -395,7 +463,7 @@ export class S3StorageProvider implements StorageProvider {
         },
       });
 
-      const res = await this.client.send(command);
+      const res = await this.client.send(command, { abortSignal: AbortSignal.timeout(30_000) });
       const head = await this.headObject(key);
       const url = await this.getUrl(key);
 

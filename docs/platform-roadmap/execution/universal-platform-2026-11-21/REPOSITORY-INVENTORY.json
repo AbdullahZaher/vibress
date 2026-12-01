@@ -47,7 +47,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 601,
+      "sourceFileCount": 603,
       "dependencies": [
         "@vibress/ai",
         "@vibress/analytics",
@@ -172,7 +172,7 @@
         "start:prod",
         "typecheck"
       ],
-      "sourceFileCount": 77,
+      "sourceFileCount": 82,
       "dependencies": [
         "@vibress/analytics",
         "@vibress/api-contracts",
@@ -183,6 +183,7 @@
         "@vibress/database",
         "@vibress/email",
         "@vibress/events",
+        "@vibress/media",
         "@vibress/members",
         "@vibress/newsletters",
         "@vibress/observability",
@@ -194,6 +195,8 @@
         "@vibress/search",
         "@vibress/security",
         "@vibress/settings",
+        "@vibress/storage-core",
+        "@vibress/storage-domain",
         "@vibress/studio-renderer",
         "@vibress/subscriptions",
         "@vibress/tags",
@@ -567,7 +570,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 4,
+      "exportCount": 6,
       "nxTags": [
         "type:platform"
       ],
@@ -578,7 +581,8 @@
         "@vibress/media",
         "@vibress/storage-domain",
         "@vibress/storage-s3",
-        "@vibress/themes"
+        "@vibress/themes",
+        "@vibress/worker"
       ]
     },
     {
@@ -1256,7 +1260,7 @@
       "private": true,
       "hasBuildScript": false,
       "entryKind": "typescript-source",
-      "exportCount": 8,
+      "exportCount": 9,
       "nxTags": [
         "type:domain"
       ],
@@ -1269,7 +1273,8 @@
         "@vibress/api",
         "@vibress/files",
         "@vibress/pages",
-        "@vibress/posts"
+        "@vibress/posts",
+        "@vibress/worker"
       ]
     },
     {
@@ -1659,7 +1664,8 @@
         "@vibress/storage-s3"
       ],
       "dependents": [
-        "@vibress/api"
+        "@vibress/api",
+        "@vibress/worker"
       ]
     },
     {
@@ -1807,11 +1813,11 @@
     ]
   },
   "migrations": {
-    "count": 67,
-    "journalEntries": 67,
-    "latestTag": "0067_storage_active_configuration",
-    "journalLatestTag": "0067_storage_active_configuration",
-    "digest": "40028b54d12dca637bd452fbcd969fb9c88bf50495b7f70ddc857c39ab7ad471",
+    "count": 68,
+    "journalEntries": 68,
+    "latestTag": "0068_media_upload_intents",
+    "journalLatestTag": "0068_media_upload_intents",
+    "digest": "bf738bbf6faf9efee172981a6e70eaf94ed2a9d6bb82a1b78e721e4fbccbd0d1",
     "journalFileMissingTags": [],
     "journalFileExtraTags": [],
     "files": [
@@ -2149,6 +2155,11 @@
         "name": "0067_storage_active_configuration.sql",
         "bytes": 557,
         "sha256": "101148dde3c56312bb574026cb80c575bef392d70dcc83f6b3a685eeb49502da"
+      },
+      {
+        "name": "0068_media_upload_intents.sql",
+        "bytes": 1625,
+        "sha256": "1ffa12cd1ac75cab64f59331d25dd9d9619e34bf8f98df423be6c4ebad2c6976"
       }
     ]
   },
@@ -2174,6 +2185,7 @@
       "apps/worker/src/processors/analytics-retention.ts",
       "apps/worker/src/processors/analytics-worker.ts",
       "apps/worker/src/processors/email-delivery-worker.ts",
+      "apps/worker/src/processors/media-upload-recovery.ts",
       "apps/worker/src/processors/outbox-dispatcher.ts",
       "apps/worker/src/processors/platform-action-worker.ts",
       "apps/worker/src/processors/plugin-event-worker.ts",
@@ -2256,7 +2268,7 @@
     {
       "packageName": "@vibress/storage-core",
       "entryKind": "typescript-source",
-      "exportCount": 4
+      "exportCount": 6
     },
     {
       "packageName": "@vibress/storage-s3",
@@ -2416,7 +2428,7 @@
     {
       "packageName": "@vibress/media",
       "entryKind": "typescript-source",
-      "exportCount": 8
+      "exportCount": 9
     },
     {
       "packageName": "@vibress/members",

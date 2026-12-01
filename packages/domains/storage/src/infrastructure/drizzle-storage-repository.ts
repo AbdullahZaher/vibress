@@ -1,6 +1,7 @@
 import {
   getDb,
   mediaAssets,
+  mediaUploadIntents,
   storageConfigurations,
   uploadSessions,
 } from "@vibress/database";
@@ -171,6 +172,8 @@ export class DrizzleStorageRepository {
       SELECT EXISTS (
         SELECT 1 FROM ${uploadSessions} WHERE ${uploadSessions.storageConfigurationId} = ${id}
       ) OR EXISTS (
+        SELECT 1 FROM ${mediaUploadIntents} WHERE ${mediaUploadIntents.storageConfigurationId} = ${id}
+      ) OR EXISTS (
         SELECT 1 FROM ${mediaAssets} WHERE ${mediaAssets.storageProvider} = ${id}
       ) AS present
     `)).rows;
@@ -186,6 +189,8 @@ export class DrizzleStorageRepository {
     id?: string;
     actorId: string;
     publicationId?: string | null;
+    installationId?: string | null;
+    configurationRevision?: Date | null;
     storageConfigurationId?: string | null;
     storageKey: string;
     originalFilename: string;
@@ -203,6 +208,8 @@ export class DrizzleStorageRepository {
       id,
       actorId: data.actorId,
       publicationId: data.publicationId ?? null,
+      installationId: data.installationId ?? null,
+      configurationRevision: data.configurationRevision ?? null,
       storageConfigurationId: data.storageConfigurationId || null,
       storageKey: data.storageKey,
       originalFilename: data.originalFilename,
@@ -231,6 +238,11 @@ export class DrizzleStorageRepository {
     const row = rows[0];
     if (!row) return null;
     return this.mapSessionToDomain(row);
+  }
+
+  async reserveMultipartParts(id: string, parts: { partNumber: number; etag: string }[]): Promise<void> {
+    await getDb().update(uploadSessions).set({ multipartParts: parts, updatedAt: new Date() })
+      .where(eq(uploadSessions.id, id));
   }
 
   async updateUploadSessionState(
@@ -278,6 +290,9 @@ export class DrizzleStorageRepository {
       id: row.id,
       actorId: row.actorId,
       publicationId: row.publicationId,
+      installationId: row.installationId,
+      configurationRevision: row.configurationRevision,
+      multipartParts: row.multipartParts,
       storageConfigurationId: row.storageConfigurationId,
       storageKey: row.storageKey,
       originalFilename: row.originalFilename,

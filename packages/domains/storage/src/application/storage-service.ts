@@ -12,6 +12,7 @@ import {
   defaultStorageRegistry,
   StorageProvider,
   StorageError,
+  storageInstallationId,
 } from "@vibress/storage-core";
 import {
   S3StorageProvider,
@@ -43,13 +44,13 @@ export class StorageService {
 
   /** Hold the shared routing fence through the durable asset/session binding. */
   async withActiveProvider<T>(
-    write: (provider: StorageProvider, configurationId: string | null) => Promise<T>,
+    write: (provider: StorageProvider, configurationId: string | null, revision: Date | null) => Promise<T>,
   ): Promise<T> {
     return runInTransaction(async () => {
       await this.storageRepo.lockRouting("shared");
       const config = await this.storageRepo.findActiveConfiguration();
       const provider = config ? this.providerForConfig(config) : this.registry.getProvider("local");
-      return write(provider, config?.id ?? null);
+      return write(provider, config?.id ?? null, config?.updatedAt ?? null);
     });
   }
 
@@ -62,7 +63,8 @@ export class StorageService {
 
   /** Legacy unbound sessions give no evidence of the intended bucket. */
   async resolveSessionProvider(session: UploadSession, publicationId: string | undefined): Promise<StorageProvider | null> {
-    if (!session.storageConfigurationId || !publicationId || session.publicationId !== publicationId) return null;
+    if (!session.storageConfigurationId || !session.configurationRevision || !publicationId ||
+        session.installationId !== storageInstallationId() || session.publicationId !== publicationId) return null;
     const config = await this.storageRepo.findConfigurationById(session.storageConfigurationId);
     return !config || config.providerType === "local" ? null : this.providerForConfig(config);
   }

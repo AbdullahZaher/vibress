@@ -12,6 +12,9 @@ target=$(lookup "$target_env" COMPOSE_PROJECT_NAME)
 [[ $source =~ ^vibress-readiness-[a-z0-9-]+$ && $target == "$source-dr" ]] || exit 2
 source_cmd=(docker compose -p "$source" --env-file "$source_env" -f compose.prod.yml -f scripts/platform/readiness/compose.yml)
 target_cmd=(docker compose -p "$target" --env-file "$target_env" -f compose.prod.yml -f scripts/platform/readiness/compose.yml -f "$dir/recovery-images.yml")
+# Optional isolated-fixture IPAM overlays, never use project discovery or global cleanup.
+if [[ -r $dir/network-ipam.yml ]]; then source_cmd+=(-f "$dir/network-ipam.yml"); fi
+if [[ -r $dir/dr/network-ipam.yml ]]; then target_cmd+=(-f "$dir/dr/network-ipam.yml"); fi
 pg() { docker exec -i "$1-postgres-1" psql -X -v ON_ERROR_STOP=1 -qAt -U vibress -d vibress "${@:2}"; }
 assert_project() {
   [[ $(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$1-$2-1") == "$1" ]]
@@ -26,9 +29,41 @@ for project in "$source" "$target"; do
 done
 [[ $(pg "$source" -c "select count(*) from posts where slug like 'readiness-article-%';") == 800 ]]
 [[ $(pg "$target" -c "select to_regclass('public.posts') is null;") == t ]]
-[[ -s "$dir/s3-runtime-password" && -r "$dir/queue-probe.mjs" ]]
+[[ -s "$dir/s3-runtime-password" && -r "$dir/queue-probe.mjs" && -r "$dir/legacy-routed.json" ]]
+source_origin=$(lookup "$source_env" SITE_URL)
+target_origin=$(lookup "$target_env" SITE_URL)
+[[ $source_origin =~ ^https://localhost:[0-9]{4,5}$ && $target_origin =~ ^https://localhost:[0-9]{4,5}$ && $source_origin != "$target_origin" ]]
+legacy_path=$(jq -er '.media.url' "$dir/legacy-routed.json")
+[[ $legacy_path =~ ^/content/media/[a-z0-9-]+/legacy-routed\.pdf$ ]]
+tls=(curl --noproxy '*' --max-time 3 --cacert "$dir/tls/cert.pem" -fsS)
+assert_ready() {
+  local origin=$1 service port attempt id all_ready
+  shift
+  for ((attempt=1; attempt<=30; attempt++)); do
+    all_ready=1
+    for service in api worker; do
+      port=7780; [[ $service == api ]] || port=7782
+      local -a ids=()
+      while IFS= read -r id; do [[ -z $id ]] || ids+=("$id"); done < <("$@" ps --status running -q "$service")
+      if [[ ${#ids[@]} != 2 ]]; then all_ready=0; continue; fi
+      for id in "${ids[@]}"; do
+        if ! docker exec "$id" wget -T 2 -qO /dev/null "http://127.0.0.1:$port/health/ready"; then all_ready=0; fi
+      done
+    done
+    if [[ $all_ready == 1 ]] && "${tls[@]}" "$origin/api/setup/v1/status" 2>/dev/null | jq -e '.installed == true' >/dev/null; then
+      printf 'all_replicas_and_tls_ready attempt=%s\n' "$attempt"
+      return 0
+    fi
+    sleep 1
+  done
+  echo 'Both API and Worker replicas and verified TLS did not become ready' >&2
+  return 1
+}
 umask 077
 out=$(mktemp -d "$dir/recovery.XXXXXX")
+assert_ready "$source_origin" "${source_cmd[@]}"
+"${tls[@]}" --max-time 15 "$source_origin$legacy_path" > "$out/legacy-local.bin"
+test -s "$out/legacy-local.bin"
 run="r$(date +%s)"
 printf 'quiesced recovery budget: RTO <= 120 s, acknowledged fixture rows/media/jobs preserved, post-checkpoint edit absent; no zero-loss claim\n'
 
@@ -40,7 +75,7 @@ pg "$target" -c 'SELECT count(*) FROM posts;'
 # Shutdown producers and consumers before taking related storage checkpoints.
 # Resume the disposable source only after restoring and checking the target.
 resume_source() { "${source_cmd[@]}" up --no-build -d --scale api=2 --scale worker=2; }
-trap resume_source EXIT
+trap 'status=$?; resume_source || true; exit "$status"' EXIT
 "${source_cmd[@]}" stop api worker
 probe() {
   local side=$1; shift
@@ -74,7 +109,7 @@ docker exec "$source-s3-1" mc cat "local/readiness-media/$media_key" > "$out/med
 docker run --rm --network none -v "${source}_vibress_content:/content:ro" postgres:16-alpine tar -C /content -cf - . > "$out/content.tar"
 docker exec "$source-redis-1" redis-cli SAVE | grep -Fx OK
 docker cp "$source-redis-1:/data/dump.rdb" "$out/dump.rdb"
-(cd "$out" && shasum -a 256 site.pgdump media.pdf content.tar dump.rdb > SHA256SUMS)
+(cd "$out" && shasum -a 256 site.pgdump media.pdf content.tar dump.rdb legacy-local.bin > SHA256SUMS)
 pg "$source" -c "update posts set excerpt='post-checkpoint synthetic change' where publication_id='pub_default' and slug='readiness-article-1';"
 outage=$(date +%s)
 (cd "$out" && shasum -a 256 -c SHA256SUMS)
@@ -107,13 +142,9 @@ probe "$target" check "$run" 100 > "$out/queue-restored-pending.json"
 [[ $(jq -r .counts.waiting "$out/queue-restored-pending.json") == 100 ]]
 
 "${target_cmd[@]}" up --no-build -d --scale api=2 --scale worker=2
-origin=$(lookup "$target_env" SITE_URL)
-[[ $origin =~ ^https://localhost:[0-9]{4,5}$ ]]
-for ((i=0; i<60; i++)); do
-  if curl --noproxy '*' --max-time 3 --cacert "$dir/tls/cert.pem" -fsS "$origin/api/setup/v1/status" | jq -e '.installed == true' >/dev/null; then break; fi
-  sleep 1
-done
-curl --noproxy '*' --max-time 3 --cacert "$dir/tls/cert.pem" -fsS "$origin/api/setup/v1/status" | jq -e '.installed == true' >/dev/null
+assert_ready "$target_origin" "${target_cmd[@]}"
+"${tls[@]}" --max-time 15 "$target_origin$legacy_path" | cmp "$out/legacy-local.bin" -
+printf 'restored legacy bytes match through verified target TLS\n'
 for ((i=0; i<30; i++)); do
   probe "$target" check "$run" 100 > "$out/queue-processed.json"
   if [[ $(jq -r .counts.completed "$out/queue-processed.json") == 100 ]]; then break; fi
@@ -156,4 +187,9 @@ grep -q 'row-level security policy' "$out/runtime-backup-denial.log"
 echo 'serving-role complete SQL export: denied by RLS'
 printf 'RTO through checks: %s s\n' "$(( $(date +%s) - outage ))"
 [[ $(( $(date +%s) - outage )) -le 120 ]]
+resume_source
+assert_ready "$source_origin" "${source_cmd[@]}"
+"${tls[@]}" --max-time 15 "$source_origin$legacy_path" | cmp "$out/legacy-local.bin" -
+trap - EXIT
+printf 'resumed source legacy bytes match through verified TLS\n'
 printf 'recovery evidence: %s\nbackup erasure: NOT_CLAIMED\n' "$out"

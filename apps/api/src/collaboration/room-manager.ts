@@ -50,6 +50,12 @@ export class CollaborationRoom {
     return this.hydrated;
   }
 
+  /** A root with deletion structs is still an initialized collaborative
+   * document, even when it currently displays no text. */
+  public hasEditorRoot(): boolean {
+    return this.ydoc.share.has("root");
+  }
+
   public getStateVector(): Uint8Array {
     return Y.encodeStateVector(this.ydoc);
   }

@@ -23,7 +23,7 @@ import {
   defaultStorageRegistry,
   resolveCanonicalStorageRoot,
 } from "@vibress/storage-core";
-import { DrizzleMediaRepository, MediaService } from "@vibress/media";
+import { DrizzleMediaRepository, MediaService, MediaUploadJournal } from "@vibress/media";
 import { getConfig } from "@vibress/config";
 import { SetupService, DrizzleInstallationRepository } from "@vibress/setup";
 import { ContentModelerService } from "@vibress/content-modeler";
@@ -420,6 +420,7 @@ export const mediaService = new MediaService(
   auditRepo,
   undefined,
   storageService,
+  new MediaUploadJournal(mediaRepo, storageService, auditRepo),
 );
 export const postsService = new PostsService(
   postRepo,
