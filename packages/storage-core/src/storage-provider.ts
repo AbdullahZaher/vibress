@@ -93,6 +93,8 @@ export interface StorageProvider {
   getSignedUrl?(key: string, options?: SignedUrlOptions): Promise<string>;
   headObject?(key: string): Promise<ObjectHeadResult | null>;
   getObjectBuffer?(key: string): Promise<Buffer | null>;
+  getObjectPrefix?(key: string, maxBytes: number): Promise<Buffer>;
+  copyUploadSnapshot?(sourceKey: string, destinationKey: string, etag: string): Promise<void>;
   createSignedUploadUrl?(
     input: CreateSignedUploadInput,
   ): Promise<SignedUploadUrlResult>;

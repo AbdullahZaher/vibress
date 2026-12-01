@@ -313,6 +313,14 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
       await page.keyboard.insertText(` ${marker} `);
       await expect(editor).toContainText(marker);
       expect((await editor.textContent() || "").trim().split(/\s+/).length).toBeGreaterThan(2000);
+      await expect.poll(async () => {
+        const [saved] = await getDb().select({ content: posts.content }).from(posts)
+          .where(eq(posts.id, TARGET_POST_ID)).limit(1);
+        return JSON.stringify(saved?.content)?.includes(marker);
+      }).toBe(true);
+      await page.reload();
+      await expect(editor).toBeEditable();
+      await expect(editor).toContainText(marker);
     } finally {
       allowSync();
       await context.close();

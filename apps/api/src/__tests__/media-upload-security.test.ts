@@ -56,9 +56,11 @@ class ReadableFakeProvider implements StorageProvider {
   async headObject() {
     return { size: this.headSize, contentType: "image/png", etag: "etag" };
   }
-  async getObjectBuffer(): Promise<Buffer | null> {
+  async getObjectPrefix(): Promise<Buffer> {
+    if (!this.objectHead) throw new Error("Fixture has no readable bytes");
     return this.objectHead;
   }
+  async copyUploadSnapshot(): Promise<void> {}
   async createSignedUploadUrl(input: { key: string }) {
     return {
       uploadUrl: `http://fake/upload/${input.key}`,
@@ -249,6 +251,7 @@ describe("API Security — Media Uploads & Direct Upload Hardening", () => {
   it("enforces actor ownership on direct upload complete", async () => {
     const session = await repo.createUploadSession({
       actorId: "test-user-2",
+      publicationId: "pub_default",
       storageKey: "media/test-direct-owner/photo.png",
       originalFilename: "photo.png",
       declaredMime: "image/png",
@@ -271,6 +274,7 @@ describe("API Security — Media Uploads & Direct Upload Hardening", () => {
   it("rejects direct upload complete when session is not in pending state", async () => {
     const session = await repo.createUploadSession({
       actorId: "test-user-1",
+      publicationId: "pub_default",
       storageKey: "media/test-direct-state/photo.png",
       originalFilename: "photo.png",
       declaredMime: "image/png",
@@ -294,6 +298,7 @@ describe("API Security — Media Uploads & Direct Upload Hardening", () => {
   it("rejects direct upload complete when session is expired", async () => {
     const session = await repo.createUploadSession({
       actorId: "test-user-1",
+      publicationId: "pub_default",
       storageKey: "media/test-direct-exp/photo.png",
       originalFilename: "photo.png",
       declaredMime: "image/png",
@@ -316,6 +321,7 @@ describe("API Security — Media Uploads & Direct Upload Hardening", () => {
   it("enforces actor ownership on multipart upload complete", async () => {
     const session = await repo.createUploadSession({
       actorId: "test-user-2",
+      publicationId: "pub_default",
       storageKey: "media/test-mp-owner/video.mp4",
       originalFilename: "video.mp4",
       declaredMime: "video/mp4",
@@ -342,6 +348,7 @@ describe("API Security — Media Uploads & Direct Upload Hardening", () => {
   it("enforces actor ownership on multipart abort", async () => {
     const session = await repo.createUploadSession({
       actorId: "test-user-2",
+      publicationId: "pub_default",
       storageKey: "media/test-mp-abort/video.mp4",
       originalFilename: "video.mp4",
       declaredMime: "video/mp4",
@@ -396,7 +403,8 @@ describe("API Security — F-009 upload completion bounds and signature verifica
   }) {
     return repo.createUploadSession({
       actorId: currentUserId,
-      storageKey: storageKey(opts.filename ?? "photo.png"),
+      publicationId: "pub_default",
+      storageKey: storageKey(opts.filename ?? "photo.png").replace(/^media\//, "media/.upload-staging/"),
       originalFilename: opts.filename ?? "photo.png",
       declaredMime: opts.declaredMime ?? "image/png",
       expectedSize: opts.expectedSize,
@@ -413,6 +421,7 @@ describe("API Security — F-009 upload completion bounds and signature verifica
   }) {
     return repo.createUploadSession({
       actorId: currentUserId,
+      publicationId: "pub_default",
       storageKey: storageKey(opts.filename ?? "photo.png"),
       originalFilename: opts.filename ?? "photo.png",
       declaredMime: opts.declaredMime ?? "image/png",
@@ -562,14 +571,17 @@ describe("API Security — F-009 upload completion bounds and signature verifica
       assetType: "image",
     });
 
-    const res = await app.inject({
+    const complete = () => app.inject({
       method: "POST",
       url: "/media/uploads/direct/complete",
       payload: { uploadSessionId: session.id },
     });
-
-    expect(res.statusCode).toBe(201);
-    expect(res.json().media.sizeBytes).toBe(500);
+    const responses = await Promise.all([complete(), complete()]);
+    expect(responses.map((res) => res.statusCode).sort()).toEqual([200, 201]);
+    const [media, replay] = responses.map((res) => res.json().media);
+    expect(media.sizeBytes).toBe(500);
+    expect(media.storageKey).not.toContain(".upload-staging/");
+    expect(replay.id).toBe(media.id);
     expect((await repo.findUploadSessionById(session.id))?.state).toBe(
       "verified",
     );

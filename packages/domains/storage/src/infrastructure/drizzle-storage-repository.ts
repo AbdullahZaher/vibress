@@ -17,6 +17,7 @@ import crypto from "node:crypto";
 export class DrizzleStorageRepository {
   /** Called inside a transaction. The advisory key is scoped to this database. */
   async lockRouting(mode: "shared" | "exclusive"): Promise<void> {
+    await getDb().execute(sql`SET LOCAL lock_timeout = '5s'`);
     if (mode === "shared") {
       await getDb().execute(sql`SELECT pg_advisory_xact_lock_shared(1929389, 1)`);
     } else {
@@ -141,9 +142,7 @@ export class DrizzleStorageRepository {
     const db = getDb();
     const now = new Date();
 
-    await db.update(storageConfigurations)
-      .set({ isActive: false })
-      .where(eq(storageConfigurations.isActive, true));
+    await this.deactivateConfigurations();
 
     // Activate target
     const [row] = await db
@@ -159,6 +158,12 @@ export class DrizzleStorageRepository {
     if (!row)
       throw new Error(`Storage configuration not found to activate: ${id}`);
     return this.mapConfigToDomain(row);
+  }
+
+  async deactivateConfigurations(): Promise<void> {
+    await getDb().update(storageConfigurations)
+      .set({ isActive: false })
+      .where(eq(storageConfigurations.isActive, true));
   }
 
   async configurationInUse(id: string): Promise<boolean> {
@@ -220,13 +225,9 @@ export class DrizzleStorageRepository {
     return this.mapSessionToDomain(row);
   }
 
-  async findUploadSessionById(id: string): Promise<UploadSession | null> {
-    const db = getDb();
-    const rows = await db
-      .select()
-      .from(uploadSessions)
-      .where(eq(uploadSessions.id, id))
-      .limit(1);
+  async findUploadSessionById(id: string, lock = false): Promise<UploadSession | null> {
+    const query = getDb().select().from(uploadSessions).where(eq(uploadSessions.id, id)).limit(1);
+    const rows = await (lock ? query.for("update") : query);
     const row = rows[0];
     if (!row) return null;
     return this.mapSessionToDomain(row);

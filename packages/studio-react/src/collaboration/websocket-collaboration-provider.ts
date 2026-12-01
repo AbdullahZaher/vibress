@@ -166,6 +166,8 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
       socket.binaryType = "arraybuffer";
       this.ws = socket;
       let initialGeneration: { epoch: number; id: string } | null = null;
+      let challengeNonce: string | null = null;
+      let failedCatchUp = false;
 
       socket.onopen = () => {
         if (this.ws !== socket) return;
@@ -184,7 +186,8 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
           try {
             Y.applyUpdate(this.doc, update, this);
           } catch {
-            // Malformed remote frame must never crash the editor session
+            // Do not initialize an editable draft from incomplete room bytes.
+            if (!this.handshakeAcked) failedCatchUp = true;
           }
         } else if (typeof event.data === "string") {
           try {
@@ -222,19 +225,24 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
                 initialGeneration = { epoch: incomingEpoch, id: incomingGen };
               }
             } else if (parsed.type === "sync-done") {
-              if (this.handshakeAcked || !initialGeneration ||
+              if (challengeNonce || failedCatchUp || !initialGeneration ||
                   parsed.epoch !== initialGeneration.epoch || parsed.generationId !== initialGeneration.id ||
                   typeof parsed.challengeNonce !== "string" || !parsed.challengeNonce ||
                   socket.readyState !== WebSocket.OPEN) return;
-              // Lexical's sync listener can bootstrap editor state. Never fire
-              // it on a timer or before receiving the authoritative room state.
+              challengeNonce = parsed.challengeNonce;
               socket.send(JSON.stringify({
                 type: "ack-sync",
                 epoch: initialGeneration.epoch,
                 generationId: initialGeneration.id,
-                challengeNonce: parsed.challengeNonce,
+                challengeNonce,
                 clientId: this.doc.clientID,
               }));
+            } else if (parsed.type === "sync-confirmed") {
+              if (this.handshakeAcked || failedCatchUp || !initialGeneration || !challengeNonce ||
+                  parsed.challengeNonce !== challengeNonce ||
+                  parsed.epoch !== initialGeneration.epoch || parsed.generationId !== initialGeneration.id) return;
+              // Lexical's sync listener can bootstrap editor state. Readiness
+              // requires the server's confirmation of this room and challenge.
               this.currentEpoch = this.boundEpoch = initialGeneration.epoch;
               this.currentGenerationId = this.boundGenerationId = initialGeneration.id;
               this.handshakeAcked = true;

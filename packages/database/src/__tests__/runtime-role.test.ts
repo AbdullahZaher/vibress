@@ -143,9 +143,11 @@ describe("least-privilege runtime role", () => {
              has_function_privilege(current_user,
                'public.platform_schema_submit_plan(text,text,text,text)', 'EXECUTE') AS operator,
              has_function_privilege(current_user, 'public.similarity(text,text)', 'EXECUTE') AS search,
-             has_table_privilege(current_user, 'public.plugin_schema_migrations', 'INSERT') AS write_ledger
+             has_table_privilege(current_user, 'public.plugin_schema_migrations', 'INSERT') AS write_ledger,
+             has_any_column_privilege(current_user, 'public.platform_schema_registry', 'SELECT,INSERT,UPDATE') AS registry,
+             has_table_privilege(current_user, 'public.platform_schema_migration_journal', 'DELETE') AS journal
     `);
-    expect(privileges).toEqual({ ddl: false, operator: false, search: true, write_ledger: false });
+    expect(privileges).toEqual({ ddl: false, operator: false, search: true, write_ledger: false, registry: false, journal: false });
   });
 
   it("reapplies the same policy without restoring a historical direct grant", async () => {

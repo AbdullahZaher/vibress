@@ -96,12 +96,17 @@ the schema owner during provisioning; unexpected ownership fails the upgrade.
 ### Media routing and rollback
 
 The committed active storage configuration routes new writes. With no active
-configuration, the default is local. To roll back from S3 to local, activate a
-local configuration; do not delete the old one. Existing assets keep their
+configuration, the default is local. To roll back from S3, an authenticated
+storage manager can use `POST /api/admin/v1/storage/activate-local`. This does
+not delete the old configuration or move data. Existing assets keep their
 stored provider, and presigned and multipart sessions keep their provider and
 publication across activation. Legacy unbound sessions must be restarted.
 Related credentials can rotate, but a referenced destination cannot be deleted
 or moved to another bucket. Provider errors do not retry an upload on local disk.
+A presigned direct PUT writes only to `media/.upload-staging/`; the API
+publishes a verified server-side copy, not the writable staging object. Keep
+the staging prefix private and configure expiration there after the signed URL
+window. Do not apply that expiration rule to published objects.
 
 ## 4. Disaster Recovery & Backup Runbook
 

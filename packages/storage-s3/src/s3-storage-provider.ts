@@ -2,6 +2,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  CopyObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
   HeadBucketCommand,
@@ -56,6 +57,8 @@ export class S3StorageProvider implements StorageProvider {
     this.name = config.id || `s3:${config.providerType}:${config.bucket}`;
 
     this.client = new S3Client({
+      maxAttempts: 2,
+      requestHandler: { connectionTimeout: 3_000, requestTimeout: 20_000, throwOnRequestTimeout: true },
       region: this.resolvedConfig.region,
       ...(this.resolvedConfig.endpoint
         ? { endpoint: this.resolvedConfig.endpoint }
@@ -211,6 +214,40 @@ export class S3StorageProvider implements StorageProvider {
     return `https://${this.resolvedConfig.bucket}.s3.${this.resolvedConfig.region}.amazonaws.com/${normalizedKey}`;
   }
 
+  async copyUploadSnapshot(sourceKey: string, destinationKey: string, etag: string): Promise<void> {
+    const bucket = this.resolvedConfig.bucket;
+    const source = this.normalizeKey(sourceKey).split("/").map(encodeURIComponent).join("/");
+    await this.client.send(new CopyObjectCommand({
+      Bucket: bucket,
+      Key: this.normalizeKey(destinationKey),
+      CopySource: `${encodeURIComponent(bucket)}/${source}`,
+      CopySourceIfMatch: `"${etag}"`,
+    }), { abortSignal: AbortSignal.timeout(20_000) });
+  }
+
+  async getObjectPrefix(key: string, maxBytes: number): Promise<Buffer> {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 4096) {
+      throw new StorageError("Invalid storage prefix read budget", "STORAGE_ERROR");
+    }
+    const result = await this.client.send(new GetObjectCommand({
+      Bucket: this.resolvedConfig.bucket,
+      Key: this.normalizeKey(key),
+      Range: `bytes=0-${maxBytes - 1}`,
+    }), { abortSignal: AbortSignal.timeout(10_000) });
+    const stream = result.Body as AsyncIterable<Uint8Array> | undefined;
+    if (!stream) throw new StorageError("Storage returned no upload bytes", "STORAGE_ERROR");
+    const chunks: Buffer[] = [];
+    let remaining = maxBytes;
+    for await (const chunk of stream) {
+      remaining -= chunk.length;
+      if (remaining < 0) {
+        throw new StorageError("Storage exceeded the prefix read budget", "STORAGE_ERROR");
+      }
+      chunks.push(Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+
   async getSignedUrl(
     key: string,
     options: SignedUrlOptions = {},
@@ -256,6 +293,7 @@ export class S3StorageProvider implements StorageProvider {
         Bucket: this.resolvedConfig.bucket,
         Key: key,
         ContentType: input.contentType,
+        ...(input.contentLength === undefined ? {} : { ContentLength: input.contentLength }),
       });
 
       const uploadUrl = await getSignedUrl(this.client, command, {

@@ -47,6 +47,16 @@ const privateFunctions = [
   "platform_schema_revoke_operation(text,text,timestamptz)",
 ] as const;
 
+const operatorRelations = [
+  "platform_schema_registry",
+  "platform_schema_plans",
+  "platform_schema_approvals",
+  "platform_schema_migration_journal",
+  "platform_schema_trusted_actors",
+  "platform_schema_revocation_audit",
+];
+const pluginLedgers = ["plugin_schema_migrations", "plugin_storage_models", "plugin_storage_physical_models"];
+
 /** Provisioning is atomic. Retry the same configuration from a fresh
  * connection if a transport failure makes the commit result uncertain.
  */
@@ -147,13 +157,9 @@ async function provisionInTransaction(
   );
   for (const relation of relations.rows) {
     const object = `public.${client.escapeIdentifier(relation.name)}`;
-    if (!relation.allowed) {
+    if (!relation.allowed || operatorRelations.includes(relation.name)) {
       await client.query(`REVOKE ALL PRIVILEGES ON ${object} FROM ${role}`);
-    } else if ([
-      "plugin_schema_migrations", "plugin_storage_models", "plugin_storage_physical_models",
-      "platform_schema_plans", "platform_schema_approvals",
-      "platform_schema_trusted_actors", "platform_schema_revocation_audit",
-    ].includes(relation.name)) {
+    } else if (pluginLedgers.includes(relation.name)) {
       await client.query(`REVOKE INSERT, UPDATE, DELETE ON ${object} FROM ${role}`);
       await client.query(`GRANT SELECT ON ${object} TO ${role}`);
     } else {
@@ -198,6 +204,21 @@ async function provisionInTransaction(
                  AND d.deptype = 'o'
             )
          OR EXISTS (
+              SELECT FROM pg_class c
+               WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p','v','m','f')
+                 AND (
+                   has_table_privilege($1, c.oid, 'TRUNCATE, TRIGGER, REFERENCES')
+                   OR (
+                     (c.relname::text = ANY($2::text[]) OR c.relkind IN ('m','f') OR
+                       (c.relkind = 'v' AND NOT coalesce(c.reloptions, '{}') @> ARRAY['security_invoker=true']))
+                     AND has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+                   )
+                   OR (c.relname::text = ANY($3::text[]) AND
+                       (has_any_column_privilege($1, c.oid, 'INSERT, UPDATE, REFERENCES') OR
+                        has_table_privilege($1, c.oid, 'DELETE')))
+                 )
+            )
+         OR EXISTS (
               SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                WHERE n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg_%'
                  AND has_schema_privilege($1, n.oid, 'USAGE')
@@ -208,7 +229,7 @@ async function provisionInTransaction(
                          AND d.refclassid = 'pg_extension'::regclass AND d.deptype = 'e'
                          AND e.extname = 'pg_trgm'
                  ))
-            ) AS unsafe`, [roleName],
+            ) AS unsafe`, [roleName, operatorRelations, pluginLedgers],
   );
   if (unsafe.rows[0]?.unsafe !== false) throw new Error("Runtime role retains unauthorized effective privileges");
 }

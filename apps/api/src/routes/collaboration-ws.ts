@@ -288,6 +288,7 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
 
       const peerId = crypto.randomUUID();
       const challengeNonce = crypto.randomUUID();
+      let catchUpSent = false;
       const peer: CollaborationPeer = {
         id: peerId,
         userId: session.user.id,
@@ -383,9 +384,12 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
                   !room.revokedClientIds.has(parsed.clientId));
 
               if (
+                catchUpSent &&
                 !peer.fenced &&
                 !room.restorationBarrierActive &&
                 !room.requiresRecovery &&
+                peer.epoch === room.epoch &&
+                peer.generationId === room.generationId &&
                 parsed.epoch === room.epoch &&
                 typeof parsed.generationId === "string" &&
                 parsed.generationId === room.generationId &&
@@ -397,6 +401,13 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
                   peer.clientId = parsed.clientId;
                 }
                 peer.handshakeComplete = true;
+                socket.send(JSON.stringify({
+                  type: "sync-confirmed",
+                  epoch: room.epoch,
+                  generationId: room.generationId,
+                  challengeNonce: peer.challengeNonce,
+                  stateVector: Buffer.from(room.getStateVector()).toString("base64"),
+                }));
               } else {
                 peer.fenced = true;
                 peer.handshakeComplete = false;
@@ -477,6 +488,8 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
       // Upgrade flushes over TCP and client `open` listeners attach `message` handlers cleanly.
       const catchUpTimer = setTimeout(() => {
         if (socket.readyState !== 1 /* OPEN */) return;
+        const canCatchUp = !peer.fenced && !room.restorationBarrierActive && !room.requiresRecovery &&
+          peer.epoch === room.epoch && peer.generationId === room.generationId;
 
         socket.send(
           JSON.stringify({
@@ -490,7 +503,7 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
           }),
         );
 
-        if (!peer.fenced) {
+        if (canCatchUp) {
           const inMemoryState = room.getCurrentStateUpdate();
           if (inMemoryState && socket.readyState === 1 /* OPEN */) {
             socket.send(inMemoryState, { binary: true });
@@ -499,9 +512,13 @@ export async function collaborationWsRoutes(fastify: FastifyInstance) {
 
         if (socket.readyState === 1 /* OPEN */) {
           const svBase64 = Buffer.from(room.getStateVector()).toString("base64");
+          // Preserve the terminal control frame for older peers, but do not
+          // mark catch-up complete or confirm an acknowledgment if fenced.
+          catchUpSent = canCatchUp;
           socket.send(
             JSON.stringify({
               type: "sync-done",
+              ...(canCatchUp ? {} : { fenced: true }),
               epoch: room.epoch,
               generationId: room.generationId,
               challengeNonce: peer.challengeNonce,

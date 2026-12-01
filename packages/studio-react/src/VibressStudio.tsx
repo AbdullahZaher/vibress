@@ -43,6 +43,7 @@ import { logForensicEvent, extractDocStats } from "@vibress/studio-utils";
 import { StudioUploadContext, StudioUploadApi } from "./upload-context";
 import { StudioMediaContext, StudioMediaRequest } from "./media-context";
 import { CollaborationConfig } from "./collaboration/types";
+import { WebSocketCollaborationProvider } from "./collaboration/websocket-collaboration-provider";
 
 // @lexical/yjs 0.13.1 uses this update tag for remote collaboration.
 // lexical 0.13.1 does not export the newer COLLABORATION_TAG constant.
@@ -285,8 +286,7 @@ export function VibressStudio({
   useEffect(() => {
     if (parsedDoc) setHasLoadedDocument(true);
   }, [parsedDoc]);
-  const [readyRoom, setReadyRoom] = useState<string | null>(null);
-  const collaborationPending = Boolean(collaboration && readyRoom !== collaboration.id);
+  const [readyProvider, setReadyProvider] = useState<CollaborationConfig["providerFactory"]>();
   const collaborativeProvider = useMemo(() => {
     if (!collaboration) return undefined;
     const makeProvider: CollaborationConfig["providerFactory"] = (id, docMap) => {
@@ -294,13 +294,23 @@ export function VibressStudio({
       const markInitialSync = (synced: boolean) => {
         if (!synced) return;
         provider.off("sync", markInitialSync);
-        setReadyRoom(id);
+        setReadyProvider(() => makeProvider);
       };
       provider.on("sync", markInitialSync);
+      if (provider instanceof WebSocketCollaborationProvider) {
+        const markFenced = () => {
+          provider.off("sync", markInitialSync);
+          setReadyProvider((current: CollaborationConfig["providerFactory"] | undefined) =>
+            current === makeProvider ? undefined : current);
+        };
+        provider.on("restore", markFenced);
+        provider.on("epoch-conflict", markFenced);
+      }
       return provider;
     };
     return makeProvider;
   }, [collaboration]);
+  const collaborationPending = Boolean(collaborativeProvider && readyProvider !== collaborativeProvider);
   // Do not accept edits in a room whose editable root can still be replaced
   // by initial Yjs state. Subsequent disconnects retain the initialized draft.
   const editingPaused = readOnly || Boolean(migrationError) || collaborationPending;

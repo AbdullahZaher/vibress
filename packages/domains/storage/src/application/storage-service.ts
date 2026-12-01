@@ -212,6 +212,23 @@ export class StorageService {
     return activated;
   }
 
+  /** Restore the built-in local default without relocating any data. */
+  async activateLocal(actorId: string): Promise<void> {
+    await runInTransaction(async () => {
+      await this.storageRepo.lockRouting("exclusive");
+      this.registry.getProvider("local"); // Never commit a rollback to an unavailable backend.
+      const previous = await this.storageRepo.findActiveConfiguration();
+      await this.storageRepo.deactivateConfigurations();
+      await this.auditRepo.record({
+        actorUserId: actorId,
+        action: "storage.provider.activated",
+        targetType: "storage_configuration",
+        targetId: "local",
+        metadata: { providerType: "local", previousConfigurationId: previous?.id ?? null },
+      });
+    });
+  }
+
   async deleteConfiguration(id: string, actorId: string): Promise<void> {
     return runInTransaction(() => this.deleteConfigurationTx(id, actorId));
   }

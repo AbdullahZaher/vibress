@@ -52,6 +52,10 @@ describe("Studio collaboration authoritative initial sync", () => {
       expect(socket.sent.filter((frame) => typeof frame === "string" && frame.includes("ack-sync"))).toHaveLength(0);
       socket.receive(control("sync-done"));
       socket.receive(control("sync-done"));
+      socket.receive(control("sync-confirmed", "stale-room"));
+      expect(synced).not.toHaveBeenCalled();
+      socket.receive(control("sync-confirmed"));
+      socket.receive(control("sync-confirmed"));
       expect(synced.mock.calls).toEqual([[true]]);
       expect(socket.sent.filter((frame) => typeof frame === "string" && frame.includes("ack-sync"))).toHaveLength(1);
     } finally { provider.destroy(); local.destroy(); }
@@ -72,6 +76,7 @@ describe("Studio collaboration authoritative initial sync", () => {
       first.open();
       first.receive(control("sync-init"));
       first.receive(control("sync-done"));
+      first.receive(control("sync-confirmed"));
       first.close();
       const localText = "المحرر الأول · local unsaved text";
       const peerText = "المحرر الثاني · remote text";
@@ -84,6 +89,7 @@ describe("Studio collaboration authoritative initial sync", () => {
       resumed.receive(control("sync-init"));
       resumed.receive(Uint8Array.from(Y.encodeStateAsUpdate(peer)).buffer);
       resumed.receive(control("sync-done"));
+      resumed.receive(control("sync-confirmed"));
       for (const frame of resumed.sent) if (typeof frame !== "string") Y.applyUpdate(peer, frame);
       expect(peer.getText("body").toString()).toBe(local.getText("body").toString());
       expect(local.getText("body").toString()).toContain(localText);

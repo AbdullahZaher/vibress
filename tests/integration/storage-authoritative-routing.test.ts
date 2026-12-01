@@ -71,9 +71,11 @@ describe.skipIf(!fixtureSupplied)("PostgreSQL + S3 authoritative storage routing
         if (!id || !provider.createSignedUploadUrl || !provider.createMultipartUpload) throw new Error("S3 capabilities missing");
         const common = { actorId: actor, publicationId, storageConfigurationId: id, originalFilename: "object.txt",
           declaredMime: "text/plain", expectedSize: bytes.length, assetType: "file" as const };
-        const directKey = `media/${fixture}/direct.txt`;
+        const directKey = `media/.upload-staging/${fixture}/direct.txt`;
         const partKey = `media/${fixture}/multipart.txt`;
-        const direct = await provider.createSignedUploadUrl({ key: directKey, contentType: "text/plain", expiresInSeconds: 180 });
+        const direct = await provider.createSignedUploadUrl({
+          key: directKey, contentType: "text/plain", contentLength: bytes.length, expiresInSeconds: 180,
+        });
         const multipart = await provider.createMultipartUpload({ key: partKey, contentType: "text/plain" });
         const directSession = await repo.createUploadSession({ ...common, storageKey: directKey, expiresAt: direct.expiresAt });
         const partSession = await repo.createUploadSession({ ...common, storageKey: partKey, expiresAt: direct.expiresAt,
@@ -125,7 +127,15 @@ describe.skipIf(!fixtureSupplied)("PostgreSQL + S3 authoritative storage routing
       expect(await first.resolveSessionProvider({ ...uploads.directSession, storageConfigurationId: null }, publicationId)).toBeNull();
       const directResponse = await fetch(uploads.direct.uploadUrl, { method: "PUT", body: bytes, headers: uploads.direct.headers });
       expect(directResponse.ok).toBe(true);
-      if (!bound?.getSignedPartUrl || !bound.completeMultipartUpload) throw new Error("No bound multipart provider");
+      if (!bound?.copyUploadSnapshot || !bound.getObjectPrefix) throw new Error("No bound snapshot provider");
+      const immutableKey = `media/${fixture}/direct.txt`;
+      const staged = await bound.headObject?.(uploads.directSession.storageKey);
+      if (!staged?.etag) throw new Error("Staged object ETag missing");
+      await bound.copyUploadSnapshot(uploads.directSession.storageKey, immutableKey, staged.etag);
+      objects.push({ id: a.id, key: immutableKey });
+      expect(await bound.getObjectPrefix(immutableKey, 5)).toEqual(bytes.subarray(0, 5));
+      expect(hash((await bound.getObjectBuffer?.(immutableKey)) ?? Buffer.alloc(0))).toBe(hash(bytes));
+      if (!bound.getSignedPartUrl || !bound.completeMultipartUpload) throw new Error("No bound multipart provider");
       const part = await bound.getSignedPartUrl({ key: uploads.partSession.storageKey,
         uploadId: uploads.multipart.uploadId, partNumber: 1, expiresInSeconds: 180 });
       const uploadedPart = await fetch(part.url, { method: "PUT", body: bytes });
@@ -140,9 +150,8 @@ describe.skipIf(!fixtureSupplied)("PostgreSQL + S3 authoritative storage routing
         const stored = await bound.getObjectBuffer?.(key);
         expect(stored && hash(stored)).toBe(hash(bytes));
       }
-      const local = await first.createConfiguration({ name: `${fixture}-local`, providerType: "local" }, actor);
-      ids.push(local.id);
-      await first.activateConfiguration(local.id, actor);
+      await first.activateLocal(actor);
+      expect(await second.getActiveConfiguration()).toBeNull();
       expect((await write(second)).name).toBe("local");
       expect(hash(await readFile(join(home, "media", old.key)))).toBe(hash(bytes));
       expect(await bound.headObject?.(uploads.directSession.storageKey)).toMatchObject({ size: bytes.length });
