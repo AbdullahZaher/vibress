@@ -5,8 +5,8 @@ Status: **validation only; no production image distribution is authorized**.
 The existing source-based deployment (`compose.prod.yml` and
 `scripts/deploy-production.sh`) remains canonical. This change adds a read-only
 validation workflow, not a replacement installation method. The workflow
-uses manual dispatch only; the temporary integration PR trigger was removed
-after the consolidated evidence run.
+supports manual dispatch and a temporary, same-repository integration PR
+trigger restricted to the existing consolidated branch for renewed evidence.
 
 ## Consolidated integration evidence
 
@@ -20,9 +20,35 @@ The consolidated candidate at `e0229ccbe6c0c28bc8e9f133f543be0817703216` passed 
 jobs (including 12 native image builds/scans) in run
 [46697673114](https://github.com/vibress/vibress/actions/runs/46697673114).
 That run used the GitHub-generated PR merge checkout, not the final source.
-The trigger is now removed; job steps and executable scripts are unchanged.
-The final source still requires ordinary CI, independent review, and a fresh
-manual validation run once the workflow is available on the default branch.
+The trigger was removed at the prior frozen candidate
+`1bec38c5a10e6812112465b24b4f2284b713a94e`, which passed ordinary CI run
+[46702611893](https://github.com/vibress/vibress/actions/runs/46702611893).
+
+## Renewed security integration (review candidate, not approval)
+
+The four exact source blobs from #242 at `6c6d94ea6990fe585139d06b00da40e971185328` are combined with the
+prior consolidated candidate without changing the application authentication
+or WebSocket implementation. Security candidate ordinary CI
+[46737337076](https://github.com/vibress/vibress/actions/runs/46737337076)
+and M04 contracts [46737337082](https://github.com/vibress/vibress/actions/runs/46737337082)
+passed: 2,998 unit tests and 886 integration tests passed (14 skipped),
+production audit reported no known vulnerabilities, and ordinary container
+and browser gates passed. Those results apply to the security candidate only.
+The exact generated lockfile includes argon2 0.45.2, node-addon-api 8.9.2,
+and ws 8.23.0. No temporary lockfile helper remains.
+
+The two prior source heads remain traceable through the integration commit's
+parents. Re-enable the branch-restricted PR validation trigger temporarily
+for fresh 12-platform OCI evidence on the combined checkout. All build, scan,
+SBOM and loopback promotion job bodies remain unchanged. No new credentials,
+registry-write permissions, OIDC or publishing are permitted. Record actual
+checkout SHA/tree and compare them with the review candidate. Remove the
+PR trigger again after evidence collection; re-check applicable final-source
+CI and require fresh manual OCI validation on the accepted source. Independent
+review of the combined candidate, owner decisions, native runtime boot/upgrade
+coverage and actual publication approval remain required. #242 is retained
+as a historical reviewable security PR; integration into this draft does not
+accept or merge it into main.
 This candidate does not adopt the proposed detached trust policy from #238.
 Follow decision and independent review handoff #239. The earlier successful
 runs are historical evidence, not certification of this new source.
@@ -115,8 +141,9 @@ manifests with digest preservation, create six multi-platform indexes, and verif
 registry read-back before signing and releasing a digest-pinned bundle. This
 candidate deliberately emits no BuildKit attestations; the signed provenance and
 SBOM must be implemented and reviewed before release. Partial artifacts or mixed
-runs are not acceptable publication input. The workflow is manual-dispatch
-only. The previous local-image smoke tests remain in CI.
+runs are not acceptable publication input. The temporary PR trigger is for this integration evidence only and must be
+removed before final integration acceptance. The previous local-image smoke
+tests remain in CI.
 
 ## Required before publication (not implemented by this workflow)
 

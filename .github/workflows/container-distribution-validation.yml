@@ -3,12 +3,16 @@ name: OCI supply chain evidence
 # Candidate-only validation. This workflow must never publish images or releases.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
   dependency-audit:
+    if: github.repository == 'vibress/vibress' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ci/consolidated-container-validation-20261201'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
