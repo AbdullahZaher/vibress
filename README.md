@@ -1,5 +1,9 @@
 # Vibress
 
+![Vibress Open Press](assets/brand/open-press-adaptive.svg)
+
+[Brand guidelines](docs/design/VIBRESS_BRAND_GUIDELINES.md)
+
 [![CI](https://github.com/vibress/vibress/actions/workflows/ci.yml/badge.svg)](https://github.com/vibress/vibress/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vibress/vibress?color=blue)](https://github.com/vibress/vibress/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
