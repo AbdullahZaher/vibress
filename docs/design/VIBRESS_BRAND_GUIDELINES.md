@@ -39,7 +39,7 @@ Use neutral working surfaces and existing semantic tokens. Do not apply brand bl
 
 ## Typography and lockups
 
-Inter / Inter Display SemiBold is the approved direction for the Latin wordmark; preserve the approved lowercase spelling “vibress” in formal lockups. Use “Vibress” in prose. Use the existing localized admin text system for navigation, headings, and Arabic. A custom wordmark has not been commissioned. For horizontal compositions, keep the icon before the wordmark in LTR and use a single unmirrored mark in RTL; do not reverse the letters of the Latin wordmark. Maintain at least 8 grid units between the visible icon and text. For stacked compositions, center the icon above the wordmark with equivalent clearance. Use the outlined horizontal lockup where a fixed brand composition is required.
+Inter / Inter Display SemiBold is the approved direction for the Latin wordmark; preserve the approved lowercase spelling “vibress” in formal lockups. Use “Vibress” in prose. Use the existing localized admin text system for navigation, headings, and Arabic. A custom wordmark has not been commissioned. For horizontal compositions, keep the icon before the wordmark in LTR and use a single unmirrored mark in RTL; do not reverse the letters of the Latin wordmark. Maintain at least 8 grid units between the visible icon and text. For stacked compositions, center the icon above the wordmark with equivalent clearance. Use the outlined [horizontal lockup](../../assets/brand/open-press-lockup-duotone.svg) or [stacked lockup](../../assets/brand/open-press-stacked-duotone.svg) where a fixed brand composition is required. Both are available in monochrome and duotone light/dark versions.
 
 ## Product implementation
 

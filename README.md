@@ -1,6 +1,6 @@
 # Vibress
 
-![Vibress Open Press](assets/brand/open-press-adaptive.svg)
+<img src="assets/brand/open-press-adaptive.svg" alt="Vibress Open Press" width="64" height="64" />
 
 [Brand guidelines](docs/design/VIBRESS_BRAND_GUIDELINES.md)
 
