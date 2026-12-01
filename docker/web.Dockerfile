@@ -13,7 +13,9 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @vibress/web build
 
 FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
-RUN node --version && test "$(node -v)" = v24.22.3
+# Apply Alpine security updates to the pinned runtime base, as in API and Worker.
+# CVE-2026-124709 affects the bundled libcrypto3 and libssl3 packages.
+RUN apk upgrade --no-cache && node --version && test "$(node -v)" = v24.22.3
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=7778
 # Remove the bundled npm CLI (not needed at runtime; carries unpatched
 # bundled deps: brace-expansion, tar, undici, ip-address)
