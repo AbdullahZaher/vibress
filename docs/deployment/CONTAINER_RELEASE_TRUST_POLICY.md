@@ -105,6 +105,53 @@ owner approval or tag protections. The actual admission workflow is
 manual-only and cannot be dispatched until available on the default branch.
 The GHCR publication job is deliberately absent pending these prerequisites.
 
+## Proposed detached authority-record v1 contract — not activated
+
+Freeze and review the source commit and tree first; place the authority record
+outside that Git tree. Sign canonical record bytes using two distinct Ed25519
+keys (owner and independent reviewer), with role-specific domain separation.
+Bind the canonical repository, source SHA/tree, exact version, promotion-plan
+digest, supply-chain-evidence digest, every existing DEC/A/G decision and its
+evidence digest, independent review, merge and production authorization.
+The proposed v1 accepts only complete affirmative records, no risk exceptions,
+and an explicit UTC validity window of at most 24 hours. Keys, signatures and
+record contents in tests are synthetic; they are not real approvals.
+
+The verifier in `scripts/verify-detached-release-authority.mjs` requires
+external trusted pins for the currently authorized record, distinct public
+keys, candidate and artifact identity. It verifies real Ed25519 signatures
+over the exact canonical bytes before parsing. It rejects malformed, duplicate
+or conflicting fields, stale/expired/future records and replay against a
+different current record pin. The record and keys cannot select their own
+trusted pins. Key separation is necessary but not proof of independent people
+or agents. Evidence digests bind references, not proof of their correctness.
+
+The proposed serialization is sorted JSON object keys, UTF-8, no whitespace
+or final newline (not a general JCS implementation). Signature message bytes
+are UTF-8 of "vibress:release-authority:v1:owner" or "...:reviewer", followed
+by NUL and the exact record bytes. Public keys are canonical DER SPKI,
+signatures raw 64 bytes, pins SHA-256 of the corresponding exact bytes.
+The verifier returns a non-authorizing evidence status only. It does not
+return GO or feed records into the canonical evaluator. No authority file,
+production key, trust pin, signature or approval is generated or installed.
+
+Before activation, approve the key custody/rotation and independently
+authenticated current-record distribution/revocation mechanism. The trusted
+current-record pin must be checked fresh by the operator, not cached forever,
+accepted from a PR, derived from the downloaded record, or provided through
+an unprotected workflow input. The clock must be trusted. The 24-hour lifetime
+is a proposed design decision, not adopted policy. Both independent review
+and owner authorization of the actual candidate/evidence remain mandatory.
+A separate approved adapter must pass only authenticated records into the
+unchanged canonical evaluation logic, retaining all Epic evidence gates.
+A signed record alone does not establish GO; no production publication is
+enabled by this slice. A revoked record cannot be rejected if an operator
+continues using a stale external pin: live trust distribution is still needed.
+
+Run `node --test scripts/test-verify-detached-release-authority.mjs`.
+The tests exercise real cryptographic verification with generated disposable
+keys; they do not certify the production authority infrastructure.
+
 ## Publication activation checklist (not implemented)
 
 1. Require the existing canonical `scripts/evaluate-release-gates.mjs`

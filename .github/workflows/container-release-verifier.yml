@@ -10,6 +10,9 @@ on:
       - scripts/test-preflight-container-release.py
       - scripts/check-container-release-admission.py
       - scripts/test-check-container-release-admission.py
+      - scripts/verify-detached-release-authority.mjs
+      - scripts/test-verify-detached-release-authority.mjs
+      - scripts/evaluate-release-gates.mjs
       - .github/workflows/container-release.yml
       - .github/workflows/container-release-verifier.yml
   push:
@@ -21,6 +24,9 @@ on:
       - scripts/test-preflight-container-release.py
       - scripts/check-container-release-admission.py
       - scripts/test-check-container-release-admission.py
+      - scripts/verify-detached-release-authority.mjs
+      - scripts/test-verify-detached-release-authority.mjs
+      - scripts/evaluate-release-gates.mjs
       - .github/workflows/container-release.yml
       - .github/workflows/container-release-verifier.yml
 
@@ -35,8 +41,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7, observed in Core CI
+        with:
+          node-version: '24.22.3'
       - name: Test proposed verification contract without registry credentials
         run: |
           python3 -B scripts/test-verify-container-release.py
           python3 -B scripts/test-preflight-container-release.py
           python3 -B scripts/test-check-container-release-admission.py
+          node --test scripts/test-verify-detached-release-authority.mjs
