@@ -1,0 +1,93 @@
+# Container distribution — candidate validation and release gates
+
+Status: **validation only; no production image distribution is authorized**.
+
+The existing source-based deployment (`compose.prod.yml` and
+`scripts/deploy-production.sh`) remains canonical. This change adds a read-only
+validation workflow, not a replacement installation method. The temporary
+same-repository integration PR trigger is for candidate evidence only; remove
+it before a permanent merge. Manual dispatch remains the normal intended mode.
+
+## Component mapping
+
+| Candidate image | Dockerfile | Additional argument | Proposed GHCR package |
+| --- | --- | --- | --- |
+| api | `docker/api.Dockerfile` | `VIBRESS_VERSION`, `GIT_SHA` | `ghcr.io/vibress/api` |
+| worker | `docker/worker.Dockerfile` | `VIBRESS_VERSION`, `GIT_SHA` | `ghcr.io/vibress/worker` |
+| web | `docker/web.Dockerfile` | — | `ghcr.io/vibress/web` |
+| admin | `docker/spa.Dockerfile` | `APP=admin` | `ghcr.io/vibress/admin` |
+| portal | `docker/spa.Dockerfile` | `APP=portal` | `ghcr.io/vibress/portal` |
+| gateway | `docker/gateway.Dockerfile` | — | `ghcr.io/vibress/gateway` |
+
+The `migrate` service must use the exact API image digest in a future
+image-based deployment; it is not a seventh independently built image.
+PostgreSQL and Redis continue to use their existing upstream images.
+
+## Candidate validation
+
+The temporary integration PR checks the actual GitHub-generated merge checkout
+with `GITHUB_SHA` recorded in each candidate image. Evidence applies only to
+that exact source revision; re-run on the final merged/release candidate.
+
+Once the workflow exists on the default branch, use **Actions → Container
+ distribution validation → Run workflow** and select the candidate ref. The
+workflow checks the actual checkout SHA and requires the existing production
+dependency audit threshold (`moderate`). An audit failure blocks the entire
+matrix. The six components build and scan independently on native AMD64 and
+ARM64 GitHub-hosted runners (12 jobs, at most four concurrent).
+
+Each job builds one single-platform OCI layout. The standard-library verifier checks
+manifest, config and referenced layer sizes and SHA-256 digests, source, component,
+version and architecture. Trivy scans the layout at the exact platform manifest
+digest and fails on HIGH or CRITICAL findings, including unfixed findings. After
+scanning, the verifier runs again and the identity record must match. Successful
+jobs retain an OCI tar, unsigned evidence JSON and SHA256SUMS as Actions artifacts
+for one day. These artifacts may be accessible to signed-in users of the public
+repository: do not supply private build inputs or credentials. Failed jobs do not
+upload candidates. There is no registry login, package-write permission, OIDC token,
+release tag or publication. Candidate metadata is not signed provenance, SBOM,
+proof of runtime boot, or release authorization.
+
+## Promotion handoff (not implemented)
+
+The proposed GHCR repository in evidence.json is an allowlisted destination, not a
+live package or instruction to publish. A later isolated, authorized publisher
+must obtain exactly twelve verified platform candidates from the same approved
+source/run, independently verify every archive and manifest, copy the exact
+manifests with digest preservation, create six multi-platform indexes, and verify
+registry read-back before signing and releasing a digest-pinned bundle. This
+candidate deliberately emits no BuildKit attestations; the signed provenance and
+SBOM must be implemented and reviewed before release. Partial artifacts or mixed
+runs are not acceptable publication input. The temporary PR trigger must be removed
+before permanent integration. The previous local-image smoke tests remain in CI.
+
+## Required before publication (not implemented by this workflow)
+
+- Resolve the current production dependency audit findings and pass all existing
+  mandatory CI/release gates on the exact candidate SHA; no severity waiver or
+  skipped test substitutes for success. Obtain independent review and owner
+  authorization under the repository's release policy.
+- Verify GHCR package names, visibility, repository linkage and least-privilege
+  publishing permissions. Pin and review publishing actions and base images;
+  no long-lived credentials in build arguments or logs.
+- Build release candidates once, generate SBOM and provenance, scan those exact
+  platform manifests, and promote the same digests without rebuilding. Publish
+  immutable multi-platform indexes with version and revision metadata, signed
+  by an approved identity. Verify both signature policy and digest references
+  from a clean unauthenticated consumer for public images. Do not use `latest`
+  for installation or upgrades. Prevent overwriting a released version.
+- Distribute a complete, versioned and verified deployment bundle, including
+  Compose configuration, initialization files, environment template, and
+  operator lifecycle scripts. Use digest-pinned references and an explicit
+  no-build path; retain the existing source-build path. Preserve the current
+  database roles, migration ordering, network isolation, volumes, secrets,
+  health checks, backup signing, and pre-upgrade backup enforcement.
+- Test first-run setup, migration, backup/restore and an upgrade from supported
+  releases using the actual pulled images on both architectures. Test missing,
+  tampered, wrong-architecture and partially published artifacts; fail closed
+  without replacing an existing installation. Rollback must respect database
+  schema compatibility and must not automatically revert migrations.
+
+Only after those checks and formal release authorization may a CLI consume the
+release bundle. No published GHCR packages or installation commands are implied
+by this candidate workflow.
