@@ -418,6 +418,8 @@ export const mediaService = new MediaService(
   mediaRepo,
   defaultStorageRegistry,
   auditRepo,
+  undefined,
+  storageService,
 );
 export const postsService = new PostsService(
   postRepo,

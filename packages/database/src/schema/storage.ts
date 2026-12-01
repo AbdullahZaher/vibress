@@ -5,8 +5,11 @@ import {
   boolean,
   integer,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { users } from "./users";
+import { publications } from "./publications";
 
 export const storageConfigurations = pgTable(
   "storage_configurations",
@@ -40,6 +43,8 @@ export const storageConfigurations = pgTable(
       isActiveIdx: index("storage_configurations_is_active_idx").on(
         table.isActive,
       ),
+      singleActiveIdx: uniqueIndex("storage_configurations_single_active_idx")
+        .on(table.isActive).where(sql`${table.isActive}`),
     };
   },
 );
@@ -51,6 +56,7 @@ export const uploadSessions = pgTable(
     actorId: text("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    publicationId: text("publication_id").references(() => publications.id),
     storageConfigurationId: text("storage_configuration_id").references(
       () => storageConfigurations.id,
       { onDelete: "set null" },

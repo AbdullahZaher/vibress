@@ -285,7 +285,25 @@ export function VibressStudio({
   useEffect(() => {
     if (parsedDoc) setHasLoadedDocument(true);
   }, [parsedDoc]);
-  const editingPaused = readOnly || Boolean(migrationError);
+  const [readyRoom, setReadyRoom] = useState<string | null>(null);
+  const collaborationPending = Boolean(collaboration && readyRoom !== collaboration.id);
+  const collaborativeProvider = useMemo(() => {
+    if (!collaboration) return undefined;
+    const makeProvider: CollaborationConfig["providerFactory"] = (id, docMap) => {
+      const provider = collaboration.providerFactory(id, docMap);
+      const markInitialSync = (synced: boolean) => {
+        if (!synced) return;
+        provider.off("sync", markInitialSync);
+        setReadyRoom(id);
+      };
+      provider.on("sync", markInitialSync);
+      return provider;
+    };
+    return makeProvider;
+  }, [collaboration]);
+  // Do not accept edits in a room whose editable root can still be replaced
+  // by initial Yjs state. Subsequent disconnects retain the initialized draft.
+  const editingPaused = readOnly || Boolean(migrationError) || collaborationPending;
   const initialDocRef = useRef<StudioDocument>(
     parsedDoc ?? createEmptyStudioDocument(),
   );
@@ -332,7 +350,7 @@ export function VibressStudio({
           },
         },
       ],
-      editable: !readOnly,
+      editable: !readOnly && !collaboration,
       onError: (error: Error) => {
         if (onError) onError(error);
       },
@@ -368,7 +386,7 @@ export function VibressStudio({
         },
       },
     }),
-    [readOnly, onError],
+    [readOnly, collaboration, initialEditorState, onError],
   );
 
   const recoveryCopy =
@@ -438,7 +456,8 @@ export function VibressStudio({
                     contentEditable={
                       <ContentEditable
                         className="vibress-studio-content focus:outline-none"
-                        aria-label="Editor content"
+                        ariaLabel="Editor content"
+                        ariaMultiline={true}
                         style={{
                           outline: "none",
                           minHeight: "40vh",
@@ -467,10 +486,10 @@ export function VibressStudio({
                     }
                     ErrorBoundary={LexicalErrorBoundary}
                   />
-                  {collaboration ? (
+                  {collaboration && collaborativeProvider ? (
                     <CollaborationPlugin
                       id={collaboration.id}
-                      providerFactory={collaboration.providerFactory}
+                      providerFactory={collaborativeProvider}
                       shouldBootstrap={true}
                       username={collaboration.user.name}
                       cursorColor={

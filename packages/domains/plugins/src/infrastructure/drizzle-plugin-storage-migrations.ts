@@ -34,7 +34,11 @@ function physicalName(manifestId: string, modelKey: string): string {
 
 export class DrizzlePluginStorageMigrationRepository
   implements PluginStorageMigrationRepository, PluginPhysicalMigrationRepository {
-  constructor(private readonly db: () => ReturnType<typeof getDb> = getDb) {}
+  constructor(
+    private readonly db: () => ReturnType<typeof getDb> = getDb,
+    private readonly servingRoles: readonly string[] = [],
+    private readonly provisioningSchema?: string,
+  ) {}
 
   async applyApproved(input: ApprovedPluginCatalogMigration): Promise<PluginMigrationStatus> {
     return this.apply(input);
@@ -48,6 +52,9 @@ export class DrizzlePluginStorageMigrationRepository
     input: ApprovedPluginCatalogMigration,
     physical?: readonly ApprovedPluginPhysicalModel[],
   ): Promise<PluginMigrationStatus> {
+    const table = (name: string) => this.provisioningSchema
+      ? sql`${sql.identifier(this.provisioningSchema)}.${sql.identifier(name)}`
+      : sql.identifier(name);
     return this.db().transaction(async (tx) => {
       // Transaction-scoped PostgreSQL advisory lock is released on COMMIT/ROLLBACK.
       // A stable first key separates this from core/other extension locks.
@@ -117,7 +124,9 @@ export class DrizzlePluginStorageMigrationRepository
                 "PLUGIN_PHYSICAL_SCHEMA_MISSING", "Physical model registration differs",
               );
             }
-            const present = await tx.execute(sql`SELECT to_regclass(${expectedTable}) IS NOT NULL AS present`);
+            const present = await tx.execute(sql`SELECT to_regclass(${this.provisioningSchema
+              ? `${this.provisioningSchema}.${expectedTable}`
+              : expectedTable}) IS NOT NULL AS present`);
             if (present.rows[0]?.present !== true) {
               throw new PluginStorageMigrationError(
                 "PLUGIN_PHYSICAL_SCHEMA_MISSING", "Physical model table is missing",
@@ -181,7 +190,7 @@ export class DrizzlePluginStorageMigrationRepository
         for (const model of physical) {
           const tableName = physicalName(input.manifestId, model.key);
           const columnFragments = [
-            sql`"publication_id" text NOT NULL REFERENCES "publications" ("id") ON DELETE CASCADE`,
+            sql`"publication_id" text NOT NULL REFERENCES ${table("publications")} ("id") ON DELETE CASCADE`,
             sql`"id" text NOT NULL`,
             sql`"version" integer NOT NULL DEFAULT 1 CHECK ("version" > 0)`,
             sql`"created_at" timestamptz NOT NULL DEFAULT now()`,
@@ -193,7 +202,7 @@ export class DrizzlePluginStorageMigrationRepository
             sql`PRIMARY KEY ("publication_id", "id")`,
           ];
           // No IF NOT EXISTS: an unregistered table collision fails closed.
-          await tx.execute(sql`CREATE TABLE ${sql.identifier(tableName)} (${
+          await tx.execute(sql`CREATE TABLE ${table(tableName)} (${
             sql.join(columnFragments, sql`, `)
           })`);
           // Only newly created, empty physical tables are indexed inside this
@@ -203,7 +212,10 @@ export class DrizzlePluginStorageMigrationRepository
             const indexDigest = createHash("sha256").update(field).digest("hex").slice(0, 12);
             const indexName = `${tableName}_i_${indexDigest}`;
             await tx.execute(sql`CREATE INDEX ${sql.identifier(indexName)}
-              ON ${sql.identifier(tableName)} ("publication_id", ${sql.identifier(field)}, "id")`);
+              ON ${table(tableName)} ("publication_id", ${sql.identifier(field)}, "id")`);
+          }
+          for (const role of this.servingRoles) {
+            await tx.execute(sql`GRANT SELECT, INSERT, UPDATE, DELETE ON ${table(tableName)} TO ${sql.identifier(role)}`);
           }
           await tx.insert(pluginPhysicalModels).values({
             pluginId: plugin.id,

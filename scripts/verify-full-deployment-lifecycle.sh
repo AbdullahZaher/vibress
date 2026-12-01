@@ -50,6 +50,7 @@ LOG_LEVEL=info
 POSTGRES_USER=vibress
 POSTGRES_PASSWORD=drill-secure-password-12345
 POSTGRES_APP_PASSWORD=drill-app-password-12345
+POSTGRES_WORKER_PASSWORD=drill-worker-password-54321
 POSTGRES_DB=vibress_drill
 SITE_URL=http://localhost:${DRILL_PORT}
 ADMIN_ORIGIN=http://localhost:${DRILL_PORT}

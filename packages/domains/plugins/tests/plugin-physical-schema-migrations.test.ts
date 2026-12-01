@@ -117,6 +117,47 @@ describe("EXT-203B1 operator-only physical model table creation", () => {
     }
   });
 
+  it("provisions with a distinct non-owner operator and grants data access but not ownership", async () => {
+    const client = await getDbPool().connect();
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 16);
+    const provisioner = "prov_" + suffix;
+    const app = "api_" + suffix;
+    const worker = "worker_" + suffix;
+    let ns: string | undefined;
+    try {
+      ns = await setup(client);
+      for (const role of [provisioner, app, worker]) await client.query(`CREATE ROLE ${role} NOLOGIN`);
+      await client.query(`GRANT USAGE, CREATE ON SCHEMA ${ns} TO ${provisioner}`);
+      await client.query(`GRANT SELECT, UPDATE (status) ON ${ns}.plugins TO ${provisioner}`);
+      await client.query(`GRANT REFERENCES (id) ON ${ns}.publications TO ${provisioner}`);
+      for (const table of ["plugin_schema_migrations", "plugin_storage_models", "plugin_storage_physical_models"]) {
+        await client.query(`GRANT SELECT, INSERT ON ${ns}.${table} TO ${provisioner}`);
+      }
+      await client.query(`GRANT USAGE ON SCHEMA ${ns} TO ${app}, ${worker}`);
+      await client.query(`SET ROLE ${provisioner}`);
+      const repo = new DrizzlePluginStorageMigrationRepository(() => drizzle(client, { schema }), [app, worker], ns);
+      const migration = new PluginPhysicalSchemaMigrationService(repo);
+      expect(await migration.applyApprovedPhysical(approved)).toBe("applied");
+      expect(await migration.applyApprovedPhysical(approved)).toBe("already_applied");
+      const { rows: [record] } = await client.query("SELECT table_name FROM plugin_storage_physical_models");
+      const table = client.escapeIdentifier(record.table_name);
+      await client.query("RESET ROLE");
+      for (const role of [app, worker]) {
+        await client.query(`SET ROLE ${role}`);
+        await expect(client.query(`CREATE TABLE ${ns}.unauthorized (id text)`)).rejects.toMatchObject({ code: "42501" });
+        await expect(client.query(`DROP TABLE ${ns}.${table}`)).rejects.toMatchObject({ code: "42501" });
+        expect((await client.query(`SELECT count(*)::int AS n FROM ${ns}.${table}`)).rows[0]?.n).toBe(0);
+        await client.query("RESET ROLE");
+      }
+    } finally {
+      await client.query("RESET ROLE");
+      await client.query("RESET search_path");
+      if (ns) await client.query(`DROP SCHEMA IF EXISTS ${ns} CASCADE`);
+      for (const role of [provisioner, app, worker]) await client.query(`DROP ROLE IF EXISTS ${role}`);
+      client.release();
+    }
+  });
+
   it("rolls back all DDL, reservations and the ledger on a later collision", async () => {
     const client = await getDbPool().connect();
     let ns: string | undefined;

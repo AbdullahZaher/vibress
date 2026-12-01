@@ -277,6 +277,48 @@ test.describe("Post Feature Image & Body Collaboration Isolation Suite", () => {
     await context.close();
   });
 
+  test("a delayed authoritative room sync never exposes a speculative editable draft", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    let allowSync: () => void = () => {};
+    const released = new Promise<void>((resolve) => { allowSync = resolve; });
+    let receivedSync: () => void = () => {};
+    const waiting = new Promise<void>((resolve) => { receivedSync = resolve; });
+    await page.routeWebSocket("**/collaboration/ws?**", (client) => {
+      const server = client.connectToServer();
+      server.onMessage((frame) => {
+        if (typeof frame === "string" && frame.startsWith("{") && JSON.parse(frame).type === "sync-done") {
+          receivedSync();
+          void released.then(() => client.send(frame));
+        } else {
+          client.send(frame);
+        }
+      });
+    });
+    try {
+      await loginUser(page);
+      await page.goto(`http://localhost:7777/admin/posts/${TARGET_POST_ID}`);
+      await waiting;
+      const editor = page.locator(".vibress-studio-content");
+      await expect(editor).toBeVisible();
+      // Exceed the old 2.5 s optimistic-ready timer without ever
+      // acknowledging room state. Browser input must still be disabled.
+      await page.waitForTimeout(2800);
+      await expect(editor).not.toBeEditable();
+      allowSync();
+      await expect(editor).toBeEditable();
+      const marker = `INITIAL_SYNC_PRESERVES_TEXT_${Date.now()}`;
+      await editor.locator("p").first().click();
+      await page.keyboard.press("Home");
+      await page.keyboard.insertText(` ${marker} `);
+      await expect(editor).toContainText(marker);
+      expect((await editor.textContent() || "").trim().split(/\s+/).length).toBeGreaterThan(2000);
+    } finally {
+      allowSync();
+      await context.close();
+    }
+  });
+
   // ============================================================
   // TEST B: User A edits body while User B changes Feature Image
   // ============================================================

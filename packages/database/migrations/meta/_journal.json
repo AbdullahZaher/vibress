@@ -463,6 +463,13 @@
       "when": 1794900000013,
       "tag": "0066_platform_visual_cloud_installation_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794900000014,
+      "tag": "0067_storage_active_configuration",
+      "breakpoints": true
     }
   ]
 }

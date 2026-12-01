@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
+import { storageService } from "../services";
 import crypto from "node:crypto";
 import Fastify, { FastifyInstance } from "fastify";
 import { storageRoutes } from "../routes/storage";
 import { DrizzleStorageRepository } from "@vibress/storage-domain";
 import { getDb, users } from "@vibress/database";
 import {
-  defaultStorageRegistry,
   StorageCapabilities,
   StorageProvider,
 } from "@vibress/storage-core";
@@ -449,8 +449,7 @@ describe("API Security — F-009 upload completion bounds and signature verifica
     await app.register(storageRoutes);
     await app.ready();
 
-    defaultStorageRegistry.register(readable);
-    defaultStorageRegistry.register(headOnly);
+
   });
 
   beforeEach(() => {
@@ -459,13 +458,11 @@ describe("API Security — F-009 upload completion bounds and signature verifica
     readable.objectHead = null;
     readable.deleted = [];
     headOnly.deleted = [];
-    defaultStorageRegistry.setActiveProvider(readable.name);
+    vi.spyOn(storageService, "resolveSessionProvider").mockResolvedValue(readable);
   });
 
   afterAll(async () => {
-    defaultStorageRegistry.setActiveProvider("local");
-    defaultStorageRegistry.unregister(readable.name);
-    defaultStorageRegistry.unregister(headOnly.name);
+    vi.restoreAllMocks();
     await app.close();
   });
 
@@ -537,7 +534,7 @@ describe("API Security — F-009 upload completion bounds and signature verifica
   });
 
   it("fails closed when the provider cannot read the object for verification", async () => {
-    defaultStorageRegistry.setActiveProvider(headOnly.name);
+    vi.mocked(storageService.resolveSessionProvider).mockResolvedValue(headOnly);
     const session = await createDirectSession({
       expectedSize: 1000,
       assetType: "image",

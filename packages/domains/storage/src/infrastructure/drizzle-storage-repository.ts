@@ -1,9 +1,10 @@
 import {
   getDb,
+  mediaAssets,
   storageConfigurations,
   uploadSessions,
 } from "@vibress/database";
-import { eq, desc, count } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { StorageError } from "@vibress/storage-core";
 import {
   StorageConfiguration,
@@ -14,6 +15,15 @@ import {
 import crypto from "node:crypto";
 
 export class DrizzleStorageRepository {
+  /** Called inside a transaction. The advisory key is scoped to this database. */
+  async lockRouting(mode: "shared" | "exclusive"): Promise<void> {
+    if (mode === "shared") {
+      await getDb().execute(sql`SELECT pg_advisory_xact_lock_shared(1929389, 1)`);
+    } else {
+      await getDb().execute(sql`SELECT pg_advisory_xact_lock(1929389, 1)`);
+    }
+  }
+
   async listConfigurations(): Promise<StorageConfiguration[]> {
     const db = getDb();
     const rows = await db
@@ -45,8 +55,11 @@ export class DrizzleStorageRepository {
       .select()
       .from(storageConfigurations)
       .where(eq(storageConfigurations.isActive, true))
-      .limit(1);
+      .limit(2);
 
+    if (rows.length > 1) {
+      throw new StorageError("Multiple active storage configurations", "STORAGE_CONFIGURATION_INVALID");
+    }
     const row = rows[0];
     if (!row) return null;
     return this.mapConfigToDomain(row);
@@ -97,7 +110,8 @@ export class DrizzleStorageRepository {
     const now = new Date();
 
     const updatePayload: Record<string, unknown> = {
-      updatedAt: now,
+      updatedAt: sql`greatest(${now.toISOString()}::timestamptz,
+        ${storageConfigurations.updatedAt} + interval '1 millisecond')`,
     };
 
     if (data.name !== undefined) updatePayload.name = data.name;
@@ -127,15 +141,18 @@ export class DrizzleStorageRepository {
     const db = getDb();
     const now = new Date();
 
-    // Deactivate all first
-    await db
-      .update(storageConfigurations)
-      .set({ isActive: false, updatedAt: now });
+    await db.update(storageConfigurations)
+      .set({ isActive: false })
+      .where(eq(storageConfigurations.isActive, true));
 
     // Activate target
     const [row] = await db
       .update(storageConfigurations)
-      .set({ isActive: true, updatedAt: now })
+      .set({
+        isActive: true,
+        updatedAt: sql`greatest(${now.toISOString()}::timestamptz,
+          ${storageConfigurations.updatedAt} + interval '1 millisecond')`,
+      })
       .where(eq(storageConfigurations.id, id))
       .returning();
 
@@ -144,31 +161,26 @@ export class DrizzleStorageRepository {
     return this.mapConfigToDomain(row);
   }
 
+  async configurationInUse(id: string): Promise<boolean> {
+    const [references] = (await getDb().execute(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM ${uploadSessions} WHERE ${uploadSessions.storageConfigurationId} = ${id}
+      ) OR EXISTS (
+        SELECT 1 FROM ${mediaAssets} WHERE ${mediaAssets.storageProvider} = ${id}
+      ) AS present
+    `)).rows;
+    return references?.present === true;
+  }
+
   async deleteConfiguration(id: string): Promise<void> {
-    const db = getDb();
-
-    // Check if references exist in upload_sessions or media_assets
-    const sessionCount = await db
-      .select({ totalCount: count() })
-      .from(uploadSessions)
-      .where(eq(uploadSessions.storageConfigurationId, id));
-
-    if ((sessionCount[0]?.totalCount || 0) > 0) {
-      throw new StorageError(
-        `Storage configuration '${id}' is in use by active upload sessions`,
-        "STORAGE_PROVIDER_IN_USE",
-      );
-    }
-
-    await db
-      .delete(storageConfigurations)
-      .where(eq(storageConfigurations.id, id));
+    await getDb().delete(storageConfigurations).where(eq(storageConfigurations.id, id));
   }
 
   // Upload Session methods
   async createUploadSession(data: {
     id?: string;
     actorId: string;
+    publicationId?: string | null;
     storageConfigurationId?: string | null;
     storageKey: string;
     originalFilename: string;
@@ -185,6 +197,7 @@ export class DrizzleStorageRepository {
     const insertPayload = {
       id,
       actorId: data.actorId,
+      publicationId: data.publicationId ?? null,
       storageConfigurationId: data.storageConfigurationId || null,
       storageKey: data.storageKey,
       originalFilename: data.originalFilename,
@@ -263,6 +276,7 @@ export class DrizzleStorageRepository {
     return {
       id: row.id,
       actorId: row.actorId,
+      publicationId: row.publicationId,
       storageConfigurationId: row.storageConfigurationId,
       storageKey: row.storageKey,
       originalFilename: row.originalFilename,

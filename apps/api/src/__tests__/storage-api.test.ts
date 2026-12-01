@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { buildApp } from "../main";
 import { FastifyInstance } from "fastify";
 import {
@@ -6,7 +6,7 @@ import {
   LocalStorageProvider,
 } from "@vibress/storage-core";
 import { S3StorageProvider } from "@vibress/storage-s3";
-import { mediaService } from "../services";
+import { mediaService, storageService } from "../services";
 
 describe("Storage Configuration & Multi-Provider Integration", () => {
   let app: FastifyInstance;
@@ -17,6 +17,7 @@ describe("Storage Configuration & Multi-Provider Integration", () => {
   });
 
   afterAll(async () => {
+    vi.restoreAllMocks();
     await app.close();
   });
 
@@ -43,7 +44,8 @@ describe("Storage Configuration & Multi-Provider Integration", () => {
       secretAccessKey: "minioadmin",
       forcePathStyle: true,
     });
-    defaultStorageRegistry.register(minioProvider);
+    const resolve = vi.spyOn(storageService, "resolveAssetProvider");
+    resolve.mockImplementation(async (name) => name === minioProvider.name ? minioProvider : localProvider);
 
     // Asset A on local
     const assetA = await mediaService.uploadMedia({
@@ -57,7 +59,8 @@ describe("Storage Configuration & Multi-Provider Integration", () => {
     expect(assetA.storageProvider).toBe("local");
 
     // Switch active to MinIO
-    defaultStorageRegistry.setActiveProvider(minioProvider.name);
+    const route = vi.spyOn(storageService, "withActiveProvider")
+      .mockImplementation((write) => write(minioProvider, minioProvider.name));
 
     // Asset B on MinIO
     const assetB = await mediaService.uploadMedia({
@@ -76,7 +79,7 @@ describe("Storage Configuration & Multi-Provider Integration", () => {
     // Verify Asset B (MinIO) deletes via MinIO provider
     await mediaService.deleteMedia(assetB.id);
 
-    // Revert active provider to local
-    defaultStorageRegistry.setActiveProvider("local");
+    route.mockRestore();
+    resolve.mockRestore();
   });
 });

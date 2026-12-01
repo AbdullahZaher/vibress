@@ -134,10 +134,31 @@ describe("least-privilege runtime role", () => {
     ).rejects.toMatchObject({ code: "42501" });
   });
 
-  it("can create and drop its own plugin storage table", async () => {
-    await runtime.query(
-      'CREATE TABLE "runtime_role_probe" ("id" text PRIMARY KEY)',
-    );
-    await runtime.query('DROP TABLE "runtime_role_probe"');
+  it("cannot create public schema objects or call privileged operator functions", async () => {
+    await expect(runtime.query(
+      'CREATE TABLE public."runtime_role_probe" ("id" text PRIMARY KEY)',
+    )).rejects.toMatchObject({ code: "42501" });
+    const { rows: [privileges] } = await runtime.query(`
+      SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS ddl,
+             has_function_privilege(current_user,
+               'public.platform_schema_submit_plan(text,text,text,text)', 'EXECUTE') AS operator,
+             has_function_privilege(current_user, 'public.similarity(text,text)', 'EXECUTE') AS search,
+             has_table_privilege(current_user, 'public.plugin_schema_migrations', 'INSERT') AS write_ledger
+    `);
+    expect(privileges).toEqual({ ddl: false, operator: false, search: true, write_ledger: false });
+  });
+
+  it("reapplies the same policy without restoring a historical direct grant", async () => {
+    const role = owner.escapeIdentifier(roleName);
+    await owner.query(`GRANT CREATE ON SCHEMA public TO ${role}`);
+    await owner.query(`GRANT EXECUTE ON FUNCTION public.platform_schema_submit_plan(text,text,text,text) TO ${role}`);
+    await provisionRuntimeRole(owner, { roleName, password });
+    await provisionRuntimeRole(owner, { roleName, password });
+    const { rows: [privileges] } = await runtime.query(`
+      SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS ddl,
+             has_function_privilege(current_user,
+               'public.platform_schema_submit_plan(text,text,text,text)', 'EXECUTE') AS operator
+    `);
+    expect(privileges).toEqual({ ddl: false, operator: false });
   });
 });

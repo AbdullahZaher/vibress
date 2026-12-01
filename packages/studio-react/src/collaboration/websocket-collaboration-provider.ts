@@ -23,7 +23,6 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
   >();
   private reconnectAttempts = 0;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
-  private syncTimeout: ReturnType<typeof setTimeout> | null = null;
   private synced = false;
   private isDestroyed = false;
   private manualDisconnect = false;
@@ -166,6 +165,7 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
       const socket = new WebSocket(url.toString());
       socket.binaryType = "arraybuffer";
       this.ws = socket;
+      let initialGeneration: { epoch: number; id: string } | null = null;
 
       socket.onopen = () => {
         if (this.ws !== socket) return;
@@ -174,14 +174,6 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
         this.handshakeAcked = false;
         this.broadcastAwareness();
         this.emit("status", [{ status: "connected" }]);
-        if (this.syncTimeout) clearTimeout(this.syncTimeout);
-        // UI-only sync indicator: never enables sending binary updates (handshakeAcked gates that).
-        this.syncTimeout = setTimeout(() => {
-          if (this.ws === socket && !this.synced && !this.isFencedOut) {
-            this.synced = true;
-            this.emit("sync", [true]);
-          }
-        }, 2500);
       };
 
       socket.onmessage = (event: MessageEvent) => {
@@ -226,40 +218,26 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
                 this.disconnect();
                 return;
               }
-              this.currentEpoch = incomingEpoch;
-              if (incomingGen) {
-                this.currentGenerationId = incomingGen;
+              if (incomingGen && Number.isSafeInteger(incomingEpoch) && incomingEpoch > 0) {
+                initialGeneration = { epoch: incomingEpoch, id: incomingGen };
               }
             } else if (parsed.type === "sync-done") {
-              if (typeof parsed.epoch === "number") {
-                this.currentEpoch = parsed.epoch;
-                this.boundEpoch = parsed.epoch;
-              }
-              if (typeof parsed.generationId === "string") {
-                this.currentGenerationId = parsed.generationId;
-                this.boundGenerationId = parsed.generationId;
-              }
-              if (this.syncTimeout) {
-                clearTimeout(this.syncTimeout);
-                this.syncTimeout = null;
-              }
-              // Complete server-enforced generation handshake BEFORE enabling local writes
-              if (
-                socket.readyState === WebSocket.OPEN &&
-                typeof parsed.generationId === "string" &&
-                typeof parsed.challengeNonce === "string"
-              ) {
-                socket.send(
-                  JSON.stringify({
-                    type: "ack-sync",
-                    epoch: this.currentEpoch,
-                    generationId: parsed.generationId,
-                    challengeNonce: parsed.challengeNonce,
-                    clientId: this.doc.clientID,
-                  }),
-                );
-                this.handshakeAcked = true;
-              }
+              if (this.handshakeAcked || !initialGeneration ||
+                  parsed.epoch !== initialGeneration.epoch || parsed.generationId !== initialGeneration.id ||
+                  typeof parsed.challengeNonce !== "string" || !parsed.challengeNonce ||
+                  socket.readyState !== WebSocket.OPEN) return;
+              // Lexical's sync listener can bootstrap editor state. Never fire
+              // it on a timer or before receiving the authoritative room state.
+              socket.send(JSON.stringify({
+                type: "ack-sync",
+                epoch: initialGeneration.epoch,
+                generationId: initialGeneration.id,
+                challengeNonce: parsed.challengeNonce,
+                clientId: this.doc.clientID,
+              }));
+              this.currentEpoch = this.boundEpoch = initialGeneration.epoch;
+              this.currentGenerationId = this.boundGenerationId = initialGeneration.id;
+              this.handshakeAcked = true;
               this.synced = true;
               this.emit("sync", [true]);
               // Flush only the delta the server lacks (server state vector) so reconnect flushes
@@ -310,14 +288,10 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
       };
 
       socket.onclose = (event: CloseEvent) => {
-        if (this.ws === socket) {
-          this.ws = null;
-        }
-        if (this.syncTimeout) {
-          clearTimeout(this.syncTimeout);
-          this.syncTimeout = null;
-        }
+        if (this.ws !== socket) return;
+        this.ws = null;
         this.synced = false;
+        this.handshakeAcked = false;
         this.emit("status", [{ status: "disconnected" }]);
         this.emit("sync", [false]);
 
@@ -387,11 +361,8 @@ export class WebSocketCollaborationProvider implements CollaborationProvider {
 
   public disconnect(): void {
     this.manualDisconnect = true;
-    if (this.syncTimeout) {
-      clearTimeout(this.syncTimeout);
-      this.syncTimeout = null;
-    }
     this.synced = false;
+    this.handshakeAcked = false;
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;

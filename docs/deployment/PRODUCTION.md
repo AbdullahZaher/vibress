@@ -52,7 +52,8 @@ required variable is missing or insecure, the process halts immediately with
 | :------------------------------ | :------: | :----------------------------------------------------------------- |
 | `NODE_ENV`                      |   Yes    | Must be set to `production`.                                       |
 | `POSTGRES_PASSWORD`             |   Yes    | Strong database password (no default).                             |
-| `POSTGRES_APP_PASSWORD`         |   Yes    | Password for the least-privilege `api`/`worker` database role.     |
+| `POSTGRES_APP_PASSWORD`         |   Yes    | Password for the non-owner API database login.                    |
+| `POSTGRES_WORKER_PASSWORD`      |   Yes    | Distinct password for the non-owner Worker database login.        |
 | `VIBRESS_ENCRYPTION_KEY`        |   Yes    | 32-byte hex string for AES-256-GCM field encryption.               |
 | `NEWSLETTER_UNSUBSCRIBE_SECRET` |   Yes    | 32-byte hex secret for cryptographic unsubscribe tokens.           |
 | `STRIPE_SECRET_KEY`             | Optional | Live Stripe API secret key (`sk_live_...`).                        |
@@ -67,17 +68,40 @@ required variable is missing or insecure, the process halts immediately with
 
 ## 3. Database Deployment & Migration Safety
 
-- **Database Version:** PostgreSQL 16+ with extensions: `pg_trgm`, `btree_gin`,
-  `uuid-ossp`.
-- **Migration Strategy:** All 37 schema migrations (0000 to 0036) are strictly
-  additive and backwards-compatible. Rolling container replacement does not
-  cause schema lock conflicts.
+- **Database Version:** PostgreSQL 16 with the `pg_trgm` extension used by Core search. Review any additional application-visible extensions before provisioning the runtime logins.
+- **Upgrade order:** Back up and quiesce writers, set a distinct Worker role and password, migrate as the schema owner, and restart only after both non-owner runtime roles are provisioned. The storage migration rejects multiple active destinations rather than guessing. A simultaneous old/new replica rollout is not supported by this runbook.
 - **Execution:**
   ```bash
   docker compose -f compose.prod.yml run --rm migrate
   ```
 
 ---
+
+### Offline plugin schema provisioning
+
+The API and Worker cannot create or own plugin tables. Apply signed physical
+plugin migration plans from a separate operator session, with all serving
+replicas stopped and a verified backup, through `scripts/plugins/apply-migration-plan.ts`.
+Set `VIBRESS_PLUGIN_PROVISION_DATABASE_URL` and `VIBRESS_PLUGIN_PROVISION_ROLE`
+only in that session. The DBA provisions a separate, non-owner login without
+role memberships or database-wide CREATE. Its contract is USAGE and CREATE on
+`public`, SELECT and a column-level UPDATE grant on `plugins.status` (required
+for the lifecycle row lock), REFERENCES on `publications.id`, and SELECT/INSERT
+on the three plugin migration/model ledgers. It owns only the physical tables
+it creates. The CLI grants table DML to the configured API and Worker logins
+in the same transaction. Do not provide this login to either runtime service.
+Existing ledgered physical tables owned by the old API login are transferred to
+the schema owner during provisioning; unexpected ownership fails the upgrade.
+
+### Media routing and rollback
+
+The committed active storage configuration routes new writes. With no active
+configuration, the default is local. To roll back from S3 to local, activate a
+local configuration; do not delete the old one. Existing assets keep their
+stored provider, and presigned and multipart sessions keep their provider and
+publication across activation. Legacy unbound sessions must be restarted.
+Related credentials can rotate, but a referenced destination cannot be deleted
+or moved to another bucket. Provider errors do not retry an upload on local disk.
 
 ## 4. Disaster Recovery & Backup Runbook
 

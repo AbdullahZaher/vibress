@@ -20,7 +20,6 @@ import {
   validateMediaMetadata,
 } from "@vibress/media";
 import {
-  defaultStorageRegistry,
   hasObjectBufferSupport,
   StorageProvider,
 } from "@vibress/storage-core";
@@ -432,50 +431,44 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
-      const caps = activeProvider.getCapabilities();
+      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId) => {
+        if (!storageConfigurationId || !provider.getCapabilities().directUpload || !provider.createSignedUploadUrl) {
+          return { unsupported: provider.name } as const;
+        }
 
-      if (
-        !caps.directUpload ||
-        typeof activeProvider.createSignedUploadUrl !== "function"
-      ) {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_CAPABILITY_NOT_SUPPORTED",
-              message: `Active storage provider '${activeProvider.name}' does not support direct signed uploads. Use standard API upload.`,
-              requestId: req.id,
-            },
-          ],
+        const storageKey = `media/${crypto.randomUUID()}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const signed = await provider.createSignedUploadUrl({
+          key: storageKey,
+          contentType: inputData.declaredMime,
+          expiresInSeconds: 900,
         });
+        const session = await storageRepoOf(storageService).createUploadSession({
+          actorId: req.user!.id,
+          publicationId: req.publicationContext?.publicationId || "pub_default",
+          storageConfigurationId,
+          storageKey,
+          originalFilename: inputData.originalFilename,
+          declaredMime: inputData.declaredMime,
+          expectedSize: inputData.expectedSize,
+          assetType: inputData.assetType,
+          expiresAt: signed.expiresAt,
+        });
+        return { payload: {
+          uploadSessionId: session.id,
+          uploadUrl: signed.uploadUrl,
+          storageKey: signed.key,
+          headers: signed.headers,
+          expiresAt: signed.expiresAt,
+        } } as const;
+      });
+      if (!result.payload) {
+        return reply.status(400).send({ errors: [{
+          code: "STORAGE_CAPABILITY_NOT_SUPPORTED",
+          message: `Active storage provider '${result.unsupported}' does not support direct signed uploads. Use standard API upload.`,
+          requestId: req.id,
+        }] });
       }
-
-      const assetId = crypto.randomUUID();
-      const storageKey = `media/${assetId}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-
-      const signedResult = await activeProvider.createSignedUploadUrl({
-        key: storageKey,
-        contentType: inputData.declaredMime,
-        expiresInSeconds: 900,
-      });
-
-      const session = await storageRepoOf(storageService).createUploadSession({
-        actorId: req.user!.id,
-        storageKey,
-        originalFilename: inputData.originalFilename,
-        declaredMime: inputData.declaredMime,
-        expectedSize: inputData.expectedSize,
-        assetType: inputData.assetType,
-        expiresAt: signedResult.expiresAt,
-      });
-
-      return reply.status(201).send({
-        uploadSessionId: session.id,
-        uploadUrl: signedResult.uploadUrl,
-        storageKey: signedResult.key,
-        headers: signedResult.headers,
-        expiresAt: signedResult.expiresAt,
-      });
+      return reply.status(201).send(result.payload);
     },
   });
 
@@ -551,7 +544,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
+      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
+      if (!activeProvider) {
+        return reply.status(409).send({ errors: [{
+          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
+          message: "This upload has no verifiable storage destination. Start a new upload.",
+          requestId: req.id,
+        }] });
+      }
       const head = activeProvider.headObject
         ? await activeProvider.headObject(session.storageKey)
         : null;
@@ -684,49 +684,44 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
-      const caps = activeProvider.getCapabilities();
-
-      if (
-        !caps.multipartUpload ||
-        typeof activeProvider.createMultipartUpload !== "function"
-      ) {
-        return reply.status(400).send({
-          errors: [
-            {
-              code: "STORAGE_CAPABILITY_NOT_SUPPORTED",
-              message: `Active storage provider '${activeProvider.name}' does not support multipart upload.`,
-              requestId: req.id,
-            },
-          ],
-        });
-      }
-
       const inputData = parseResult.data;
-      const assetId = crypto.randomUUID();
-      const storageKey = `media/${assetId}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const result = await storageService.withActiveProvider(async (provider, storageConfigurationId) => {
+        if (!storageConfigurationId || !provider.getCapabilities().multipartUpload || !provider.createMultipartUpload) {
+          return { unsupported: provider.name } as const;
+        }
 
-      const multipartRes = await activeProvider.createMultipartUpload({
-        key: storageKey,
-        contentType: inputData.declaredMime,
+        const storageKey = `media/${crypto.randomUUID()}/${inputData.originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { uploadId } = await provider.createMultipartUpload({
+          key: storageKey,
+          contentType: inputData.declaredMime,
+        });
+        try {
+          const session = await storageRepoOf(storageService).createUploadSession({
+            actorId: req.user!.id,
+            publicationId: req.publicationContext?.publicationId || "pub_default",
+            storageConfigurationId,
+            storageKey,
+            originalFilename: inputData.originalFilename,
+            declaredMime: inputData.declaredMime,
+            expectedSize: inputData.expectedSize,
+            assetType: inputData.assetType,
+            expiresAt: new Date(Date.now() + 86400 * 1000),
+            multipartUploadId: uploadId,
+          });
+          return { payload: { uploadSessionId: session.id, uploadId, storageKey } } as const;
+        } catch (error) {
+          await provider.abortMultipartUpload?.({ key: storageKey, uploadId }).catch(() => {});
+          throw error;
+        }
       });
-
-      const session = await storageRepoOf(storageService).createUploadSession({
-        actorId: req.user!.id,
-        storageKey,
-        originalFilename: inputData.originalFilename,
-        declaredMime: inputData.declaredMime,
-        expectedSize: inputData.expectedSize,
-        assetType: inputData.assetType,
-        expiresAt: new Date(Date.now() + 86400 * 1000), // 24 hour expiry for multipart
-        multipartUploadId: multipartRes.uploadId,
-      });
-
-      return reply.status(201).send({
-        uploadSessionId: session.id,
-        uploadId: multipartRes.uploadId,
-        storageKey,
-      });
+      if (!result.payload) {
+        return reply.status(400).send({ errors: [{
+          code: "STORAGE_CAPABILITY_NOT_SUPPORTED",
+          message: `Active storage provider '${result.unsupported}' does not support multipart upload.`,
+          requestId: req.id,
+        }] });
+      }
+      return reply.status(201).send(result.payload);
     },
   });
 
@@ -780,7 +775,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
+      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
+      if (!activeProvider) {
+        return reply.status(409).send({ errors: [{
+          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
+          message: "This upload has no verifiable storage destination. Start a new upload.",
+          requestId: req.id,
+        }] });
+      }
       if (typeof activeProvider.getSignedPartUrl !== "function") {
         return reply.status(400).send({
           errors: [
@@ -878,7 +880,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
+      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
+      if (!activeProvider) {
+        return reply.status(409).send({ errors: [{
+          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
+          message: "This upload has no verifiable storage destination. Start a new upload.",
+          requestId: req.id,
+        }] });
+      }
       if (typeof activeProvider.completeMultipartUpload !== "function") {
         return reply.status(400).send({
           errors: [
@@ -1022,7 +1031,14 @@ export async function storageRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const activeProvider = defaultStorageRegistry.getActiveProvider();
+      const activeProvider = await storageService.resolveSessionProvider(session, req.publicationContext?.publicationId || "pub_default");
+      if (!activeProvider) {
+        return reply.status(409).send({ errors: [{
+          code: "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE",
+          message: "This upload has no verifiable storage destination. Start a new upload.",
+          requestId: req.id,
+        }] });
+      }
       if (typeof activeProvider.abortMultipartUpload === "function") {
         await activeProvider
           .abortMultipartUpload({

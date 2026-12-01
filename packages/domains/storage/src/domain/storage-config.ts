@@ -44,6 +44,7 @@ export interface UpdateStorageConfigurationData {
 export interface UploadSession {
   id: string;
   actorId: string;
+  publicationId?: string | null;
   storageConfigurationId?: string | null;
   storageKey: string;
   originalFilename: string;
