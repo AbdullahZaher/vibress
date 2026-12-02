@@ -11,6 +11,7 @@ source=$(lookup "$source_env" COMPOSE_PROJECT_NAME)
 target=$(lookup "$target_env" COMPOSE_PROJECT_NAME)
 [[ $source =~ ^vibress-readiness-[a-z0-9-]+$ && $target == "$source-dr" ]] || exit 2
 source_cmd=(docker compose -p "$source" --env-file "$source_env" -f compose.prod.yml -f scripts/platform/readiness/compose.yml)
+if [[ -r $dir/images.yml ]]; then source_cmd+=(-f "$dir/images.yml"); fi
 target_cmd=(docker compose -p "$target" --env-file "$target_env" -f compose.prod.yml -f scripts/platform/readiness/compose.yml -f "$dir/recovery-images.yml")
 # Optional isolated-fixture IPAM overlays, never use project discovery or global cleanup.
 if [[ -r $dir/network-ipam.yml ]]; then source_cmd+=(-f "$dir/network-ipam.yml"); fi
@@ -103,7 +104,7 @@ SQL
 checkpoint=$(date +%s)
 pg "$source" -c 'SELECT clock_timestamp();' > "$out/checkpoint.txt"
 docker exec "$source-postgres-1" pg_dump -U vibress -d vibress --format=custom > "$out/site.pgdump"
-media_key=$(docker exec "$source-s3-1" mc find local/readiness-media --name readiness-fixture.pdf | awk 'NR==1{sub(/^local\/readiness-media\//, ""); print}')
+media_key=$(docker exec "$source-s3-1" mc find local/readiness-media --name readiness-fixture.pdf | awk '/^local\/readiness-media\/media\/[a-z0-9-]+\/readiness-fixture\.pdf$/{sub(/^local\/readiness-media\//, ""); print; exit}')
 [[ $media_key =~ ^media/[a-z0-9-]+/readiness-fixture\.pdf$ ]]
 docker exec "$source-s3-1" mc cat "local/readiness-media/$media_key" > "$out/media.pdf"
 docker run --rm --network none -v "${source}_vibress_content:/content:ro" postgres:16-alpine tar -C /content -cf - . > "$out/content.tar"
