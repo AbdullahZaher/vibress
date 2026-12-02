@@ -114,7 +114,7 @@ export function runDoctor(installDir: string): DoctorReport {
     const missing = required.filter((k) => !env[k]);
     checks.push({
       name: 'env-config',
-      status: missing.length === 0 ? (mode <= 0o600 ? 'pass' : 'warn') : 'fail',
+      status: missing.length === 0 ? ((mode & 0o077) === 0 ? 'pass' : 'warn') : 'fail',
       detail:
         missing.length > 0
           ? `missing required keys: ${missing.join(', ')}`

@@ -195,19 +195,40 @@ if [ "$VERIFY_SIGNATURES" = "true" ]; then
   fi
 fi
 
-# 6. Extract verified distribution bundle and verify compose.dist.yml SHA-256 binding
+# 6. Verify distribution bundle against signed descriptor BEFORE extracting, then verify compose.dist.yml
 if [ -n "$BUNDLE_DIR" ] && [ -f "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz" ]; then
-  tar -xzf "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz" -C "$INSTALL_DIR"
+  BUNDLE_TARBALL="${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz"
+  if [ -n "$MANIFEST_FILE" ]; then
+    EXPECTED_BUNDLE_SHA="$(sed -n 's/.*"distBundleSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+    if [ -z "$EXPECTED_BUNDLE_SHA" ]; then
+      echo "Signed release descriptor is missing required distBundleSha256." >&2
+      exit 1
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+      ACTUAL_BUNDLE_SHA="sha256:$(sha256sum "$BUNDLE_TARBALL" | awk '{print $1}')"
+    else
+      ACTUAL_BUNDLE_SHA="sha256:$(shasum -a 256 "$BUNDLE_TARBALL" | awk '{print $1}')"
+    fi
+    if [ "$ACTUAL_BUNDLE_SHA" != "$EXPECTED_BUNDLE_SHA" ]; then
+      echo "Distribution bundle SHA-256 mismatch ($ACTUAL_BUNDLE_SHA != $EXPECTED_BUNDLE_SHA)" >&2
+      exit 1
+    fi
+  fi
+  tar -xzf "$BUNDLE_TARBALL" -C "$INSTALL_DIR"
 fi
 
 if [ -n "$MANIFEST_FILE" ] && [ -f "${INSTALL_DIR}/compose.dist.yml" ]; then
   EXPECTED_COMPOSE_SHA="$(sed -n 's/.*"composeSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+  if [ -z "$EXPECTED_COMPOSE_SHA" ]; then
+    echo "Signed release descriptor is missing required composeSha256." >&2
+    exit 1
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
     ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
   else
     ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
   fi
-  if [ -n "$EXPECTED_COMPOSE_SHA" ] && [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
+  if [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
     echo "compose.dist.yml SHA-256 mismatch ($ACTUAL_COMPOSE_SHA != $EXPECTED_COMPOSE_SHA)" >&2
     exit 1
   fi

@@ -28,18 +28,30 @@ test('builds and verifies cryptographically bound release descriptor', (t) => {
   const sbomPath = path.join(dir, 'supply-chain-evidence.json');
   fs.writeFileSync(sbomPath, JSON.stringify({ schemaVersion: 1, revision: REV }));
 
+  const bundlePath = path.join(dir, 'vibress-dist-v1.2.0.tar.gz');
+  fs.writeFileSync(bundlePath, 'fake-tarball-content');
+
   const desc = buildReleaseDescriptor({
     planPath,
     sbomEvidencePath: sbomPath,
     composePath,
     releaseTag: 'v1.2.0',
     readBackDigests: readBack,
+    bundlePath,
   });
   const descPath = path.join(dir, 'vibress-release-descriptor.json');
   fs.writeFileSync(descPath, JSON.stringify(desc, null, 2));
 
-  const verified = verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0' });
+  const verified = verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0', bundlePath });
   assert.equal(verified.images.api, readBack.api);
+  assert.equal(verified.distBundleSha256, desc.distBundleSha256);
+
+  // Tamper bundle -> must fail closed
+  fs.writeFileSync(bundlePath, 'tampered-tarball-content');
+  assert.throws(
+    () => verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0', bundlePath }),
+    /distribution bundle SHA-256 mismatch/,
+  );
 
   // Tamper compose.dist.yml -> must fail closed
   fs.writeFileSync(composePath, 'services:\n  api:\n    image: evil:latest\n');

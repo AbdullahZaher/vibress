@@ -97,10 +97,14 @@ TARGET_FILE_TMP="${TARGET_FILE}.tmp.$$"
 
 mkdir -p "${BACKUP_DIR}"
 
+PG_TMP_ENV=""
 # Ensure temporary files are cleaned up on error or interruption
 cleanup() {
   if [ -f "${TARGET_FILE_TMP}" ]; then
     rm -f "${TARGET_FILE_TMP}"
+  fi
+  if [ -n "${PG_TMP_ENV}" ] && [ -f "${PG_TMP_ENV}" ]; then
+    rm -f "${PG_TMP_ENV}"
   fi
 }
 trap cleanup EXIT ERR INT TERM
@@ -236,8 +240,9 @@ elif [ "${BACKUP_MODE}" = "host" ]; then
       | gzip -c > "${TARGET_FILE_TMP}"
   elif command -v docker >/dev/null 2>&1; then
     echo "Running pg_dump via ephemeral postgres container targeting ${POSTGRES_HOST}..."
-    PG_TMP_ENV="/tmp/.pg_env_$$.tmp"
-    (umask 077 && printf 'PGPASSWORD=%s\n' "${PG_PASSWORD}" > "${PG_TMP_ENV}")
+    PG_TMP_ENV="$(mktemp "${TMPDIR:-/tmp}/.pg_env.XXXXXX")"
+    chmod 600 "${PG_TMP_ENV}"
+    printf 'PGPASSWORD=%s\n' "${PG_PASSWORD}" > "${PG_TMP_ENV}"
     docker run --rm --network host \
       --env-file "${PG_TMP_ENV}" \
       postgres:16-alpine \

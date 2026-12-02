@@ -82,14 +82,15 @@ jobs:
           APPROVED_SHA: ${{ vars.GHCR_APPROVED_SHA }}
           ENVIRONMENT_SHA: ${{ vars.GHCR_ENVIRONMENT_APPROVED_SHA }}
           GHCR_PUBLISH_ENABLED: ${{ vars.GHCR_PUBLISH_ENABLED }}
+          VIBRESS_RELEASE_TRUST_FILE: ${{ vars.VIBRESS_RELEASE_TRUST_FILE }}
+          VIBRESS_RELEASE_TRUST_SHA256: ${{ vars.VIBRESS_RELEASE_TRUST_SHA256 }}
+          VIBRESS_RELEASE_EVIDENCE_DIR: ${{ vars.VIBRESS_RELEASE_EVIDENCE_DIR }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           DRY_RUN: "false"
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node scripts/ghcr-publish-admission.mjs admit
-          if [ -n "${VIBRESS_RELEASE_TRUST_FILE:-}" ]; then
-            node scripts/evaluate-release-gates.mjs --scope=4_complete_universal_platform_m00_m12 --require-go
-          fi
+          node scripts/evaluate-release-gates.mjs --scope=4_complete_universal_platform_m00_m12 --require-go
       - name: Log in to GHCR with short-lived GITHUB_TOKEN
         uses: docker/login-action@v4
         with:
@@ -151,6 +152,10 @@ jobs:
                   existing_digest = "sha256:" + hashlib.sha256(existing.stdout).hexdigest()
                   if existing_digest != digest:
                       raise SystemExit(f"Refusing to overwrite existing tag {repo}:{tag} ({existing_digest} != {digest})")
+              else:
+                  stderr_lower = existing.stderr.decode("utf-8", errors="replace").lower()
+                  if "manifest unknown" not in stderr_lower and "not found" not in stderr_lower:
+                      raise SystemExit(f"skopeo inspect failed unexpectedly for {repo}:{tag}: {stderr_lower}")
               subprocess.run(["skopeo", "copy", "--all", "--preserve-digests", f"oci:{runner_temp}/oci-ready/{comp}", f"docker://{repo}:{tag}"], check=True)
               verified_raw = subprocess.check_output(["skopeo", "inspect", "--raw", f"docker://{repo}:{tag}"])
               actual_digest = "sha256:" + hashlib.sha256(verified_raw).hexdigest()
@@ -187,7 +192,8 @@ jobs:
             compose.dist.yml \
             "$RELEASE_TAG" \
             "${{ runner.temp }}/vibress-release-descriptor.json" \
-            "${{ runner.temp }}/read-back-digests.json"
+            "${{ runner.temp }}/read-back-digests.json" \
+            "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz"
           cosign sign-blob --yes \
             --output-certificate "${{ runner.temp }}/vibress-release-descriptor.json.pem" \
             --output-signature "${{ runner.temp }}/vibress-release-descriptor.json.sig" \

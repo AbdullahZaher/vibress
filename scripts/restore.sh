@@ -171,7 +171,7 @@ fi
 # Auto-locate content archive if --with-content was requested without explicit file
 if [ "${WITH_CONTENT}" -eq 1 ] && [ -z "${CONTENT_FILE}" ]; then
   if [ -n "${MANIFEST_FILE:-}" ] && [ -f "${MANIFEST_FILE}" ]; then
-    M_CONTENT=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.content?.file || ''); } catch(e){}" "${MANIFEST_FILE}" 2>/dev/null || true)
+    M_CONTENT=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.content?.file || '');" "${MANIFEST_FILE}")
     if [ -n "${M_CONTENT}" ] && [ "${M_CONTENT}" != "none" ] && [ -f "${BACKUP_DIR}/${M_CONTENT}" ]; then
       CONTENT_FILE="${BACKUP_DIR}/${M_CONTENT}"
     fi
@@ -196,7 +196,7 @@ fi
 # Auto-locate S3 archive if --with-s3 was requested without explicit file
 if [ "${WITH_S3}" -eq 1 ] && [ -z "${S3_FILE}" ]; then
   if [ -n "${MANIFEST_FILE:-}" ] && [ -f "${MANIFEST_FILE}" ]; then
-    M_S3=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.s3?.file || ''); } catch(e){}" "${MANIFEST_FILE}" 2>/dev/null || true)
+    M_S3=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.s3?.file || '');" "${MANIFEST_FILE}")
     if [ -n "${M_S3}" ] && [ "${M_S3}" != "none" ] && [ -f "${BACKUP_DIR}/${M_S3}" ]; then
       S3_FILE="${BACKUP_DIR}/${M_S3}"
     fi
@@ -253,7 +253,7 @@ IS_SIGNED_BACKUP=0
 M_SIG_ALG="none"
 
 if [ -n "${MANIFEST_FILE:-}" ] && [ -f "${MANIFEST_FILE}" ]; then
-  M_SIG_ALG=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.signatureAlgorithm || 'none'); } catch(e){ console.log('none'); }" "${MANIFEST_FILE}" 2>/dev/null || true)
+  M_SIG_ALG=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.signatureAlgorithm || 'none');" "${MANIFEST_FILE}")
   if [ "${M_SIG_ALG}" = "hmac-sha256" ] || [ -f "${MANIFEST_FILE}.sig" ]; then
     IS_SIGNED_BACKUP=1
   fi
@@ -342,7 +342,7 @@ if [ "${SKIP_CHECKSUM}" -eq 1 ]; then
 else
   # Correlate Database SHA-256 against manifest
   if [ -n "${MANIFEST_FILE:-}" ] && [ -f "${MANIFEST_FILE}" ]; then
-    M_DB_SHA=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.database?.sha256 || ''); } catch(e){}" "${MANIFEST_FILE}" 2>/dev/null || true)
+    M_DB_SHA=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.database?.sha256 || '');" "${MANIFEST_FILE}")
     if [ -n "${M_DB_SHA}" ] && [ "${M_DB_SHA}" != "none" ]; then
       ACTUAL_DB_SHA=""
       if command -v sha256sum >/dev/null 2>&1; then
@@ -361,7 +361,7 @@ else
 
     # Correlate Content SHA-256 against manifest if requested
     if [ "${WITH_CONTENT}" -eq 1 ] && [ -n "${CONTENT_FILE:-}" ] && [ -f "${CONTENT_FILE}" ]; then
-      M_C_SHA=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.content?.sha256 || ''); } catch(e){}" "${MANIFEST_FILE}" 2>/dev/null || true)
+      M_C_SHA=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.content?.sha256 || '');" "${MANIFEST_FILE}")
       if [ -n "${M_C_SHA}" ] && [ "${M_C_SHA}" != "none" ]; then
         ACTUAL_C_SHA=""
         if command -v sha256sum >/dev/null 2>&1; then
@@ -381,7 +381,7 @@ else
 
     # Correlate S3 SHA-256 against manifest if requested
     if [ "${WITH_S3}" -eq 1 ] && [ -n "${S3_FILE:-}" ] && [ -f "${S3_FILE}" ]; then
-      M_S3_SHA=$(node -e "try { const m=JSON.parse(fs.readFileSync(process.argv[1])); console.log(m.s3?.sha256 || ''); } catch(e){}" "${MANIFEST_FILE}" 2>/dev/null || true)
+      M_S3_SHA=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(m.s3?.sha256 || '');" "${MANIFEST_FILE}")
       if [ -n "${M_S3_SHA}" ] && [ "${M_S3_SHA}" != "none" ]; then
         ACTUAL_S3_SHA=""
         if command -v sha256sum >/dev/null 2>&1; then
@@ -671,6 +671,10 @@ if [ "${CONFIRMED}" -ne 1 ]; then
 fi
 
 # --- Step 6: Execute Database Restore ---
+if [[ ! "${TARGET_DB}" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]] || [[ ! "${PG_USER}" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]; then
+  echo "Error: Invalid database or user identifier." >&2
+  exit 1
+fi
 echo "Ensuring target database '${TARGET_DB}' exists..."
 export PGPASSWORD="${PG_PASSWORD}"
 
@@ -735,7 +739,7 @@ if [ "${WITH_CONTENT}" -eq 1 ]; then
     docker run --rm \
       -v "${RESOLVED_CONTENT_VOL}:/volume" \
       -v "${CONTENT_DIR_ABS}:/backup:ro" \
-      alpine:latest sh -c "rm -rf /volume/* /volume/..?* /volume/.[!.]* 2>/dev/null || true; tar -xzf \"/backup/${CONTENT_BASENAME}\" -C /volume; if [ -d /volume/content ] && [ ! -d /volume/media ]; then cp -rn /volume/content/* /volume/ 2>/dev/null || true; rm -rf /volume/content; fi"
+      alpine:latest sh -c 'rm -rf /volume/* /volume/..?* /volume/.[!.]* 2>/dev/null || true; tar -xzf "/backup/$1" -C /volume; if [ -d /volume/content ] && [ ! -d /volume/media ]; then cp -rn /volume/content/* /volume/ 2>/dev/null || true; rm -rf /volume/content; fi' _ "${CONTENT_BASENAME}"
     echo "✓ Persistent content restored into Docker volume '${RESOLVED_CONTENT_VOL}'."
   elif [ -n "${RESOLVED_CONTENT_DIR}" ]; then
     echo "Restoring persistent content into host directory '${RESOLVED_CONTENT_DIR}'..."

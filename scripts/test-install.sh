@@ -67,8 +67,10 @@ cp "${ROOT_DIR}/compose.dist.yml" "$BUNDLE/stage/compose.dist.yml"
 tar -C "$BUNDLE/stage" -czf "$BUNDLE/vibress-dist-v1.2.0.tar.gz" compose.dist.yml
 if command -v sha256sum >/dev/null 2>&1; then
   COMPOSE_SHA="sha256:$(sha256sum "$BUNDLE/stage/compose.dist.yml" | awk '{print $1}')"
+  BUNDLE_SHA="sha256:$(sha256sum "$BUNDLE/vibress-dist-v1.2.0.tar.gz" | awk '{print $1}')"
 else
   COMPOSE_SHA="sha256:$(shasum -a 256 "$BUNDLE/stage/compose.dist.yml" | awk '{print $1}')"
+  BUNDLE_SHA="sha256:$(shasum -a 256 "$BUNDLE/vibress-dist-v1.2.0.tar.gz" | awk '{print $1}')"
 fi
 cat > "$BUNDLE/vibress-release-descriptor.json" <<EOF
 {
@@ -77,6 +79,7 @@ cat > "$BUNDLE/vibress-release-descriptor.json" <<EOF
   "version": "1.2.0",
   "tag": "v1.2.0",
   "composeSha256": "${COMPOSE_SHA}",
+  "distBundleSha256": "${BUNDLE_SHA}",
   "images": {
     "api": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
     "worker": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
@@ -96,5 +99,23 @@ DIST_DIR="${TMP_BASE}/dist-install"
 bash "$INSTALLER" --dir "$DIST_DIR" --bundle-dir "$BUNDLE" --insecure-skip-signature-verification --non-interactive --dry-run
 grep -q "^VIBRESS_API_DIGEST=sha256:1111" "${DIST_DIR}/.env"
 grep -q "^VIBRESS_GATEWAY_DIGEST=sha256:6666" "${DIST_DIR}/.env"
+
+echo "9. Tampered bundle tarball fails closed even with updated SHA256SUMS"
+echo "evil" > "$BUNDLE/stage/evil.txt"
+tar -C "$BUNDLE/stage" -czf "$BUNDLE/vibress-dist-v1.2.0.tar.gz" compose.dist.yml evil.txt
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$BUNDLE" && sha256sum vibress-dist-v1.2.0.tar.gz vibress-release-descriptor.json > SHA256SUMS)
+else
+  (cd "$BUNDLE" && shasum -a 256 vibress-dist-v1.2.0.tar.gz vibress-release-descriptor.json > SHA256SUMS)
+fi
+TAMPERED_DIR="${TMP_BASE}/tampered-install"
+if bash "$INSTALLER" --dir "$TAMPERED_DIR" --bundle-dir "$BUNDLE" --insecure-skip-signature-verification --non-interactive --dry-run 2>/dev/null; then
+  echo "Expected tampered distribution bundle to fail closed" >&2
+  exit 1
+fi
+if [ -f "${TAMPERED_DIR}/evil.txt" ]; then
+  echo "Tampered tarball was extracted before verification!" >&2
+  exit 1
+fi
 
 echo "All installer verification matrix checks passed."
