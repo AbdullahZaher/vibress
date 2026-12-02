@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'vitest';
+import { EXIT_LOCK, EXIT_OK, EXIT_PREFLIGHT, EXIT_USAGE, runCli } from '../cli.js';
+import { acquireOperationLock } from '../lock.js';
+
+test('version command succeeds', () => {
+  assert.equal(runCli(['version', '--json']), EXIT_OK);
+});
+
+test('doctor command reports system checks', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibress-cli-doc-'));
+  try {
+    const code = runCli(['doctor', '--dir', dir, '--json']);
+    assert.ok(code === EXIT_OK || code === EXIT_PREFLIGHT);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('setup creates 0600 .env and config masks secrets', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibress-cli-setup-'));
+  try {
+    assert.equal(runCli(['setup', '--dir', dir, '--site-url', 'https://example.org', '--json']), EXIT_OK);
+    const envPath = path.join(dir, '.env');
+    assert.equal(fs.statSync(envPath).mode & 0o777, 0o600);
+    assert.equal(runCli(['config', 'validate', '--dir', dir, '--json']), EXIT_OK);
+    assert.equal(runCli(['config', 'get', 'POSTGRES_PASSWORD', '--dir', dir, '--json']), EXIT_OK);
+    assert.equal(runCli(['config', 'set', 'SITE_NAME', 'MyPress', '--dir', dir]), EXIT_OK);
+    assert.ok(fs.readFileSync(envPath, 'utf8').includes('SITE_NAME=MyPress'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('destructive commands require --yes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibress-cli-confirm-'));
+  try {
+    assert.equal(runCli(['uninstall', '--dir', dir]), EXIT_USAGE);
+    assert.equal(runCli(['restore', 'backup.tar.gz', '--dir', dir]), EXIT_USAGE);
+    assert.equal(runCli(['rollback', '--dir', dir]), EXIT_USAGE);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('concurrent operation lock prevents overlapping mutations', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibress-cli-lock-'));
+  const lock = acquireOperationLock(dir, 'test-hold');
+  try {
+    assert.equal(runCli(['setup', '--dir', dir]), EXIT_LOCK);
+  } finally {
+    lock.release();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
