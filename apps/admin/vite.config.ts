@@ -1,8 +1,8 @@
-import { defineConfig } from "vite";
+import { defineConfig, type UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { vibressBundleAttributionPlugin } from "../../scripts/lib/vite-attribution-plugin.mjs";
+import { pathToFileURL } from "node:url";
 
 function getValidatedProxyTarget(): string | undefined {
   const raw = process.env.API_PROXY_TARGET;
@@ -38,12 +38,16 @@ const proxyTarget = getValidatedProxyTarget();
 const webProxyTarget = getValidatedWebProxyTarget();
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    vibressBundleAttributionPlugin("admin", path.resolve(__dirname, "../..")),
-  ],
+export default defineConfig(async (): Promise<UserConfig> => {
+  const { vibressBundleAttributionPlugin } = await import(
+    pathToFileURL(path.resolve(__dirname, "../../scripts/lib/vite-attribution-plugin.mjs")).href
+  );
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      vibressBundleAttributionPlugin("admin", path.resolve(__dirname, "../..")),
+    ],
   base: "/admin/",
   resolve: {
     alias: {
@@ -146,4 +150,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

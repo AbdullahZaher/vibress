@@ -96,10 +96,17 @@ jobs:
             --label "org.opencontainers.image.version=$version" \
             "${build_args[@]}" .
           if [[ "$COMPONENT" != "gateway" ]]; then
-            docker buildx build --platform "linux/$ARCH" --target builder \
+            docker buildx build --platform "linux/$ARCH" --target builder --load \
               --build-arg "VIBRESS_EMIT_BUNDLE_ATTRIBUTION=1" \
-              --output "type=local,dest=$RUNNER_TEMP/builder-out" \
-              --file "$DOCKERFILE" "${build_args[@]}" .
+              --file "$DOCKERFILE" --tag "vibress-$COMPONENT:builder" "${build_args[@]}" .
+            mkdir -p "$RUNNER_TEMP/builder-out/repo"
+            docker run --rm --entrypoint sh "vibress-$COMPONENT:builder" -c '
+              cd /repo
+              find .vibress-build-meta pnpm-lock.yaml package.json apps/api/dist apps/worker/dist apps/admin/dist apps/portal/dist apps/web/.next packages node_modules \
+                \( -name "package.json" -o -name "pnpm-lock.yaml" -o -type l -o -path ".vibress-build-meta/*" -o -path "apps/*/dist/*" -o -path "apps/web/.next/*" \) 2>/dev/null \
+                | tar -T - -cf -
+            ' | tar -C "$RUNNER_TEMP/builder-out/repo" -xf -
+            docker rmi "vibress-$COMPONENT:builder" >/dev/null 2>&1 || true
           fi
       - name: Verify OCI descriptors and identity before scan
         id: verify
