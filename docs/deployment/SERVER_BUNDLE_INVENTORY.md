@@ -1,47 +1,36 @@
-# Server bundle attribution (#243, first slice)
+# Bundle Attribution & CycloneDX SBOM Reconciliation (#243)
 
-This is opt-in build evidence, **not** a complete CycloneDX SBOM or a release gate.
-The ordinary production bundle command is unchanged. No Dockerfile, publication
-workflow, dependency, runtime or database contract changes in this slice.
+This pipeline produces opt-in, lockfile-verified build attribution and reconciles it
+into CycloneDX 1.6 SBOMs bound to exact OCI platform manifests.
 
-From the repository root, after installing with the pinned Node/pnpm versions and
-`pnpm install --frozen-lockfile`, build the plugin SDK and run:
+## Components Covered
+
+- **Server (`api`, `worker`)**: `scripts/build-production-bundles.mjs --inventory <file>` + `scripts/server-bundle-inventory.mjs`
+  - Attributes all emitted JS inputs via esbuild `metafile` against `pnpm-lock.yaml` (`packages:` integrity + `package.json` identity/license/purl).
+  - Classifies declared runtime externals (`argon2`) separately from uninstalled optional `require-call` externals (`pg-native`, `bufferutil`, `utf-8-validate`, `@opentelemetry/winston-transport`, `@valkey/valkey-glide`).
+  - Fails closed on unknown inputs, symlink escapes, path traversal, size/digest mismatches, or unexpected externals.
+- **SPA (`admin`, `portal`)**: `VIBRESS_BUNDLE_INVENTORY_OUTPUT=<file> pnpm --filter @vibress/<app> build` + `scripts/vite-bundle-inventory.mjs`
+  - Uses Vite/Rolldown `writeBundle` (`enforce: 'post'`) to verify emitted chunk/asset SHA-256 on disk and attribute all `renderedLength > 0` modules (including lazy dynamic chunks and `@vibress/studio-*` workspace packages) against `pnpm-lock.yaml`.
+- **Next.js (`web`)**: `scripts/next-bundle-inventory.mjs --output <file>`
+  - Attributes `.next/standalone` runtime packages, `next/dist/compiled/*` vendored packages, transpiled `@vibress/*` workspace packages, `.nft.json` output traces, and `.next/static/chunks` + `server.js` SHA-256 digests.
+- **Reconciliation**: `scripts/reconcile-cyclonedx-sbom.py`
+  - Merges Trivy's OS/runtime-filesystem CycloneDX SBOM with the verified JS bundle inventory without false deduplication, preserving multiple versions, peer variants, SHA-512 integrity hashes, licenses, and dependency links.
+  - Bound to the exact OCI platform manifest via `scripts/collect-oci-sbom.py bind`.
+
+## Verification Commands
 
 ```sh
 pnpm --filter @vibress/plugin-sdk build
 node --test scripts/test-server-bundle-inventory.mjs
-node scripts/build-production-bundles.mjs --inventory /tmp/vibress-server-inventory.json
+node --test scripts/test-vite-bundle-inventory.mjs
+node --test scripts/test-next-bundle-inventory.mjs
+python3 -B scripts/test-reconcile-cyclonedx-sbom.py
+python3 -B scripts/test-verify-oci-candidate.py
+python3 -B scripts/test-prepare-oci-promotion.py
+python3 -B scripts/test-collect-oci-sbom.py
 ```
 
-The evidence file must not already exist. Keep it outside the Docker build context
-and the shipped `dist` directories. This captures all ten configured esbuild
-outputs, including operator tools and duplicate API/worker entrypoints. Use the
-image's actual copied outputs when selecting which records apply to each image.
+## Remaining Governance Requirements
 
-The versioned JSON records each output's SHA-256, byte length, package name and
-version from the installed manifest, package kind, opaque installed-instance
-locator fingerprint, positive emitted-byte attribution and non-builtin externals.
-Zero-byte contributions do not establish shipped code. Native Argon2 remains an
-external and must be accounted for by native/runtime inventory. The lockfile hash
-identifies the observed lockfile; it does **not** establish a verified package
-resolution, integrity or installed file provenance. Raw input paths and esbuild
-metafiles are not exported. The collector rejects unknown input paths, missing
-identities, unexpected externals and missing or inconsistent output metadata.
-
-## Remaining release blockers
-
-- Run on the actual pinned toolchain, verify all real esbuild inputs and output
-  records (including emitted `ws`/Fastify where present), and verify installed
-  identities against the lock graph and integrity metadata. The local fixture
-  tests do not run esbuild, pnpm or real Vibress builds.
-- Identify dynamic runtime loads, vendored code, generated workspace artifacts,
-  package licenses and native dependencies. Instance fingerprints identify
-  locations only, not package contents or verified peer resolutions.
-- Add Vite/Rollup and Next.js attribution; reconcile with filesystem/native
-  inventory, validate CycloneDX and verify output hashes against the exact OCI
-  platform image bytes for both architectures. A digest taken at capture time
-  cannot by itself prove the output was not modified before capture.
-- Enforce completeness in a fail-closed, versioned release evidence pipeline,
-  rerun all applicable CI and native image gates, and obtain independent review.
-  Neither this file nor its generated evidence authorizes GHCR publication or
-  replaces the current scanner, audit, provenance or signing gates.
+- Run `.github/workflows/container-distribution-validation.yml` on native `amd64` and `arm64` runners to produce and verify all 12 OCI platform manifests and reconciled SBOMs.
+- Independent review of the exact candidate SHA before closing Issue #243 or activating GHCR publication.

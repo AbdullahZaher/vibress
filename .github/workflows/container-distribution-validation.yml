@@ -30,6 +30,10 @@ jobs:
           test "$(pnpm -v)" = 11.22.0
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level moderate
+          node --test scripts/test-server-bundle-inventory.mjs
+          node --test scripts/test-vite-bundle-inventory.mjs
+          node --test scripts/test-next-bundle-inventory.mjs
+          python3 -B scripts/test-reconcile-cyclonedx-sbom.py
           python3 -B scripts/test-verify-oci-candidate.py
           python3 -B scripts/test-prepare-oci-promotion.py
           python3 -B scripts/test-collect-oci-sbom.py
@@ -126,6 +130,38 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: false
+      - uses: pnpm/action-setup@v6
+        if: matrix.component.name != 'gateway'
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v7
+        if: matrix.component.name != 'gateway'
+        with:
+          node-version: '24.22.3'
+          cache: pnpm
+      - name: Generate build-time JS bundle attribution inventory
+        if: matrix.component.name != 'gateway'
+        shell: bash
+        env:
+          COMPONENT: ${{ matrix.component.name }}
+        run: |
+          test "$(node -v)" = v24.22.3
+          test "$(pnpm -v)" = 11.22.0
+          pnpm install --frozen-lockfile --prefer-offline
+          case "$COMPONENT" in
+            api|worker)
+              pnpm --filter @vibress/plugin-sdk build
+              node scripts/build-production-bundles.mjs --inventory "$RUNNER_TEMP/js-inventory.json"
+              ;;
+            admin|portal)
+              node scripts/build-spa-bundles.mjs --app "$COMPONENT" --inventory "$RUNNER_TEMP/js-inventory.json"
+              ;;
+            web)
+              pnpm --filter @vibress/web build
+              node scripts/next-bundle-inventory.mjs --output "$RUNNER_TEMP/js-inventory.json"
+              ;;
+            *) exit 1 ;;
+          esac
       - name: Reverify scanned OCI layout and package candidate
         shell: bash
         env:
@@ -136,7 +172,11 @@ jobs:
           python3 -B scripts/verify-oci-candidate.py "$RUNNER_TEMP/vibress-oci" "$COMPONENT" "$ARCH" "$GITHUB_SHA" "$version" > "$RUNNER_TEMP/oci-after-scan.json"
           cmp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-after-scan.json"
           mkdir "$RUNNER_TEMP/sbom-candidate"
-          cp "$RUNNER_TEMP/sbom.cdx.json" "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          if [ "$COMPONENT" = "gateway" ]; then
+            python3 -B scripts/reconcile-cyclonedx-sbom.py --base-sbom "$RUNNER_TEMP/sbom.cdx.json" --component "$COMPONENT" --output "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          else
+            python3 -B scripts/reconcile-cyclonedx-sbom.py --base-sbom "$RUNNER_TEMP/sbom.cdx.json" --component "$COMPONENT" --inventory "$RUNNER_TEMP/js-inventory.json" --output "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          fi
           python3 -B scripts/collect-oci-sbom.py bind "$RUNNER_TEMP/oci-after-scan.json" "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json" "$RUNNER_TEMP/sbom-candidate/binding.json"
           mkdir "$RUNNER_TEMP/oci-candidate"
           cp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-candidate/evidence.json"

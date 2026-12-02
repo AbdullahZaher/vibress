@@ -15,6 +15,28 @@ const peer = 'node_modules/.pnpm/@scope+lib@1.2.3_peer@3.0.0/node_modules/@scope
 const source = 'apps/api/src/main.ts';
 const unused = 'node_modules/.pnpm/unused@1.0.0/node_modules/unused/index.js';
 
+const LOCKFILE = [
+  "lockfileVersion: '9.0'",
+  '',
+  'packages:',
+  '',
+  "  '@scope/lib@1.2.3':",
+  '    resolution: {integrity: sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==}',
+  '',
+  "  'argon2@0.45.2':",
+  '    resolution: {integrity: sha512-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB==}',
+  '',
+  "  'unused@1.0.0':",
+  '    resolution: {integrity: sha512-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC==}',
+  '',
+  "  'ws@7.5.10':",
+  '    resolution: {integrity: sha512-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD==}',
+  '',
+  "  'ws@8.23.0':",
+  '    resolution: {integrity: sha512-EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE==}',
+  '',
+].join('\n');
+
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'server-inventory-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -23,19 +45,27 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, value);
   };
-  const pkg = (directory, name, version) => put(`${directory}/package.json`, JSON.stringify({ name, version }));
+  const pkg = (directory, name, version, license = 'MIT') => put(`${directory}/package.json`, JSON.stringify({ name, version, license }));
   pkg('apps/api', '@vibress/api', '1.2.0');
   pkg('node_modules/.pnpm/ws@8.23.0/node_modules/ws', 'ws', '8.23.0');
   pkg('node_modules/.pnpm/ws@7.5.10/node_modules/ws', 'ws', '7.5.10');
-  pkg(path.posix.dirname(scoped), '@scope/lib', '1.2.3');
-  pkg(path.posix.dirname(peer), '@scope/lib', '1.2.3');
+  pkg(path.posix.dirname(scoped), '@scope/lib', '1.2.3', 'Apache-2.0');
+  pkg(path.posix.dirname(peer), '@scope/lib', '1.2.3', 'Apache-2.0');
   for (const name of [ws, older, scoped, peer, source]) put(name, 'export {};');
-  put('pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
+  put('pnpm-lock.yaml', LOCKFILE);
   const content = 'x'.repeat(100);
   put(outfile, content);
   const inputs = Object.fromEntries([ws, older, scoped, peer, source, unused].map((name) => [name, { bytes: 10, imports: [] }]));
   const contributions = Object.fromEntries(Object.keys(inputs).map((name) => [name, { bytesInOutput: name === unused ? 0 : 5 }]));
-  const output = { bytes: content.length, inputs: contributions, imports: [{ path: 'node:fs', external: true }, { path: 'argon2', external: true }] };
+  const output = {
+    bytes: content.length,
+    inputs: contributions,
+    imports: [
+      { path: 'node:fs', external: true },
+      { path: 'argon2', kind: 'import-statement', external: true },
+      { path: 'pg-native', kind: 'require-call', external: true },
+    ],
+  };
   const build = { outfile, metafile: { inputs, outputs: { [outfile]: output } } };
   const collect = () => collectServerBundleInventory(root, [build]);
   const addInput = (name, bytes = 5) => {
@@ -45,16 +75,19 @@ function fixture(t) {
   return { root, put, pkg, build, output, inputs, contributions, collect, addInput, content };
 }
 
-test('attributes positive emitted bytes, scoped packages, multiple versions and distinct peer instances', (t) => {
+test('attributes positive emitted bytes, scoped packages, multiple versions, lockfile integrity and distinct peer instances', (t) => {
   const f = fixture(t);
   const inventory = f.collect();
+  assert.equal(inventory.schemaVersion, 2);
   assert.equal(inventory.kind, 'unsigned-server-bundle-attribution');
-  assert.equal(inventory.lockfileDigest, digest('lockfileVersion: 9.0\n'));
+  assert.equal(inventory.lockfileDigest, digest(LOCKFILE));
   const [output] = inventory.outputs;
   assert.equal(output.digest, digest(f.content));
   assert.deepEqual(output.externalPackages, ['argon2']);
+  assert.deepEqual(output.optionalUninstalledExternals, ['pg-native']);
   assert.deepEqual(output.packages.filter((p) => p.name === 'ws').map((p) => p.version).sort(), ['7.5.10', '8.23.0']);
   assert.equal(new Set(output.packages.filter((p) => p.name === '@scope/lib').map((p) => p.instance)).size, 2);
+  assert.ok(output.packages.every((p) => p.kind !== 'npm' || (p.declaredIntegrity?.startsWith('sha512-') && p.purl.startsWith('pkg:npm/'))));
   assert.ok(output.packages.some((p) => p.kind === 'workspace' && p.name === '@vibress/api'));
   assert.ok(!output.packages.some((p) => p.name === 'unused'));
   assert.ok(!JSON.stringify(inventory).includes('node_modules'));
@@ -77,10 +110,12 @@ test('resolves pnpm alias symlinks to the installed package identity', (t) => {
   assert.equal(f.collect().outputs[0].packages.find((p) => p.name === 'ws' && p.version === '8.23.0').bytesInOutput, 10);
 });
 
-test('rejects missing package metadata for emitted input', (t) => {
+test('rejects missing package metadata or missing lockfile record for emitted input', (t) => {
   const f = fixture(t);
   fs.unlinkSync(path.join(f.root, path.posix.dirname(ws), 'package.json'));
   assert.throws(f.collect);
+  f.pkg(path.posix.dirname(ws), 'ws', '8.99.0');
+  assert.throws(f.collect, /missing lockfile record/);
 });
 
 test('rejects inconsistent installed package identity', (t) => {
@@ -115,9 +150,12 @@ test('rejects unexpected workspace roots', (t) => {
   assert.throws(f.collect, /unknown workspace input/);
 });
 
-test('rejects unexpected runtime externals', (t) => {
+test('rejects unexpected runtime externals and hard import-statement externals', (t) => {
   const f = fixture(t);
-  f.output.imports.push({ path: 'untracked-package', external: true });
+  f.output.imports.push({ path: 'ws', kind: 'require-call', external: true });
+  assert.throws(f.collect, /unexpected non-builtin external/);
+  f.output.imports.pop();
+  f.output.imports.push({ path: 'untracked-package', kind: 'import-statement', external: true });
   assert.throws(f.collect, /unexpected non-builtin external/);
 });
 
