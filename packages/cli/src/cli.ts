@@ -20,7 +20,7 @@ const CLI_VERSION = '1.2.0';
 
 function maskSecret(key: string, value: string): string {
   if (URL_CRED_KEY_RE.test(key)) {
-    return value.replace(/:\/\/([^:@/\s]+):([^@/\s]+)@/g, '://$1:********@');
+    return value.replace(/:\/\/([^:@/\s]*):([^@/\s]+)@/g, '://$1:********@');
   }
   if (!SECRET_KEY_RE.test(key)) return value;
   return '********';

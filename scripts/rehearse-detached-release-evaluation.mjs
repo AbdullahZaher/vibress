@@ -29,7 +29,10 @@ export function rehearseDetachedEvaluation(signed, context) {
   const verified = verifyDetachedAuthority({ ...signed, payload });
   require(verified.revision === candidate.sha && verified.tree === candidate.tree,
     "Detached record does not match evaluation candidate");
-  const record = JSON.parse(payload.toString("utf8"));
+
+  // Use WeakSet-verified canonical scope authority records when provided by the
+  // detached release-authority verifier (PR #244 contract).
+  const authorityRecords = signed.scopeAuthorities ?? {};
   const result = evaluateEvidence({
     epics: context.epics,
     evidence: context.evidence,
@@ -37,7 +40,7 @@ export function rehearseDetachedEvaluation(signed, context) {
     ledgerErrors: context.ledgerErrors,
     decisionRegisterCandidate: context.decisionRegisterCandidate,
     governanceRecorded: context.governanceRecorded,
-    authorityRecords: record.authorityRecords,
+    authorityRecords,
   });
   // Return diagnostics only. Never expose the evaluator's authorizing result,
   // authority records, or an activation flag; even a positive fixture remains
