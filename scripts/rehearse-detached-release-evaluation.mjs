@@ -4,7 +4,8 @@
  * the rehearsal (including evidence callbacks and trusted pins) are supplied
  * by its test harness, not authenticated by this module.
  */
-import { evaluateEvidence } from "./evaluate-release-gates.mjs";
+import { evaluateEvidence, ownerRequirements } from "./evaluate-release-gates.mjs";
+import { RELEASE_SCOPES, verifyReleaseAuthority } from "./lib/release-authority.mjs";
 import { verifyDetachedAuthority } from "./verify-detached-release-authority.mjs";
 
 function require(condition, message) {
@@ -30,6 +31,33 @@ export function rehearseDetachedEvaluation(signed, context) {
   require(verified.revision === candidate.sha && verified.tree === candidate.tree,
     "Detached record does not match evaluation candidate");
   const record = JSON.parse(payload.toString("utf8"));
+
+  const scopeBundles = context.scopeBundles;
+  const authorityRecords = {};
+  const authorityErrors = {};
+  if (scopeBundles && context.trust && context.verifyBlob && context.readEvidenceBlob) {
+    for (const scope of Object.keys(RELEASE_SCOPES)) {
+      const bundle = scopeBundles[scope];
+      if (!bundle) {
+        authorityErrors[scope] = "MISSING_AUTHORITY_OR_EVIDENCE_FILE";
+        continue;
+      }
+      try {
+        authorityRecords[scope] = verifyReleaseAuthority({
+          bundle,
+          trust: context.trust,
+          candidate,
+          scope,
+          verifyBlob: context.verifyBlob,
+          readEvidenceBlob: context.readEvidenceBlob,
+          allowedOwnerRecords: ownerRequirements(scope),
+        });
+      } catch (err) {
+        authorityErrors[scope] = err instanceof Error ? err.message : "INVALID_AUTHORITY_RECORD";
+      }
+    }
+  }
+
   const result = evaluateEvidence({
     epics: context.epics,
     evidence: context.evidence,
@@ -37,7 +65,8 @@ export function rehearseDetachedEvaluation(signed, context) {
     ledgerErrors: context.ledgerErrors,
     decisionRegisterCandidate: context.decisionRegisterCandidate,
     governanceRecorded: context.governanceRecorded,
-    authorityRecords: record.authorityRecords,
+    authorityRecords,
+    authorityErrors,
   });
   // Return diagnostics only. Never expose the evaluator's authorizing result,
   // authority records, or an activation flag; even a positive fixture remains

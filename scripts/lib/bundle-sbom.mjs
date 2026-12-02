@@ -90,9 +90,9 @@ function readPackageJsonAt(dirPath) {
   if (raw.name === undefined && raw.version === undefined) {
     return null;
   }
-  // Vendored sub-bundles inside `dist/compiled/` (e.g. Next.js compiled @opentelemetry/api)
-  // lack independent lockfile versions and belong to their enclosing npm package.
-  if (dirPath.replace(/\\/g, "/").includes("/dist/compiled/") && (!raw.version || typeof raw.version !== "string")) {
+  // Vendored sub-bundles inside `dist/compiled/` (e.g. Next.js compiled @opentelemetry/api,
+  // @edge-runtime/cookies) are bundled inside their enclosing npm package in pnpm-lock.yaml.
+  if (dirPath.replace(/\\/g, "/").includes("/dist/compiled/")) {
     return null;
   }
   if (typeof raw.name !== "string" || !raw.name || typeof raw.version !== "string" || !raw.version) {
@@ -181,7 +181,8 @@ export function buildNpmPurl(name, version) {
 }
 
 /**
- * Extract Next.js standalone + static chunk attribution from `apps/web/.next`.
+ * Extract Next.js webpack client/server chunk attribution + standalone `.nft.json`
+ * traced dependencies from `apps/web/.next` and `.vibress-build-meta/web-webpack-*.json`.
  */
 export function extractNextAttribution(repoRoot, appRel = "apps/web") {
   const nextDir = path.join(repoRoot, appRel, ".next");
@@ -189,6 +190,15 @@ export function extractNextAttribution(repoRoot, appRel = "apps/web") {
     throw new Error(`Missing Next.js build directory at ${appRel}/.next`);
   }
   const outputs = [];
+  for (const kind of ["client", "server"]) {
+    const wpPath = path.join(repoRoot, ".vibress-build-meta", `web-webpack-${kind}.json`);
+    if (fs.existsSync(wpPath)) {
+      const wp = JSON.parse(fs.readFileSync(wpPath, "utf8"));
+      if (Array.isArray(wp.outputs)) {
+        outputs.push(...wp.outputs);
+      }
+    }
+  }
   const nftFiles = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -227,7 +237,7 @@ export function extractNextAttribution(repoRoot, appRel = "apps/web") {
     outputs.push({ output: relOut, sha256, inputs: [...new Set(inputs)].sort(), externals: [] });
   }
 
-  return { schemaVersion: 1, bundler: "nextjs-standalone", component: "web", outputs };
+  return { schemaVersion: 1, bundler: "nextjs-webpack-and-standalone", component: "web", outputs };
 }
 
 /**
@@ -314,6 +324,13 @@ export function mergeBundleAttributionIntoCycloneDX({
     const existing = existingByPurl.get(purl);
     if (existing) {
       matchedExistingCount += 1;
+      if (pkg.integrity) {
+        const hashes = existing.hashes ?? [];
+        if (!hashes.some((h) => h.alg === pkg.integrity.alg && h.content === pkg.integrity.content)) {
+          hashes.push({ alg: pkg.integrity.alg, content: pkg.integrity.content });
+        }
+        existing.hashes = hashes;
+      }
       existing.properties = [
         ...(existing.properties ?? []).filter(
           (p) => p.name !== "vibress:attribution:sources" && p.name !== "vibress:bundle:outputs",

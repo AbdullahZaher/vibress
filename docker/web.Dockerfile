@@ -7,6 +7,8 @@ RUN node --version && test "$(node -v)" = v24.22.3 && npm install -g pnpm@11.22.
 WORKDIR /repo
 
 FROM base AS builder
+ARG VIBRESS_EMIT_BUNDLE_ATTRIBUTION=0
+ENV VIBRESS_EMIT_BUNDLE_ATTRIBUTION=${VIBRESS_EMIT_BUNDLE_ATTRIBUTION}
 COPY . .
 ENV NX_WORKSPACE_ROOT=
 RUN pnpm install --frozen-lockfile
