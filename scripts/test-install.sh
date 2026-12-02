@@ -33,7 +33,11 @@ echo "5. Corrupted artifact checksum fails closed"
 ART_DIR="${TMP_BASE}/artifacts"
 mkdir -p "$ART_DIR"
 printf 'hello\n' > "${ART_DIR}/release.json"
-(cd "$ART_DIR" && shasum -a 256 release.json > SHA256SUMS)
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$ART_DIR" && sha256sum release.json > SHA256SUMS)
+else
+  (cd "$ART_DIR" && shasum -a 256 release.json > SHA256SUMS)
+fi
 printf 'corrupted\n' > "${ART_DIR}/release.json"
 if bash "$INSTALLER" --dir "${TMP_BASE}/badsum" --checksums "${ART_DIR}/SHA256SUMS" --non-interactive --dry-run 2>/dev/null; then
   echo "Expected corrupted checksum to fail" >&2
