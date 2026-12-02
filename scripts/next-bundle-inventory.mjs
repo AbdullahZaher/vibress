@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  fileInside,
   loadVerifiedLockfile,
   PACKAGE_NAME_RE,
   readPackageIdentity,
@@ -12,13 +13,14 @@ import {
   sha256,
 } from './lockfile-attribution.mjs';
 
-function walkFiles(dir, predicate, results = []) {
+function walkFiles(root, dir, predicate, results = []) {
   if (!fs.existsSync(dir)) return results;
+  relativeInside(root, fs.realpathSync(dir));
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isSymbolicLink()) continue;
     if (entry.isDirectory()) {
-      walkFiles(full, predicate, results);
+      walkFiles(root, full, predicate, results);
     } else if (entry.isFile() && predicate(full)) {
       results.push(full);
     }
@@ -69,13 +71,16 @@ function collectStandalonePackages(root, standaloneDir, lockfile) {
 function collectNextVendored(root, nextDir, parentId, vendored) {
   const compiledDir = path.join(nextDir, 'dist', 'compiled');
   if (!fs.existsSync(compiledDir)) return;
+  relativeInside(root, fs.realpathSync(compiledDir));
   for (const entry of fs.readdirSync(compiledDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
     const manifestPath = path.join(compiledDir, entry.name, 'package.json');
     if (!fs.existsSync(manifestPath)) continue;
-    relativeInside(root, manifestPath);
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    const name = typeof manifest.name === 'string' && PACKAGE_NAME_RE.test(manifest.name) ? manifest.name : entry.name;
+    const relManifest = relativeInside(root, manifestPath).split(path.sep).join('/');
+    const physicalManifest = fileInside(root, relManifest);
+    const manifest = JSON.parse(fs.readFileSync(physicalManifest, 'utf8'));
+    const fallbackName = PACKAGE_NAME_RE.test(entry.name) ? entry.name : 'unknown-vendored';
+    const name = typeof manifest.name === 'string' && PACKAGE_NAME_RE.test(manifest.name) ? manifest.name : fallbackName;
     const version = typeof manifest.version === 'string' && SEMVER_RE.test(manifest.version) ? manifest.version : '0.0.0-vendored';
     const license = typeof manifest.license === 'string' ? manifest.license : 'UNKNOWN';
     const key = `${name}@${version}`;
@@ -109,19 +114,22 @@ export function collectNextBundleInventory({ rootPath, appDir = 'apps/web' }) {
   for (const depName of Object.keys(appManifest.dependencies ?? {})) {
     if (!depName.startsWith('@vibress/')) continue;
     const shortName = depName.slice('@vibress/'.length);
-    const candidateDir = path.join(root, 'packages', shortName);
-    if (fs.existsSync(path.join(candidateDir, 'package.json'))) {
-      const wsId = readPackageIdentity(root, candidateDir, 'workspace', depName, lockfile);
-      packages.set(`workspace:${wsId.name}@${wsId.version}`, { ...wsId, source: 'transpiled-workspace' });
+    for (const candidateDir of [path.join(root, 'packages', shortName), path.join(root, 'packages', 'domains', shortName)]) {
+      if (fs.existsSync(path.join(candidateDir, 'package.json'))) {
+        const wsId = readPackageIdentity(root, candidateDir, 'workspace', depName, lockfile);
+        packages.set(`workspace:${wsId.name}@${wsId.version}`, { ...wsId, source: 'transpiled-workspace' });
+        break;
+      }
     }
   }
 
   // Verify .nft.json trace files
-  const nftFiles = walkFiles(nextDir, (file) => file.endsWith('.nft.json'));
+  const nftFiles = walkFiles(root, nextDir, (file) => file.endsWith('.nft.json'));
   requireCondition(nftFiles.length > 0, 'missing Next.js .nft.json trace files');
   let tracedFileCount = 0;
   for (const nftFile of nftFiles) {
-    const trace = JSON.parse(fs.readFileSync(nftFile, 'utf8'));
+    const physicalNft = fileInside(root, relativeInside(root, nftFile).split(path.sep).join('/'));
+    const trace = JSON.parse(fs.readFileSync(physicalNft, 'utf8'));
     requireCondition(Array.isArray(trace.files), `malformed .nft.json: ${relativeInside(root, nftFile)}`);
     tracedFileCount += trace.files.length;
   }
@@ -129,15 +137,17 @@ export function collectNextBundleInventory({ rootPath, appDir = 'apps/web' }) {
   // Hash emitted standalone server + static client chunks
   const outputFiles = [
     path.join(standaloneDir, appDir, 'server.js'),
-    ...walkFiles(path.join(nextDir, 'static', 'chunks'), (file) => file.endsWith('.js')),
+    ...walkFiles(root, path.join(nextDir, 'static', 'chunks'), (file) => file.endsWith('.js')),
   ].filter((file) => fs.existsSync(file));
   requireCondition(outputFiles.length > 0, 'missing Next.js emitted JS outputs');
 
   const outputs = outputFiles
     .map((file) => {
-      const content = fs.readFileSync(file);
+      const rel = relativeInside(root, file).split(path.sep).join('/');
+      const physical = fileInside(root, rel);
+      const content = fs.readFileSync(physical);
       return {
-        path: relativeInside(root, file).split(path.sep).join('/'),
+        path: relativeInside(root, physical).split(path.sep).join('/'),
         digest: sha256(content),
         bytes: content.length,
       };

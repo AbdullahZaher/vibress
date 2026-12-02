@@ -58,3 +58,14 @@ test('fails when standalone output or nft trace is missing', (t) => {
   fs.rmSync(path.join(f.root, 'apps/web/.next/next-server.js.nft.json'));
   assert.throws(() => collectNextBundleInventory({ rootPath: f.root }), /missing Next\.js \.nft\.json/);
 });
+
+test('rejects symlinked server.js escaping evidence root', (t) => {
+  const f = setupNextFixture(t);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-next-'));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(outside, 'secret.js'), 'console.log("secret");');
+  const serverJs = path.join(f.root, 'apps/web/.next/standalone/apps/web/server.js');
+  fs.rmSync(serverJs);
+  fs.symlinkSync(path.join(outside, 'secret.js'), serverJs);
+  assert.throws(() => collectNextBundleInventory({ rootPath: f.root }), /outside evidence root/);
+});

@@ -138,7 +138,10 @@ def reconcile(base_bom, component, inventory):
         require(component in ("api", "worker"), f"Server inventory cannot be used for {component}")
         allowed_paths = API_OUTPUTS if component == "api" else WORKER_OUTPUTS
         selected = [o for o in inventory.get("outputs", []) if o.get("path") in allowed_paths]
-        require(len(selected) == len(allowed_paths), f"Incomplete server outputs for {component}")
+        require(
+            len(selected) == len(allowed_paths) and {o.get("path") for o in selected} == allowed_paths,
+            f"Incomplete server outputs for {component}",
+        )
         for out in selected:
             for pkg in out.get("packages", []):
                 comp = build_js_component(pkg, "esbuild-metafile")
@@ -173,7 +176,8 @@ def reconcile(base_bom, component, inventory):
     meta_props.append({"name": "vibress:lockfile:digest", "value": inventory["lockfileDigest"]})
     meta_props.append({"name": "vibress:component", "value": component})
 
-    root_ref = bom["metadata"]["component"].setdefault("bom-ref", f"vibress:image:{component}")
+    root_ref = bom["metadata"]["component"].get("bom-ref") or f"vibress:image:{component}"
+    bom["metadata"]["component"]["bom-ref"] = root_ref
     deps = bom.setdefault("dependencies", [])
     root_dep = next((d for d in deps if d.get("ref") == root_ref), None)
     if root_dep is None:

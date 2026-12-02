@@ -219,7 +219,13 @@ export function classifyExternalImport(root, entry, lockfile, allowedRuntimeExte
 
   // Optional native/transport packages inside try { require(...) } blocks are left
   // external by esbuild when absent from node_modules and pnpm-lock.yaml.
-  if (entry.kind === 'require-call' && !lockfile.hasPackageName(pkgName) && !isInstalledInPnpmStore(root, pkgName)) {
+  if (
+    entry.kind === 'require-call' &&
+    PACKAGE_NAME_RE.test(pkgName) &&
+    !pkgName.startsWith('.') &&
+    !lockfile.hasPackageName(pkgName) &&
+    !isInstalledInPnpmStore(root, pkgName)
+  ) {
     return { category: 'optional-uninstalled', path: pkgName };
   }
 
