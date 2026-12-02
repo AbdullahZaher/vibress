@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import * as esbuild from 'esbuild';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+
+const EMIT_ATTRIBUTION = process.env.VIBRESS_EMIT_BUNDLE_ATTRIBUTION === '1';
 
 const BANNER = {
   js: `import { createRequire as __createRequire } from "node:module";
@@ -19,6 +23,7 @@ const COMMON_CONFIG = {
   external: ['argon2'],
   banner: BANNER,
   sourcemap: false,
+  metafile: EMIT_ATTRIBUTION,
 };
 
 async function buildAll() {
@@ -31,7 +36,7 @@ async function buildAll() {
   fs.mkdirSync('packages/database/dist', { recursive: true });
   fs.mkdirSync('packages/domains/plugins/dist/runtime', { recursive: true });
 
-  await Promise.all([
+  const results = await Promise.all([
     // 1. API entrypoint
     esbuild.build({
       ...COMMON_CONFIG,
@@ -97,6 +102,39 @@ async function buildAll() {
   fs.writeFileSync('apps/api/dist/package.json', esmPackageJson);
   fs.writeFileSync('apps/worker/dist/package.json', esmPackageJson);
   fs.writeFileSync('packages/database/dist/package.json', esmPackageJson);
+
+  if (EMIT_ATTRIBUTION) {
+    fs.mkdirSync('.vibress-build-meta', { recursive: true });
+    const componentOutputs = { api: [], worker: [] };
+    for (const res of results) {
+      if (!res?.metafile?.outputs) continue;
+      for (const [outfile, info] of Object.entries(res.metafile.outputs)) {
+        const normOut = outfile.replace(/\\/g, '/');
+        const component = normOut.startsWith('apps/api/dist/')
+          ? 'api'
+          : normOut.startsWith('apps/worker/dist/')
+            ? 'worker'
+            : null;
+        if (!component) continue;
+        const sha256 = crypto
+          .createHash('sha256')
+          .update(fs.readFileSync(outfile))
+          .digest('hex');
+        componentOutputs[component].push({
+          output: normOut,
+          sha256: `sha256:${sha256}`,
+          inputs: Object.keys(info.inputs || {}).sort(),
+          externals: ['argon2'],
+        });
+      }
+    }
+    for (const [component, outputs] of Object.entries(componentOutputs)) {
+      fs.writeFileSync(
+        path.join('.vibress-build-meta', `${component}-attribution.json`),
+        JSON.stringify({ schemaVersion: 1, bundler: 'esbuild', component, outputs }, null, 2) + '\n',
+      );
+    }
+  }
 
   const duration = ((Date.now() - start) / 1000).toFixed(2);
   console.log(`Production bundles successfully built in ${duration}s.`);

@@ -27,7 +27,7 @@ def verify_blob(root, descriptor):
     require(isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "Invalid digest")
     require(not descriptor.get("urls"), "External blobs are not allowed")
     path = root / "blobs" / "sha256" / digest[7:]
-    require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root), "Missing or unsafe blob")
+    require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root.resolve()), "Missing or unsafe blob")
     size = descriptor.get("size")
     require(type(size) is int and size >= 0 and path.stat().st_size == size, "Blob size mismatch")
     with path.open("rb") as stream:

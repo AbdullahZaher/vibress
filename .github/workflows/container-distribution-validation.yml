@@ -136,7 +136,27 @@ jobs:
           python3 -B scripts/verify-oci-candidate.py "$RUNNER_TEMP/vibress-oci" "$COMPONENT" "$ARCH" "$GITHUB_SHA" "$version" > "$RUNNER_TEMP/oci-after-scan.json"
           cmp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-after-scan.json"
           mkdir "$RUNNER_TEMP/sbom-candidate"
-          cp "$RUNNER_TEMP/sbom.cdx.json" "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          if [[ "$COMPONENT" != "gateway" ]]; then
+            corepack enable || true
+            VIBRESS_EMIT_BUNDLE_ATTRIBUTION=1 pnpm install --frozen-lockfile --ignore-scripts >/dev/null 2>&1 || true
+            case "$COMPONENT" in
+              api|worker)
+                VIBRESS_EMIT_BUNDLE_ATTRIBUTION=1 node scripts/build-production-bundles.mjs
+                ;;
+              admin|portal)
+                VIBRESS_EMIT_BUNDLE_ATTRIBUTION=1 pnpm --filter "@vibress/${COMPONENT}" build
+                ;;
+              web)
+                VIBRESS_EMIT_BUNDLE_ATTRIBUTION=1 pnpm --filter @vibress/web build
+                ;;
+            esac
+            node scripts/generate-bundle-sbom.mjs \
+              --component "$COMPONENT" \
+              --base-sbom "$RUNNER_TEMP/sbom.cdx.json" \
+              --output "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          else
+            cp "$RUNNER_TEMP/sbom.cdx.json" "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json"
+          fi
           python3 -B scripts/collect-oci-sbom.py bind "$RUNNER_TEMP/oci-after-scan.json" "$RUNNER_TEMP/sbom-candidate/sbom.cdx.json" "$RUNNER_TEMP/sbom-candidate/binding.json"
           mkdir "$RUNNER_TEMP/oci-candidate"
           cp "$RUNNER_TEMP/oci-evidence.json" "$RUNNER_TEMP/oci-candidate/evidence.json"

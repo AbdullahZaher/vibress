@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { vibressBundleAttributionPlugin } from "../../scripts/lib/vite-attribution-plugin.mjs";
 
 function getValidatedProxyTarget(): string | undefined {
   const raw = process.env.API_PROXY_TARGET;
@@ -38,7 +39,11 @@ const webProxyTarget = getValidatedWebProxyTarget();
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    vibressBundleAttributionPlugin("admin", path.resolve(__dirname, "../..")),
+  ],
   base: "/admin/",
   resolve: {
     alias: {
