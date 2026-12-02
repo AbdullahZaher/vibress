@@ -10,6 +10,8 @@ WORKDIR /repo
 
 FROM base AS builder
 ARG APP
+ARG VIBRESS_EMIT_BUNDLE_ATTRIBUTION=0
+ENV VIBRESS_EMIT_BUNDLE_ATTRIBUTION=${VIBRESS_EMIT_BUNDLE_ATTRIBUTION}
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter "@vibress/${APP}" build

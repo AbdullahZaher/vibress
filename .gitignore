@@ -118,3 +118,6 @@ infrastructure/data/
 skills-lock.json
 # Generated into the designer distribution from the canonical starter ZIP
 /VIBRESS_THEME_DESIGNER_PACKAGE/vibress-theme-starter.zip
+
+# Bundle attribution build metadata (Issue #243)
+.vibress-build-meta/
