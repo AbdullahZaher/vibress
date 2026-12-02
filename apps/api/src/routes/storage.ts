@@ -158,13 +158,26 @@ async function finalizeUpload(
     }
 
     const provider = await storageService.resolveSessionProvider(session, publicationId);
-    if (!provider?.verifyObject || !provider.publishVerifiedUpload) {
+    if (!provider) {
       return uploadError(req, 409, "STORAGE_UPLOAD_DESTINATION_UNAVAILABLE", "The stored destination cannot verify and publish the upload");
+    }
+    const rejectStaged = async (errorCode: string, message: string, etag?: string) => {
+      await repo.updateUploadSessionState(id, "failed");
+      if (etag && provider.deleteIfMatch) {
+        await provider.deleteIfMatch(session.storageKey, etag).catch(() => {});
+      } else {
+        await provider.delete(session.storageKey).catch(() => {});
+      }
+      return uploadError(req, 400, errorCode, message);
+    };
+    if (!provider.verifyObject || !provider.publishVerifiedUpload) {
+      return rejectStaged("STORAGE_SIGNATURE_UNSUPPORTED", "The stored destination cannot verify and publish the upload");
     }
     const limit = Math.min(session.expectedSize, maxBytesForAssetType(session.assetType));
     // SVG policy inspects the whole file. All image uploads are bounded by
     // the image ceiling; other types retain only their signature sample.
     const sample = session.assetType === "image" ? limit : 513;
+    let stagedEtag: string | undefined;
     try {
       let staged = await provider.verifyObject(session.storageKey, limit, sample);
       if (!staged && session.multipartUploadId) {
@@ -183,18 +196,19 @@ async function finalizeUpload(
         if (!staged) return uploadError(req, 503, "STORAGE_READ_UNAVAILABLE", "Multipart completion has not been confirmed; retry");
       }
       if (!staged) return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Upload object missing in storage");
+      stagedEtag = staged.etag;
       if (staged.size !== session.expectedSize || !staged.etag) {
-        return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Stored upload size or identity does not match its reservation");
+        return rejectStaged("STORAGE_UPLOAD_INVALID", "Stored upload size or identity does not match its reservation", staged.etag);
       }
       if (multipart && staged.metadata?.["vibress-upload-id"] !== id) {
-        return uploadError(req, 400, "STORAGE_UPLOAD_INVALID", "Stored upload does not belong to this session");
+        return rejectStaged("STORAGE_UPLOAD_INVALID", "Stored upload does not belong to this session", staged.etag);
       }
       const validated = validateAndDetectFile({
         filename: session.originalFilename, mimeType: session.declaredMime, buffer: staged.sample,
       });
       if (validated.assetType !== session.assetType ||
           (validated.mimeType === "image/svg+xml" && staged.sample.length !== staged.size)) {
-        return uploadError(req, 400, "MEDIA_MIME_MISMATCH", "Stored content does not match the reserved media type");
+        return rejectStaged("MEDIA_MIME_MISMATCH", "Stored content does not match the reserved media type", staged.etag);
       }
       if (await assets.findByStorageKey(finalKey, undefined, { includeDeleted: true })) {
         return uploadError(req, 409, "STORAGE_UPLOAD_INVALID", "The reserved object already has a catalog reference");
@@ -221,9 +235,9 @@ async function finalizeUpload(
       await repo.updateUploadSessionState(id, "verified");
       return { code: 201, payload: { media } };
     } catch (error) {
-      if (error instanceof MediaError) return uploadError(req, 400, error.code, error.message);
+      if (error instanceof MediaError) return rejectStaged(error.code, error.message, stagedEtag);
       if (error instanceof StorageError) {
-        if (error.code === "STORAGE_OBJECT_TOO_LARGE") return uploadError(req, 400, "MEDIA_TOO_LARGE", "Stored upload exceeds its declared size");
+        if (error.code === "STORAGE_OBJECT_TOO_LARGE") return rejectStaged("MEDIA_TOO_LARGE", "Stored upload exceeds its declared size", stagedEtag);
         return uploadError(req, 503, "STORAGE_READ_UNAVAILABLE", "The reserved storage destination could not confirm the upload; retry");
       }
       throw error; // DB rollback or ambiguous commit never triggers object deletion.
