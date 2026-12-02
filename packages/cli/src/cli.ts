@@ -38,6 +38,12 @@ function resolveComposeFile(installDir: string): string {
   throw new Error(`Missing compose.dist.yml or compose.prod.yml in ${installDir}`);
 }
 
+function loadInstallEnv(installDir: string): NodeJS.ProcessEnv {
+  const envPath = path.join(installDir, '.env');
+  const fileEnv = fs.existsSync(envPath) ? parseEnvFile(fs.readFileSync(envPath, 'utf8')) : {};
+  return { ...fileEnv, ...process.env };
+}
+
 function runCompose(installDir: string, args: string[], inherit = true): number {
   const composeFile = resolveComposeFile(installDir);
   const res = spawnSync('docker', ['compose', '-f', composeFile, ...args], {
@@ -172,6 +178,7 @@ export function runCli(argv: string[]): number {
             VIBRESS_ENCRYPTION_KEY: existing.VIBRESS_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
             NEWSLETTER_UNSUBSCRIBE_SECRET: existing.NEWSLETTER_UNSUBSCRIBE_SECRET || randomBytes(32).toString('hex'),
             VIBRESS_SETUP_TOKEN: existing.VIBRESS_SETUP_TOKEN || randomBytes(32).toString('hex'),
+            BACKUP_SIGNING_KEY: existing.BACKUP_SIGNING_KEY || randomBytes(32).toString('hex'),
           };
           const lines = Object.entries(merged).map(([k, v]) => `${k}=${v}`);
           fs.writeFileSync(envPath, `${lines.join('\n')}\n`, { mode: 0o600 });
@@ -237,7 +244,7 @@ export function runCli(argv: string[]): number {
         return withLock(installDir, 'backup', () => {
           const script = path.join(installDir, 'scripts', 'backup.sh');
           if (!fs.existsSync(script)) throw new Error(`Missing ${script}`);
-          execFileSync('bash', [script], { cwd: installDir, stdio: 'inherit' });
+          execFileSync('bash', [script], { cwd: installDir, env: loadInstallEnv(installDir), stdio: 'inherit' });
           return EXIT_OK;
         });
       }
@@ -251,7 +258,7 @@ export function runCli(argv: string[]): number {
         return withLock(installDir, 'restore', () => {
           const script = path.join(installDir, 'scripts', 'restore.sh');
           if (!fs.existsSync(script)) throw new Error(`Missing ${script}`);
-          execFileSync('bash', [script, '--confirm', archive], { cwd: installDir, stdio: 'inherit' });
+          execFileSync('bash', [script, archive, '--confirm'], { cwd: installDir, env: loadInstallEnv(installDir), stdio: 'inherit' });
           return EXIT_OK;
         });
       }
@@ -263,11 +270,19 @@ export function runCli(argv: string[]): number {
         return withLock(installDir, 'rollback', () => {
           const backupDir = path.join(installDir, 'backups');
           if (!fs.existsSync(backupDir)) throw new Error('No backups directory found for rollback');
-          const archives = fs.readdirSync(backupDir).filter((f) => f.endsWith('.tar.gz')).sort().reverse();
+          const archives = fs
+            .readdirSync(backupDir)
+            .filter((f) => f.endsWith('.sql.gz') || f.endsWith('.tar.gz'))
+            .sort()
+            .reverse();
           const latestArchive = archives[0];
           if (!latestArchive) throw new Error('No backup archive available for rollback');
           const script = path.join(installDir, 'scripts', 'restore.sh');
-          execFileSync('bash', [script, '--confirm', path.join(backupDir, latestArchive)], { cwd: installDir, stdio: 'inherit' });
+          execFileSync('bash', [script, path.join(backupDir, latestArchive), '--confirm'], {
+            cwd: installDir,
+            env: loadInstallEnv(installDir),
+            stdio: 'inherit',
+          });
           return EXIT_OK;
         });
       }
