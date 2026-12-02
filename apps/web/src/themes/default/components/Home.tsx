@@ -117,14 +117,14 @@ export async function Home(props: ThemeHomeProps) {
               {props.pagination.page > 1 ? (
                 <PreviewAnchor
                   href={`/?page=${props.pagination.page - 1}`}
-                  style={{ fontWeight: 700, color: "var(--brand-pink)" }}
+                  style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "underline" }}
                 >
                   &larr; {t("home.newer")}
                 </PreviewAnchor>
               ) : (
                 <span />
               )}
-              <span style={{ fontSize: "0.85rem", color: "#64748b" }}>
+              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
                 {t("home.pageInfo", {
                   page: props.pagination.page,
                   pages: props.pagination.pages,
@@ -133,7 +133,7 @@ export async function Home(props: ThemeHomeProps) {
               {props.pagination.page < props.pagination.pages ? (
                 <PreviewAnchor
                   href={`/?page=${props.pagination.page + 1}`}
-                  style={{ fontWeight: 700, color: "var(--brand-pink)" }}
+                  style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "underline" }}
                 >
                   {t("home.older")} &rarr;
                 </PreviewAnchor>

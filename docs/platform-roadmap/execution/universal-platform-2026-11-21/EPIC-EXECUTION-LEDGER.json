@@ -65,8 +65,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -123,15 +123,15 @@
         "reviewedSha": null
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "DEC-01 internal architecture/DB/AppSec signatures are superseded by the adopted V1 review process. Explicit topology decision, independent scoped ADR verification and architecture acceptance remain pending."
       ]
     },
     {
@@ -185,8 +185,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -246,8 +246,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -307,8 +307,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -368,8 +368,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -430,8 +430,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -490,8 +490,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -553,8 +553,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -616,8 +616,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -672,15 +672,15 @@
         "reviewedSha": null
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "DEC-03 can use adopted AI operational assignments for internal engineering; accountable owner escalation, support coverage and genuine operator/privacy/incident obligations remain pending."
       ]
     },
     {
@@ -734,8 +734,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -799,8 +799,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -855,8 +855,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -910,8 +910,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -965,8 +965,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1020,8 +1020,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1075,8 +1075,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1130,8 +1130,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1185,8 +1185,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1240,8 +1240,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1300,8 +1300,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1358,8 +1358,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1456,8 +1456,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1563,8 +1563,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1670,8 +1670,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1774,8 +1774,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1881,8 +1881,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -1998,8 +1998,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2109,8 +2109,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2218,8 +2218,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2323,8 +2323,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2407,7 +2407,8 @@
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Post-integration pin reconciliation: No permanent approved R26 provisioning grant migration pin. Do not treat docs or reversible local provisioning as implementation of the reserved decision."
         ]
       },
       "independentReview": {
@@ -2424,7 +2425,7 @@
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "DEC-04 internal specialists may be AI-reviewed under V1. Permanent R26 grant decision, tested effective topology under serving credentials, and separately authorized production grants remain pending."
       ]
     },
     {
@@ -2526,8 +2527,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2612,7 +2613,8 @@
         "notes": [
           "M02 security increment: default-deny record/field authorization, disposable PG16 RLS drill (15/15) and Redis ACL installation drill (9/9); no R26 grant, live IdP or S3/backup drill executed.",
           "Wave 1 hardening increment: disposable OIDC/JWKS 6/6, S3 credential drill 8/8, backup/restore 8/8, signed worker envelopes 6/6; genuine BullMQ/offboarding matrix and human IdP remain pending.",
-          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING."
+          "Runtime closure increment: fail-closed S3 harness with negative controls (16/16), real BullMQ drill implementation, governance and Wave 1 packages; human gates remain PENDING.",
+          "Post-integration pin reconciliation: No pinned permanent ACL decision. Effective PUBLIC EXECUTE and ownership regression checks are narrower than the full inventory and revocation requirements."
         ]
       },
       "independentReview": {
@@ -2629,7 +2631,7 @@
         "url": null
       },
       "blockers": [
-        "R26 owner/AppSec/human DBA decision PENDING; no permanent function EXECUTE policy selected."
+        "No separate discretionary human DBA/AppSec signature is required for DEC-04/05 technical review under V1. Revocation evidence does not establish a final R26/R35 production policy or authorize grants."
       ]
     },
     {
@@ -2728,8 +2730,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2847,8 +2849,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -2893,7 +2895,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/schema.ts, packages/schema-engine/src/__tests__/schema.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -2947,7 +2950,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/historical-v1-digests.test.ts, packages/schema-engine/src/operator-contract.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3002,7 +3006,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/physical-contract.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3055,7 +3060,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/planning.ts, packages/schema-engine/src/__tests__/planning.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3110,7 +3116,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/dynamic-record.ts, tests/integration/m03-dynamic-resource.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3171,15 +3178,15 @@
         "reviewedSha": null
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "Separate D-01 principal/tenant design, D-02 executable Backfill recovery with retained/rewound PITR, and D-03 immutable identity governance. V1 permits AI technical review; owner decisions and any genuine operational approvals remain pending."
       ]
     },
     {
@@ -3217,7 +3224,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/schema.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3272,7 +3280,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/planning.test.ts, packages/schema-engine/src/operator-contract.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3333,15 +3342,15 @@
         "reviewedSha": null
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "D-02 physical Backfill PITR evidence is limited to its executed scope. Signed operator recovery and supported rolling compatibility remain unresolved; D-03 trusted owner correction is separate."
       ]
     },
     {
@@ -3368,7 +3377,9 @@
         "sourcePaths": [],
         "testNames": [],
         "ciRunUrls": [],
-        "notes": []
+        "notes": [
+          "Post-integration pin reconciliation: No pinned accepted implementation of the final topology and legacy compatibility matrix. Keep F-012 and 0061 mapping decisions distinct from fixture migrations."
+        ]
       },
       "independentReview": {
         "verdict": null,
@@ -3384,7 +3395,7 @@
         "url": null
       },
       "blockers": [
-        "Owner/human governance approval required; see Wave checklist."
+        "F-012 technical review can use the adopted V1 process; owner topology decision, 0061 immutable mapping, full two-publication CMS/Studio upgrade and D-03 operational controls remain unresolved."
       ]
     },
     {
@@ -3423,7 +3434,8 @@
           "https://github.com/AbdullahZaher/vibress/actions/runs/46377457200"
         ],
         "notes": [
-          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged."
+          "Restricted independent certification only; D-01/D-02/D-03 governance gates remain open and the candidate is unmerged.",
+          "Post-integration Git comparison: historical PR #213 pin is not an ancestor or a patch-id equivalent. Identical blobs: packages/schema-engine/src/__tests__/historical-v1-digests.test.ts. Differing or absent selected blobs: tests/integration/m03-normative-infrastructure.test.ts. Blob comparison is narrower than original Wave acceptance; no historical merge or new acceptance is claimed."
         ]
       },
       "independentReview": {
@@ -3487,8 +3499,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3539,8 +3551,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3591,8 +3603,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3642,8 +3654,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3689,8 +3701,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3734,8 +3746,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3779,8 +3791,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3826,8 +3838,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3876,8 +3888,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3923,8 +3935,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -3969,8 +3981,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4015,8 +4027,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4061,8 +4073,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4108,8 +4120,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4153,8 +4165,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4198,8 +4210,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4245,8 +4257,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4290,8 +4302,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4336,8 +4348,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4382,8 +4394,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4429,8 +4441,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4475,8 +4487,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4520,8 +4532,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4572,8 +4584,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4623,8 +4635,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4669,8 +4681,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4715,8 +4727,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4762,8 +4774,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4808,8 +4820,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4858,8 +4870,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4905,8 +4917,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4948,8 +4960,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -4992,8 +5004,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5036,8 +5048,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5080,8 +5092,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5132,8 +5144,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5183,8 +5195,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5227,8 +5239,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5279,8 +5291,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5330,8 +5342,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5385,8 +5397,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5432,8 +5444,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5482,15 +5494,15 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "EXTERNAL_HUMAN_BLOCKER: Independent external/AppSec human security audit & A3/G1/G1b risk acceptance pending (AppSec / Project Owner)."
+        "Independent AI review is internal ASVS-aligned evidence only. The genuine external assessment is preserved; R26/R35/F-012 and full runtime coverage remain pending. Risk acceptance remains NONE, not a required waiver."
       ]
     },
     {
@@ -5529,8 +5541,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5582,8 +5594,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5635,8 +5647,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5679,8 +5691,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5729,8 +5741,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5776,15 +5788,15 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "EXTERNAL_HUMAN_BLOCKER: Formal Go/No-Go Release Board & Project Owner signatures across G0-G7 pending (currently PRODUCTION_NO_GO)."
+        "Scoped and immutable technical evidence plus independent Agent 06 review and an explicit Project Owner GO/NO-GO remain pending. V1 does not require a fabricated separate internal human board."
       ]
     },
     {
@@ -5824,15 +5836,15 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
         "url": null
       },
       "blockers": [
-        "EXTERNAL_HUMAN_BLOCKER: Project Owner & specialist (A01-A08) formal release authorization pending (RELEASE_AUTHORIZATION_PENDING, RISK_ACCEPTANCE_NONE)."
+        "Independent exact-candidate Agent 06 assessment and distinct owner release authorization remain pending. Do not manufacture specialist signatures or risk acceptance."
       ]
     },
     {
@@ -5872,8 +5884,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5924,8 +5936,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -5970,8 +5982,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6023,8 +6035,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6067,8 +6079,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6111,8 +6123,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6161,8 +6173,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6211,8 +6223,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6262,8 +6274,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6306,8 +6318,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6357,8 +6369,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6401,8 +6413,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6446,8 +6458,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6491,8 +6503,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6536,8 +6548,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6581,8 +6593,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6626,8 +6638,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6672,8 +6684,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6724,8 +6736,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6776,8 +6788,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6822,8 +6834,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6868,8 +6880,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6912,8 +6924,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -6956,8 +6968,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7000,8 +7012,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7044,8 +7056,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7094,8 +7106,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7144,8 +7156,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7189,8 +7201,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7234,8 +7246,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7278,8 +7290,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7323,8 +7335,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7369,8 +7381,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7414,8 +7426,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7459,8 +7471,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7504,8 +7516,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7549,8 +7561,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7602,8 +7614,8 @@
         "reviewedSha": "3051c87f08f5743fcd48c93c167ee4f926c75ee9"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7646,8 +7658,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7694,8 +7706,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7742,8 +7754,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",
@@ -7788,8 +7800,8 @@
         "reviewedSha": "77f3e3d5e43eff9b8f9280a0543652e05df5684b"
       },
       "merge": {
-        "mergeSha": null,
-        "mergedTo": null
+        "mergeSha": "7b5ce7d9e16825fb532b9d465a8c27e93ee2c3f8",
+        "mergedTo": "main"
       },
       "ownerAuthorization": {
         "status": "PENDING",

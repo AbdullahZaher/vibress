@@ -15,8 +15,8 @@
 - Packages: 71
 - Private packages: 71
 - Packages with a build script: 40
-- Migrations: 66 (journal 66, latest 0066_platform_visual_cloud_installation_scope)
-- Migration digest: `d65717bfe92bbc0e1183e07815f3a171cc328c5d4839a48b000f435b255ddcca`
+- Migrations: 68 (journal 68, latest 0068_media_upload_intents)
+- Migration digest: `bf738bbf6faf9efee172981a6e70eaf94ed2a9d6bb82a1b78e721e4fbccbd0d1`
 - Boundary violations: 0
 - Database roles: vibress_platform_app, vibress_platform_reader, vibress_platform_verifier
 - Epic ledger: 140 Epics, 0 formally closed
@@ -46,7 +46,7 @@
 | @vibress/queue | typescript-source | 16 |
 | @vibress/schema-engine | typescript-source | 10 |
 | @vibress/security | typescript-source | 6 |
-| @vibress/storage-core | typescript-source | 4 |
+| @vibress/storage-core | typescript-source | 6 |
 | @vibress/storage-s3 | typescript-source | 3 |
 | @vibress/studio-cards | declared-entry | 45 |
 | @vibress/studio-core | declared-entry | 17 |
@@ -78,7 +78,7 @@
 | @vibress/files | typescript-source | 3 |
 | @vibress/import-export | typescript-source | 3 |
 | @vibress/integrations | typescript-source | 4 |
-| @vibress/media | typescript-source | 8 |
+| @vibress/media | typescript-source | 9 |
 | @vibress/members | typescript-source | 8 |
 | @vibress/newsletters | typescript-source | 6 |
 | @vibress/notifications | typescript-source | 4 |
@@ -106,7 +106,7 @@
 
 ## Worker surfaces
 
-- Processors: 11
+- Processors: 12
 - Queues: 1
 
 ## Reference application

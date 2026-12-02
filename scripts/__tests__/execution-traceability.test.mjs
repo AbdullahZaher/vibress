@@ -151,7 +151,8 @@ describe("Epic execution traceability ledger (M00-E06)", () => {
   it("renders a ledger with exact counts and no percentages", () => {
     const markdown = renderMarkdownLedger(committed);
     expect(markdown).toContain("Formally closed: 0/140");
-    expect(markdown).toContain("| M12-E09 |");
+    expect(markdown).toContain("| [M12-E09](./WAVE-05-M11-M12.md) | M12 |");
+    expect(markdown).toContain("Integration ancestry records inclusion");
     expect(markdown).not.toMatch(/\d+\s*%/);
   });
 });

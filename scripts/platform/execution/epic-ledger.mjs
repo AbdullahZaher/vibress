@@ -96,7 +96,8 @@ const EPIC_HEADER =
   /^- \[( |x)\] \*\*(M\d{2}-E\d{2}) — (.+?)\*\* · `([A-Z_0-9]+)` · ([A-Za-z0-9/]+)\./;
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
-const URL_PATTERN = /^https:\/\/github\.com\/AbdullahZaher\/vibress\//;
+// Existing evidence keeps its original URL; new records can use the canonical repo.
+const URL_PATTERN = /^https:\/\/github\.com\/(?:AbdullahZaher|vibress)\/vibress\//;
 
 export function repoRootFromModule() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -107,7 +108,7 @@ function readIfExists(file) {
 }
 
 /** Parse all Wave checklists. Returns parsed epics plus structural issues. */
-export function parseWaveDocs(repoRoot) {
+export function parseWaveDocs(repoRoot, read = readIfExists) {
   const epics = [];
   const issues = [];
   const seen = new Map();
@@ -115,7 +116,7 @@ export function parseWaveDocs(repoRoot) {
 
   for (const wave of WAVES) {
     const file = path.join(repoRoot, EXECUTION_DOCS_DIR, wave.file);
-    const body = readIfExists(file);
+    const body = read(file);
     if (body === null) {
       issues.push(`${wave.file}: wave checklist is missing`);
       continue;
@@ -168,23 +169,23 @@ export function parseWaveDocs(repoRoot) {
 }
 
 /** Parse the normative milestone specifications and verify the same Epic set. */
-export function parseMilestoneDocs(repoRoot) {
+export function parseMilestoneDocs(repoRoot, read = readIfExists, list = (directory) => fs.existsSync(directory) ? fs.readdirSync(directory) : null) {
   const epics = new Map();
   const issues = [];
   const directory = path.join(repoRoot, MILESTONE_DOCS_DIR);
-  if (!fs.existsSync(directory)) {
+  const available = list(directory);
+  if (!available) {
     return { epics, issues: [`${MILESTONE_DOCS_DIR}: milestone directory is missing`] };
   }
   for (const milestone of MILESTONES) {
     const prefix = `${milestone.id}-`;
-    const file = fs
-      .readdirSync(directory)
-      .find((name) => name.startsWith(prefix) && name.endsWith(".md"));
+    const file = available.find((name) => name.startsWith(prefix) && name.endsWith(".md"));
     if (!file) {
       issues.push(`${MILESTONE_DOCS_DIR}: missing specification for ${milestone.id}`);
       continue;
     }
-    const body = fs.readFileSync(path.join(directory, file), "utf8");
+    const body = read(path.join(directory, file));
+    if (body === null) { issues.push(`${file}: specification is not a regular file`); continue; }
     for (const match of body.matchAll(/^### (M\d{2}-E\d{2}) — (.+)$/gm)) {
       const [, id, title] = match;
       if (epics.has(id)) issues.push(`${file}: duplicate Epic ${id}`);
@@ -220,7 +221,7 @@ export function buildRegistry(parsedWave, parsedMilestones, existing) {
         scope: RESTRICTED_ASSESSMENTS.has(parsed.assessment)
           ? "RESTRICTED"
           : prior.scope ?? "NONE",
-        formallyClosed: false,
+        formallyClosed: prior.assessment === parsed.assessment && prior.formallyClosed === true,
         implementation: {
           codeSha: prior.implementation?.codeSha ?? null,
           pullRequest: prior.implementation?.pullRequest ?? null,
@@ -498,20 +499,22 @@ export function renderMarkdownLedger(registry) {
     "",
     "## Epics",
     "",
-    "| Epic | Milestone | Title | Assessment | Execution status | Scope | Closed |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "Integration ancestry records inclusion of the pinned implementation or planning evidence, not acceptance or activation.",
+    "",
+    "| Epic (original acceptance checklist) | Milestone | Title | Assessment | Execution status | Scope | Integration merge | Closed |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...registry.epics.map(
       (epic) =>
-        `| ${epic.id} | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.formallyClosed ? "yes" : "no"} |`,
+        `| [${epic.id}](./${epic.wave}) | ${epic.milestone} | ${epic.title} | ${epic.assessment} | ${epic.executionStatus} | ${epic.scope} | ${epic.merge?.mergeSha ? `[${epic.merge.mergeSha.slice(0, 12)}](https://github.com/vibress/vibress/commit/${epic.merge.mergeSha})` : "unverified"} | ${epic.formallyClosed ? "yes" : "no"} |`,
     ),
     "",
   ];
   return lines.join("\n");
 }
 
-export function loadRegistry(repoRoot) {
+export function loadRegistry(repoRoot, read = readIfExists) {
   const file = path.join(repoRoot, REGISTRY_PATH);
-  const body = readIfExists(file);
+  const body = read(file);
   if (body === null) return null;
   return JSON.parse(body);
 }

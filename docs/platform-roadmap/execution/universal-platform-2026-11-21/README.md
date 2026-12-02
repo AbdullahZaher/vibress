@@ -1,7 +1,8 @@
 # VIBRESS Universal Application Platform — Complete Execution & Certification Checklist
 
 **Plan version:** 2026-11-21 / v1.0 (execution plan, not product SemVer)  
-**Repository:** [AbdullahZaher/vibress](https://github.com/AbdullahZaher/vibress)  
+**Repository:** [vibress/vibress](https://github.com/vibress/vibress)
+
 **Planning branch:** `docs/universal-platform-full-execution-checklist-20261121`  
 **Planning baseline:** `main@251bef39325476bcbbe84d80ed451851a079695a`  
 **Status:** PROPOSED EXECUTION CONTROL; no release authorization; Production **NO-GO**.  
@@ -11,7 +12,7 @@
 
 Build Vibress as a code-first universal self-hosted application framework independent of publication/post roots, then implement secure generated APIs/admin, modular runtimes, workflows, clean SDK/CLI consumers, independently reviewed GA, visual builder, AI platform, optional cloud and marketplace. Reuse the existing Host/CMS, plugin runtime and Studio without falsely classifying inherited components as accepted new-platform milestones.
 
-The original master plan remains normative for scope and acceptance: [Master Roadmap](https://github.com/AbdullahZaher/vibress/blob/main/docs/platform-roadmap/README.md), [Program tracker #165](https://github.com/AbdullahZaher/vibress/issues/165), [Release evidence gates](https://github.com/AbdullahZaher/vibress/blob/main/docs/platform-roadmap/RELEASE-EVIDENCE-AND-DECISION-REGISTER.md). This package is a **fully enumerated operational execution overlay** and status reconciliation, not permission to weaken requirements.
+The original master plan remains normative for scope and acceptance: [Master Roadmap](../../README.md), [Program tracker #165](https://github.com/vibress/vibress/issues/165), [Release evidence gates](../../RELEASE-EVIDENCE-AND-DECISION-REGISTER.md). This package is a **fully enumerated operational execution overlay** and status reconciliation, not permission to weaken requirements.
 
 ## Read in this order
 

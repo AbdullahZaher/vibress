@@ -67,6 +67,10 @@ describe("least-privilege runtime role", () => {
       await owner.query(
         `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM ${role}`,
       );
+      // Restore PostgreSQL's default PUBLIC function privilege on the shared test DB.
+      await owner.query(
+        "ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC",
+      );
       // Removes remaining grants and any tables the probe role created.
       await owner.query(`DROP OWNED BY ${role}`);
       await owner.query(`DROP ROLE ${role}`);
@@ -134,10 +138,49 @@ describe("least-privilege runtime role", () => {
     ).rejects.toMatchObject({ code: "42501" });
   });
 
-  it("can create and drop its own plugin storage table", async () => {
-    await runtime.query(
-      'CREATE TABLE "runtime_role_probe" ("id" text PRIMARY KEY)',
-    );
-    await runtime.query('DROP TABLE "runtime_role_probe"');
+  it("cannot create public schema objects or call privileged operator functions", async () => {
+    await expect(runtime.query(
+      'CREATE TABLE public."runtime_role_probe" ("id" text PRIMARY KEY)',
+    )).rejects.toMatchObject({ code: "42501" });
+    const { rows: [privileges] } = await runtime.query(`
+      SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS ddl,
+             has_function_privilege(current_user,
+               'public.platform_schema_submit_plan(text,text,text,text)', 'EXECUTE') AS operator,
+             has_function_privilege(current_user, 'public.similarity(text,text)', 'EXECUTE') AS search,
+             has_table_privilege(current_user, 'public.plugin_schema_migrations', 'INSERT') AS write_ledger,
+             has_any_column_privilege(current_user, 'public.platform_schema_registry', 'SELECT,INSERT,UPDATE') AS registry,
+             has_table_privilege(current_user, 'public.platform_schema_migration_journal', 'DELETE') AS journal
+    `);
+    expect(privileges).toEqual({ ddl: false, operator: false, search: true, write_ledger: false, registry: false, journal: false });
+  });
+
+  it.runIf(process.env.AG02_DISPOSABLE_PG_CONFIRMED === "1")(
+    "rejects effective PUBLIC DELETE on an operator-only relation",
+    async () => {
+      const { rows: [before] } = await runtime.query(`SELECT has_table_privilege(
+        current_user, 'public.platform_schema_migration_journal', 'DELETE') AS allowed`);
+      expect(before?.allowed).toBe(false);
+      await owner.query("GRANT DELETE ON public.platform_schema_migration_journal TO PUBLIC");
+      try {
+        await expect(provisionRuntimeRole(owner, { roleName, password }))
+          .rejects.toThrow("Runtime role retains unauthorized effective privileges");
+      } finally {
+        await owner.query("REVOKE DELETE ON public.platform_schema_migration_journal FROM PUBLIC");
+      }
+    },
+  );
+
+  it("reapplies the same policy without restoring a historical direct grant", async () => {
+    const role = owner.escapeIdentifier(roleName);
+    await owner.query(`GRANT CREATE ON SCHEMA public TO ${role}`);
+    await owner.query(`GRANT EXECUTE ON FUNCTION public.platform_schema_submit_plan(text,text,text,text) TO ${role}`);
+    await provisionRuntimeRole(owner, { roleName, password });
+    await provisionRuntimeRole(owner, { roleName, password });
+    const { rows: [privileges] } = await runtime.query(`
+      SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS ddl,
+             has_function_privilege(current_user,
+               'public.platform_schema_submit_plan(text,text,text,text)', 'EXECUTE') AS operator
+    `);
+    expect(privileges).toEqual({ ddl: false, operator: false });
   });
 });

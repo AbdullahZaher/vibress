@@ -12,6 +12,7 @@ import { WorkerSearchContentSource } from "./processors/search-content-source";
 import { NewsletterSendSchedulerWorker } from "./schedules/newsletter-send-scheduler";
 import { closeEmailQueue } from "./queues/email-queue";
 import { createDefaultOutboxDispatcher } from "./processors/outbox-dispatcher";
+import { startMediaUploadRecovery } from "./processors/media-upload-recovery";
 import { getConfig } from "@vibress/config";
 import {
   createLogger,
@@ -40,6 +41,7 @@ const outboxDispatcher = outboxBroadcastEnabled
   ? createDefaultOutboxDispatcher()
   : null;
 outboxDispatcher?.start(5000);
+const mediaUploadRecovery = startMediaUploadRecovery(config.system.storageLocalRoot, appLogger);
 
 const emailDeliveryWorker = new EmailDeliveryWorker();
 emailDeliveryWorker.start().catch((err) => {
@@ -133,6 +135,7 @@ const shutdown = async (signal: string) => {
     scheduler.stop();
     sendScheduler.stop();
     outboxDispatcher?.stop();
+    await mediaUploadRecovery.stop();
     await emailDeliveryWorker.stop();
     await webhookDeliveryWorker.stop();
     await pluginEventWorker.stop();

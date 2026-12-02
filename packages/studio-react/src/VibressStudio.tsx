@@ -8,6 +8,7 @@ import {
   ErrorInfo,
   ReactNode,
 } from "react";
+import type { LexicalEditor } from "lexical";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
@@ -43,6 +44,7 @@ import { logForensicEvent, extractDocStats } from "@vibress/studio-utils";
 import { StudioUploadContext, StudioUploadApi } from "./upload-context";
 import { StudioMediaContext, StudioMediaRequest } from "./media-context";
 import { CollaborationConfig } from "./collaboration/types";
+import { WebSocketCollaborationProvider } from "./collaboration/websocket-collaboration-provider";
 
 // @lexical/yjs 0.13.1 uses this update tag for remote collaboration.
 // lexical 0.13.1 does not export the newer COLLABORATION_TAG constant.
@@ -285,7 +287,48 @@ export function VibressStudio({
   useEffect(() => {
     if (parsedDoc) setHasLoadedDocument(true);
   }, [parsedDoc]);
-  const editingPaused = readOnly || Boolean(migrationError);
+  const activeCollaborationProvider = useRef<ReturnType<CollaborationConfig["providerFactory"]>>();
+  const [bootstrapError, setBootstrapError] = useState<Error | null>(null);
+  const [roomBinding, setRoomBinding] = useState<{
+    factory: CollaborationConfig["providerFactory"];
+    provider: ReturnType<CollaborationConfig["providerFactory"]>;
+    ready: boolean;
+  }>();
+  const collaborativeProvider = useMemo(() => {
+    if (!collaboration) return undefined;
+    const makeProvider: CollaborationConfig["providerFactory"] = (id, docMap) => {
+      const provider = collaboration.providerFactory(id, docMap);
+      activeCollaborationProvider.current = provider;
+      setBootstrapError(null);
+      setRoomBinding({ factory: makeProvider, provider, ready: false });
+      const setReady = (ready: boolean) => {
+        setRoomBinding((current) => current?.provider === provider && current.factory === makeProvider
+          ? { ...current, ready }
+          : current);
+      };
+      const markInitialSync = (synced: boolean) => {
+        if (!synced) return;
+        provider.off("sync", markInitialSync);
+        setReady(true);
+      };
+      provider.on("sync", markInitialSync);
+      if (provider instanceof WebSocketCollaborationProvider) {
+        const markFenced = () => {
+          provider.off("sync", markInitialSync);
+          setReady(false);
+        };
+        provider.on("restore", markFenced);
+        provider.on("epoch-conflict", markFenced);
+      }
+      return provider;
+    };
+    return makeProvider;
+  }, [collaboration]);
+  const collaborationPending = Boolean(collaborativeProvider &&
+    (roomBinding?.factory !== collaborativeProvider || !roomBinding.ready));
+  // Do not accept edits in a room whose editable root can still be replaced
+  // by initial Yjs state. Subsequent disconnects retain the initialized draft.
+  const editingPaused = readOnly || Boolean(bootstrapError) || (!collaboration && Boolean(migrationError)) || collaborationPending;
   const initialDocRef = useRef<StudioDocument>(
     parsedDoc ?? createEmptyStudioDocument(),
   );
@@ -310,6 +353,30 @@ export function VibressStudio({
     return null;
   }, []);
 
+  const bootstrapOptions = useRef({ resourceLimits, onError });
+  useEffect(() => { bootstrapOptions.current = { resourceLimits, onError }; }, [resourceLimits, onError]);
+  const bootstrapCollaboration = useCallback((editor: LexicalEditor) => {
+    const provider = activeCollaborationProvider.current;
+    if (!(provider instanceof WebSocketCollaborationProvider)) {
+      if (initialEditorState) editor.setEditorState(editor.parseEditorState(initialEditorState));
+      return;
+    }
+    const seed = provider.takeBootstrapDocument();
+    // Never replay a stale HTTP value into an initialized or unreadable room.
+    if (seed === undefined) return;
+    try {
+      const seedDocument = seed === null ? createEmptyStudioDocument() : migrateDocument(seed, bootstrapOptions.current.resourceLimits);
+      assertStudioDocumentEditable(seedDocument, seed);
+      acceptedDocument.current = seedDocument;
+      const state = editor.parseEditorState(JSON.stringify({ root: { ...seedDocument.root, version: 1 } }));
+      if (!state.isEmpty()) editor.setEditorState(state, { tag: "history-merge" });
+    } catch (error) {
+      const failure = error instanceof Error ? error : new Error("Unable to load authoritative room");
+      setBootstrapError(failure);
+      bootstrapOptions.current.onError?.(failure);
+    }
+  }, [initialEditorState]);
+
   const initialConfig = useMemo(
     () => ({
       namespace: "VibressStudio",
@@ -332,7 +399,7 @@ export function VibressStudio({
           },
         },
       ],
-      editable: !readOnly,
+      editable: !readOnly && !collaboration,
       onError: (error: Error) => {
         if (onError) onError(error);
       },
@@ -368,7 +435,7 @@ export function VibressStudio({
         },
       },
     }),
-    [readOnly, onError],
+    [readOnly, collaboration, initialEditorState, onError],
   );
 
   const recoveryCopy =
@@ -405,7 +472,7 @@ export function VibressStudio({
       </details>
     </div>
   ) : null;
-  if (!parsedDoc && !hasLoadedDocument) return recoveryNotice;
+  if (!collaboration && !parsedDoc && !hasLoadedDocument) return recoveryNotice;
 
   return (
     <StudioErrorBoundary onError={onError}>
@@ -415,6 +482,7 @@ export function VibressStudio({
         >
           <div className={`vibress-studio-editor ${className}`}>
             {recoveryNotice}
+            {bootstrapError && <p role="alert">Unable to load the authoritative collaboration document. Editing is paused.</p>}
             {snapshotError && (
               <div role="alert" aria-live="polite">
                 <strong>Draft not saved:</strong> {snapshotError.message} Your
@@ -438,7 +506,8 @@ export function VibressStudio({
                     contentEditable={
                       <ContentEditable
                         className="vibress-studio-content focus:outline-none"
-                        aria-label="Editor content"
+                        ariaLabel="Editor content"
+                        ariaMultiline={true}
                         style={{
                           outline: "none",
                           minHeight: "40vh",
@@ -467,16 +536,16 @@ export function VibressStudio({
                     }
                     ErrorBoundary={LexicalErrorBoundary}
                   />
-                  {collaboration ? (
+                  {collaboration && collaborativeProvider ? (
                     <CollaborationPlugin
                       id={collaboration.id}
-                      providerFactory={collaboration.providerFactory}
+                      providerFactory={collaborativeProvider}
                       shouldBootstrap={true}
                       username={collaboration.user.name}
                       cursorColor={
                         collaboration.cursorColor || collaboration.user.color
                       }
-                      initialEditorState={initialEditorState}
+                      initialEditorState={bootstrapCollaboration}
                     />
                   ) : (
                     <HistoryPlugin />
@@ -524,7 +593,7 @@ export function VibressStudio({
                         lastEditorRoot.current = rootJson;
                         return;
                       }
-                      if (migrationError) {
+                      if (bootstrapError || (!collaboration && migrationError)) {
                         dirty.current = true;
                         return;
                       }

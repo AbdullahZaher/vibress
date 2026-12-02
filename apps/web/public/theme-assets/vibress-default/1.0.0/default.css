@@ -153,8 +153,8 @@ a {
 }
 
 .vb-head-subscribe-btn {
-  background-color: var(--vb-accent-color);
-  color: #ffffff;
+  background-color: var(--vb-subscribe-bg, #4338ca);
+  color: var(--vb-subscribe-text, #fff);
   border: none;
   padding: 0.55rem 1.35rem;
   border-radius: var(--radius-full);
@@ -166,7 +166,6 @@ a {
 }
 
 .vb-head-subscribe-btn:hover {
-  filter: brightness(0.92);
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
 }
@@ -222,8 +221,8 @@ a {
 }
 
 .inline-subscribe-submit {
-  background-color: var(--vb-accent-color);
-  color: #ffffff;
+  background-color: var(--vb-subscribe-bg, #4338ca);
+  color: var(--vb-subscribe-text, #fff);
   border: none;
   padding: 0.7rem 1.6rem;
   border-radius: var(--radius-full);
@@ -236,7 +235,6 @@ a {
 }
 
 .inline-subscribe-submit:hover {
-  filter: brightness(0.92);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
@@ -609,20 +607,24 @@ a {
 /* Responsive Rules */
 @media (max-width: 768px) {
   .vb-head-inner {
-    grid-template-columns: auto 1fr;
-    row-gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
   }
   .vb-head-brand {
-    grid-column: 1 / -1;
     grid-row: 1;
+    min-inline-size: 0;
   }
-  .vb-head-menu-left {
-    grid-column: 1;
-    grid-row: 2;
+  .vb-head-logo {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
+  .vb-head-menu-left .nav,
   .vb-head-actions {
-    grid-column: 2;
-    grid-row: 2;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   .post-card-horizontal {
     flex-direction: column;

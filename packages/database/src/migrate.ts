@@ -1,7 +1,7 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { getDb, getDbPool, closeDbPool } from "./connection";
 import { prepareOnlineSearchLocaleMigration } from "./online-locale-migration";
-import { provisionRuntimeRole, readRuntimeRoleConfig } from "./runtime-role";
+import { provisionRuntimeRole, readRuntimeRoleConfig, readWorkerRuntimeRoleConfig } from "./runtime-role";
 import path from "node:path";
 import fs from "node:fs";
 const currentDir =
@@ -33,16 +33,21 @@ export const runMigrations = async (): Promise<void> => {
   await prepareOnlineSearchLocaleMigration();
   await migrate(db, { migrationsFolder });
 
-  const runtimeRole = readRuntimeRoleConfig();
-  if (runtimeRole) {
+  const api = readRuntimeRoleConfig();
+  const worker = readWorkerRuntimeRoleConfig();
+  if (api && worker && (api.roleName === worker.roleName || api.password === worker.password)) {
+    throw new Error("API and Worker must have distinct database roles and passwords");
+  }
+  for (const role of [api, worker]) {
+    if (!role) continue;
     const client = await getDbPool().connect();
+    let ready = false;
     try {
-      await provisionRuntimeRole(client, runtimeRole);
-      console.log(
-        `Runtime role "${runtimeRole.roleName}" provisioned (DML and plugin DDL, no ownership).`,
-      );
+      await provisionRuntimeRole(client, role);
+      ready = true;
+      console.log(`Runtime role "${role.roleName}" provisioned without schema CREATE.`);
     } finally {
-      client.release();
+      client.release(!ready);
     }
   }
 

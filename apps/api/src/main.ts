@@ -82,7 +82,7 @@ import { distributionRoutes } from "./routes/distribution";
 import { openApiDocsRoutes } from "./routes/docs";
 import { registerPlatformVisualBuilderRoutes } from "./routes/platform-visual-builder";
 import { requireStaffSession, validateOrigin } from "./middleware/auth";
-import { storageService, themeService, pluginsService } from "./services";
+import { themeService, pluginsService } from "./services";
 import { getConfig } from "@vibress/config";
 import { verifyTrustedPluginRelease, verifyOperatorReleaseAdmission } from "./plugins/operator-release-preflight";
 import {
@@ -502,7 +502,6 @@ const start = async () => {
     getDbPool();
     await assertDatabaseSchemaReady();
     getRedisClient();
-    await storageService.initializeStartupProvider();
 
     // Bridge domain events to outbound webhooks
     startWebhookEventBridge();

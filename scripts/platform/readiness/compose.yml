@@ -1,0 +1,38 @@
+# Local overlay only: docker compose -p <unique-project> --env-file <disposable-env> \
+#   -f compose.prod.yml -f scripts/platform/readiness/compose.yml up -d --scale api=2 --scale worker=2
+# Compose paths are relative to the first file (repository root).
+services:
+  gateway:
+    networks: [frontend, readiness_ingress]
+    ports: !override
+      - "127.0.0.1:${READINESS_TLS_PORT:?local TLS port}:8443"
+    volumes:
+      - ${READINESS_DIR:?disposable TLS fixture directory}/gateway.conf:/etc/nginx/templates/default.conf.template:ro
+      - ${READINESS_DIR}/tls:/etc/nginx/readiness-tls:ro
+  redis:
+    command: [redis-server, --appendonly, 'yes', --requirepass, '${READINESS_REDIS_PASSWORD:?disposable Redis password}']
+    environment:
+      REDISCLI_AUTH: ${READINESS_REDIS_PASSWORD}
+  api:
+    environment: &runtime
+      REDIS_URL: redis://:${READINESS_REDIS_PASSWORD}@redis:6379
+      VIBRESS_INSTALLATION_ID: ${READINESS_INSTALLATION_ID:?disposable installation ID}
+  worker:
+    environment: *runtime
+  s3:
+    image: docker.io/pgsty/silo@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
+    command: [server, /data]
+    environment:
+      MINIO_ROOT_USER: ${READINESS_S3_USER:?disposable S3 administrator}
+      MINIO_ROOT_PASSWORD: ${READINESS_S3_PASSWORD:?disposable S3 administration password}
+    volumes: [s3_data:/data]
+    networks: [backend]
+  mailpit:
+    image: axllent/mailpit:v1.26@sha256:079759020faa42e243a07aaa3e31086de70e93e78b02b844e4149e0108dd5428
+    networks: [backend]
+networks:
+  frontend:
+    internal: true
+  readiness_ingress:
+volumes:
+  s3_data:

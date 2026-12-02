@@ -842,17 +842,25 @@ test.describe("Vibress Studio — Unified Media Floating Toolbar Suite", () => {
       page.locator("header").filter({ hasText: "Saved" }),
     ).toBeVisible({ timeout: 15000 });
 
-    // Check DB persistence directly
-    const [afterPost] = await db
-      .select()
-      .from(posts)
-      .where(eq(posts.id, TARGET_POST_ID))
-      .limit(1);
-
-    const afterDoc =
-      typeof afterPost.content === "string"
+    async function readPersistedDocument() {
+      const [afterPost] = await db
+        .select()
+        .from(posts)
+        .where(eq(posts.id, TARGET_POST_ID))
+        .limit(1);
+      return typeof afterPost.content === "string"
         ? JSON.parse(afterPost.content)
         : afterPost.content;
+    }
+
+    // The header may still say "Saved" for the previous revision during the
+    // autosave debounce. Wait for this exact change before comparing structure.
+    await expect.poll(async () => {
+      const document = await readPersistedDocument();
+      return document.root.children[5]?.cardData?.alt;
+    }, { timeout: 15000 }).toBe("Structural Test Alt");
+
+    const afterDoc = await readPersistedDocument();
     const afterChildCount = afterDoc.root.children.length;
     const afterTypes = afterDoc.root.children.map((c: any) => c.type);
 

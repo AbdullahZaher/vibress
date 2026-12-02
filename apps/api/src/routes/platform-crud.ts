@@ -74,18 +74,27 @@ export function registerPlatformCrudRoutes(
     fn: (query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>) => Promise<T>,
   ): Promise<T> => {
     const client = await options.pool.connect();
+    let destroy = false;
     try {
       await client.query("BEGIN");
       await client.query(`SELECT set_config('vibress.application_id', $1, true)`, [scope.applicationId]);
       await client.query(`SELECT set_config('vibress.tenant_id', $1, true)`, [scope.tenantId ?? ""]);
       const res = await fn((sql, params) => client.query(sql, params));
-      await client.query("COMMIT");
+      const settlement = await client.query("COMMIT");
+      if (settlement.command !== "COMMIT") throw new Error("Scoped transaction did not commit");
       return res;
     } catch (err) {
-      await client.query("ROLLBACK");
+      try {
+        const settlement = await client.query("ROLLBACK");
+        destroy = settlement.command !== "ROLLBACK";
+      } catch {
+        // We cannot prove that the transaction and its local authorization
+        // settings were cleared. Never hand this session to another request.
+        destroy = true;
+      }
       throw err;
     } finally {
-      client.release();
+      client.release(destroy);
     }
   };
 
