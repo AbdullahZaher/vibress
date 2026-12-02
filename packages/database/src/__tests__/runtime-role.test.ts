@@ -67,6 +67,10 @@ describe("least-privilege runtime role", () => {
       await owner.query(
         `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM ${role}`,
       );
+      // Restore PostgreSQL's default PUBLIC function privilege on the shared test DB.
+      await owner.query(
+        "ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC",
+      );
       // Removes remaining grants and any tables the probe role created.
       await owner.query(`DROP OWNED BY ${role}`);
       await owner.query(`DROP ROLE ${role}`);
