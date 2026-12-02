@@ -124,8 +124,12 @@ if [ -n "${COMPOSE_FILE:-}" ]; then
   RESOLVED_COMPOSE="${COMPOSE_FILE}"
 else
   # Default strictly to production compose file if present
-  if [ -f "compose.prod.yml" ]; then
+  if [ -f "compose.dist.yml" ] && { [ ! -f "compose.prod.yml" ] || { [ -f ".env" ] && grep -q '^VIBRESS_API_DIGEST=' .env; }; }; then
+    RESOLVED_COMPOSE="compose.dist.yml"
+  elif [ -f "compose.prod.yml" ]; then
     RESOLVED_COMPOSE="compose.prod.yml"
+  elif [ -f "compose.dist.yml" ]; then
+    RESOLVED_COMPOSE="compose.dist.yml"
   elif [ "${NODE_ENV:-}" = "development" ] && [ -f "compose.dev.yml" ]; then
     RESOLVED_COMPOSE="compose.dev.yml"
   fi

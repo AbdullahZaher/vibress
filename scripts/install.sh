@@ -1,33 +1,40 @@
 #!/usr/bin/env bash
 # Vibress One-Command Production Installer (Phase 17)
-# Safe for repeat execution; preserves existing .env and persistent volumes.
+# Mandatory signature verification for production releases; safe for repeat runs.
 set -euo pipefail
 
 INSTALL_DIR="${VIBRESS_INSTALL_DIR:-/opt/vibress}"
 SITE_URL="${VIBRESS_SITE_URL:-http://localhost:8080}"
 RELEASE_VERSION="${VIBRESS_VERSION:-1.2.0}"
+RELEASE_BASE_URL="${VIBRESS_RELEASE_BASE_URL:-https://github.com/vibress/vibress/releases/download}"
 MIN_DISK_GB="${VIBRESS_MIN_DISK_GB:-5}"
 MIN_MEM_MB="${VIBRESS_MIN_MEM_MB:-1536}"
 NON_INTERACTIVE="false"
 DRY_RUN="false"
-VERIFY_SIGNATURES="false"
+VERIFY_SIGNATURES="true"
+BUNDLE_DIR=""
 MANIFEST_FILE=""
 CHECKSUM_FILE=""
+COMPOSE_FILE_OVERRIDE=""
 
 usage() {
   cat <<'EOF'
 Usage: install.sh [options]
-  --dir <path>              Target installation directory (default: /opt/vibress)
-  --site-url <url>          Public site URL (default: http://localhost:8080)
-  --version <semver>        Release version (default: 1.2.0)
-  --min-disk-gb <n>         Minimum free disk space in GiB (default: 5)
-  --min-mem-mb <n>          Minimum memory in MiB (default: 1536)
-  --manifest <path>         Path to release manifest JSON to verify
-  --checksums <path>        Path to SHA256SUMS file to verify
-  --verify-signatures       Require cosign signature verification
-  --non-interactive         Do not prompt for input
-  --dry-run                 Validate prerequisites, artifacts, and config without starting containers
-  -h, --help                Show help
+  --dir <path>                         Target installation directory (default: /opt/vibress)
+  --site-url <url>                     Public site URL (default: http://localhost:8080)
+  --version <semver>                   Release version (default: 1.2.0)
+  --release-base-url <url>             Base URL for signed release assets
+  --bundle-dir <path>                  Local directory containing signed release descriptor & bundle
+  --min-disk-gb <n>                    Minimum free disk space in GiB (default: 5)
+  --min-mem-mb <n>                     Minimum memory in MiB (default: 1536)
+  --manifest <path>                    Path to release descriptor/manifest JSON to verify
+  --checksums <path>                   Path to SHA256SUMS file to verify
+  --verify-signatures                  Require cosign signature verification (default: true)
+  --insecure-skip-signature-verification
+                                       Disable signature check (for local/dev rehearsal only)
+  --non-interactive                    Do not prompt for input
+  --dry-run                            Validate prerequisites, artifacts, and config without starting containers
+  -h, --help                           Show help
 EOF
 }
 
@@ -36,11 +43,14 @@ while [ "$#" -gt 0 ]; do
     --dir) INSTALL_DIR="$2"; shift 2 ;;
     --site-url) SITE_URL="$2"; shift 2 ;;
     --version) RELEASE_VERSION="$2"; shift 2 ;;
+    --release-base-url) RELEASE_BASE_URL="$2"; shift 2 ;;
+    --bundle-dir) BUNDLE_DIR="$2"; shift 2 ;;
     --min-disk-gb) MIN_DISK_GB="$2"; shift 2 ;;
     --min-mem-mb) MIN_MEM_MB="$2"; shift 2 ;;
     --manifest) MANIFEST_FILE="$2"; shift 2 ;;
     --checksums) CHECKSUM_FILE="$2"; shift 2 ;;
     --verify-signatures) VERIFY_SIGNATURES="true"; shift ;;
+    --insecure-skip-signature-verification) VERIFY_SIGNATURES="false"; shift ;;
     --non-interactive) NON_INTERACTIVE="true"; shift ;;
     --dry-run) DRY_RUN="true"; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -121,7 +131,23 @@ if [ "$MEM_MB" -lt "$MIN_MEM_MB" ]; then
   exit 4
 fi
 
-# 4. Verify release checksums & signatures if provided
+# 4. Acquire release artifacts automatically if --bundle-dir / --manifest not provided for live install
+if [ "$DRY_RUN" = "false" ] && [ -z "$BUNDLE_DIR" ] && [ -z "$MANIFEST_FILE" ]; then
+  BUNDLE_DIR="${INSTALL_DIR}/.release-staging/v${RELEASE_VERSION}"
+  mkdir -p "$BUNDLE_DIR"
+  TAG="v${RELEASE_VERSION}"
+  BASE="${RELEASE_BASE_URL%/}/${TAG}"
+  for asset in "vibress-release-descriptor.json" "vibress-release-descriptor.json.sig" "vibress-release-descriptor.json.pem" "vibress-dist-${TAG}.tar.gz" "SHA256SUMS"; do
+    curl -fsSL --retry 3 --connect-timeout 10 "${BASE}/${asset}" -o "${BUNDLE_DIR}/${asset}"
+  done
+fi
+
+if [ -n "$BUNDLE_DIR" ]; then
+  CHECKSUM_FILE="${CHECKSUM_FILE:-${BUNDLE_DIR}/SHA256SUMS}"
+  MANIFEST_FILE="${MANIFEST_FILE:-${BUNDLE_DIR}/vibress-release-descriptor.json}"
+fi
+
+# 5. Verify release checksums & mandatory Cosign signatures
 if [ -n "$CHECKSUM_FILE" ]; then
   if [ ! -f "$CHECKSUM_FILE" ]; then
     echo "Missing checksum file: $CHECKSUM_FILE" >&2
@@ -136,31 +162,58 @@ if [ -n "$CHECKSUM_FILE" ]; then
 fi
 
 if [ "$VERIFY_SIGNATURES" = "true" ]; then
-  if ! command -v cosign >/dev/null 2>&1; then
-    echo "cosign is required when --verify-signatures is enabled." >&2
-    exit 4
-  fi
-  if [ -z "$MANIFEST_FILE" ] || [ ! -f "$MANIFEST_FILE" ] || [ ! -f "${MANIFEST_FILE}.sig" ]; then
-    echo "Missing signed release manifest or detached signature." >&2
-    exit 1
-  fi
-  if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
-    cosign verify-blob --key "$COSIGN_PUBLIC_KEY" --signature "${MANIFEST_FILE}.sig" "$MANIFEST_FILE"
-  else
-    if [ ! -f "${MANIFEST_FILE}.pem" ]; then
-      echo "Missing Cosign certificate (${MANIFEST_FILE}.pem) for keyless verification." >&2
+  if [ -z "$MANIFEST_FILE" ]; then
+    if [ "$DRY_RUN" = "true" ]; then
+      echo "Dry-run note: no --manifest/--bundle-dir provided; skipping signature check in dry-run."
+    else
+      echo "Signed release descriptor (--manifest or --bundle-dir) is required unless --insecure-skip-signature-verification is set." >&2
       exit 1
     fi
-    cosign verify-blob \
-      --certificate "${MANIFEST_FILE}.pem" \
-      --signature "${MANIFEST_FILE}.sig" \
-      --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/(heads/main|tags/v.*)$" \
-      --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-      "$MANIFEST_FILE"
+  else
+    if ! command -v cosign >/dev/null 2>&1; then
+      echo "cosign is required for signature verification." >&2
+      exit 4
+    fi
+    if [ ! -f "$MANIFEST_FILE" ] || [ ! -f "${MANIFEST_FILE}.sig" ]; then
+      echo "Missing signed release descriptor or detached signature: $MANIFEST_FILE" >&2
+      exit 1
+    fi
+    if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+      cosign verify-blob --key "$COSIGN_PUBLIC_KEY" --signature "${MANIFEST_FILE}.sig" "$MANIFEST_FILE"
+    else
+      if [ ! -f "${MANIFEST_FILE}.pem" ]; then
+        echo "Missing Cosign certificate (${MANIFEST_FILE}.pem) for keyless verification." >&2
+        exit 1
+      fi
+      cosign verify-blob \
+        --certificate "${MANIFEST_FILE}.pem" \
+        --signature "${MANIFEST_FILE}.sig" \
+        --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/(heads/main|tags/v.*)$" \
+        --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+        "$MANIFEST_FILE"
+    fi
   fi
 fi
 
-# 5. Configure .env idempotently (preserving existing secrets)
+# 6. Extract verified distribution bundle and verify compose.dist.yml SHA-256 binding
+if [ -n "$BUNDLE_DIR" ] && [ -f "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz" ]; then
+  tar -xzf "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz" -C "$INSTALL_DIR"
+fi
+
+if [ -n "$MANIFEST_FILE" ] && [ -f "${INSTALL_DIR}/compose.dist.yml" ]; then
+  EXPECTED_COMPOSE_SHA="$(sed -n 's/.*"composeSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+  if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
+  else
+    ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
+  fi
+  if [ -n "$EXPECTED_COMPOSE_SHA" ] && [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
+    echo "compose.dist.yml SHA-256 mismatch ($ACTUAL_COMPOSE_SHA != $EXPECTED_COMPOSE_SHA)" >&2
+    exit 1
+  fi
+fi
+
+# 7. Configure .env idempotently (preserving existing secrets) + pin immutable image digests
 ENV_FILE="${INSTALL_DIR}/.env"
 if [ -f "$ENV_FILE" ]; then
   echo "Existing .env detected at $ENV_FILE; preserving existing secrets and configuration."
@@ -174,6 +227,7 @@ ADMIN_ORIGIN=${SITE_URL}
 PORTAL_ORIGIN=${SITE_URL}
 POSTGRES_USER=vibress
 POSTGRES_APP_USER=vibress_app
+POSTGRES_WORKER_USER=vibress_worker
 POSTGRES_DB=vibress
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)
@@ -188,15 +242,33 @@ EOF
   echo "Generated secure .env at $ENV_FILE (mode 0600)."
 fi
 
+if [ -n "$MANIFEST_FILE" ] && [ -f "$MANIFEST_FILE" ]; then
+  for comp in api worker web admin portal gateway; do
+    DIGEST_VAL="$(sed -n "s/.*\"${comp}\": \"\(sha256:[0-9a-f]\{64\}\)\".*/\1/p" "$MANIFEST_FILE" | head -n1)"
+    if [ -n "$DIGEST_VAL" ]; then
+      VAR_NAME="VIBRESS_$(printf '%s' "$comp" | tr '[:lower:]' '[:upper:]')_DIGEST"
+      if grep -q "^${VAR_NAME}=" "$ENV_FILE"; then
+        sed -i.bak "s|^${VAR_NAME}=.*|${VAR_NAME}=${DIGEST_VAL}|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
+      else
+        printf '%s=%s\n' "$VAR_NAME" "$DIGEST_VAL" >> "$ENV_FILE"
+      fi
+    fi
+  done
+  chmod 600 "$ENV_FILE"
+fi
+
 if [ "$DRY_RUN" = "true" ]; then
   echo "Dry-run installation checks succeeded for ${PLATFORM_OS}/${PLATFORM_ARCH} in ${INSTALL_DIR}."
   exit 0
 fi
 
-# 6. Pull immutable verified images, run migrations, and start stack
-COMPOSE_FILE="${INSTALL_DIR}/compose.prod.yml"
+# 8. Pull immutable verified images, run migrations, and start stack
+COMPOSE_FILE="${INSTALL_DIR}/compose.dist.yml"
 if [ ! -f "$COMPOSE_FILE" ]; then
-  echo "Missing $COMPOSE_FILE. Stage release compose bundle into $INSTALL_DIR first." >&2
+  COMPOSE_FILE="${INSTALL_DIR}/compose.prod.yml"
+fi
+if [ ! -f "$COMPOSE_FILE" ]; then
+  echo "Missing compose.dist.yml or compose.prod.yml in $INSTALL_DIR." >&2
   exit 1
 fi
 

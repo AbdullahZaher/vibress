@@ -60,4 +60,41 @@ if bash "$INSTALLER" --dir "${TMP_BASE}/badver" --version "1.2.0;id" --non-inter
   exit 1
 fi
 
+echo "8. Signed-bundle rehearsal verifies compose.dist.yml SHA-256 and pins digests"
+BUNDLE="${TMP_BASE}/bundle"
+mkdir -p "$BUNDLE/stage"
+cp "${ROOT_DIR}/compose.dist.yml" "$BUNDLE/stage/compose.dist.yml"
+tar -C "$BUNDLE/stage" -czf "$BUNDLE/vibress-dist-v1.2.0.tar.gz" compose.dist.yml
+if command -v sha256sum >/dev/null 2>&1; then
+  COMPOSE_SHA="sha256:$(sha256sum "$BUNDLE/stage/compose.dist.yml" | awk '{print $1}')"
+else
+  COMPOSE_SHA="sha256:$(shasum -a 256 "$BUNDLE/stage/compose.dist.yml" | awk '{print $1}')"
+fi
+cat > "$BUNDLE/vibress-release-descriptor.json" <<EOF
+{
+  "schemaVersion": 1,
+  "repository": "vibress/vibress",
+  "version": "1.2.0",
+  "tag": "v1.2.0",
+  "composeSha256": "${COMPOSE_SHA}",
+  "images": {
+    "api": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "worker": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "web": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "admin": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "portal": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "gateway": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+  }
+}
+EOF
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$BUNDLE" && sha256sum vibress-dist-v1.2.0.tar.gz vibress-release-descriptor.json > SHA256SUMS)
+else
+  (cd "$BUNDLE" && shasum -a 256 vibress-dist-v1.2.0.tar.gz vibress-release-descriptor.json > SHA256SUMS)
+fi
+DIST_DIR="${TMP_BASE}/dist-install"
+bash "$INSTALLER" --dir "$DIST_DIR" --bundle-dir "$BUNDLE" --insecure-skip-signature-verification --non-interactive --dry-run
+grep -q "^VIBRESS_API_DIGEST=sha256:1111" "${DIST_DIR}/.env"
+grep -q "^VIBRESS_GATEWAY_DIGEST=sha256:6666" "${DIST_DIR}/.env"
+
 echo "All installer verification matrix checks passed."

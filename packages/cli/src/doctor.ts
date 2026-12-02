@@ -90,11 +90,20 @@ export function runDoctor(installDir: string): DoctorReport {
     checks.push({ name: 'disk', status: 'warn', detail: 'unable to statfs install directory' });
   }
 
-  const composePath = path.join(installDir, 'compose.prod.yml');
+  const distPath = path.join(installDir, 'compose.dist.yml');
+  const prodPath = path.join(installDir, 'compose.prod.yml');
+  const hasDist = fs.existsSync(distPath);
+  const hasProd = fs.existsSync(prodPath);
   checks.push({
     name: 'compose-file',
-    status: fs.existsSync(composePath) ? 'pass' : 'warn',
-    detail: fs.existsSync(composePath) ? 'compose.prod.yml present' : 'compose.prod.yml not found in installDir',
+    status: hasDist || hasProd ? 'pass' : 'warn',
+    detail: hasDist && hasProd
+      ? 'compose.dist.yml and compose.prod.yml present'
+      : hasDist
+        ? 'compose.dist.yml present'
+        : hasProd
+          ? 'compose.prod.yml present'
+          : 'compose.dist.yml or compose.prod.yml not found in installDir',
   });
 
   const envPath = path.join(installDir, '.env');

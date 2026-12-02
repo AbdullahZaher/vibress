@@ -542,12 +542,18 @@ PG_PASSWORD="${POSTGRES_PASSWORD:-vibress}"
 RESOLVED_COMPOSE=""
 if [ -n "${COMPOSE_FILE:-}" ] && [ -f "${COMPOSE_FILE}" ]; then
   RESOLVED_COMPOSE="${COMPOSE_FILE}"
+elif [ -f "compose.dist.yml" ] && docker compose -f "compose.dist.yml" ps -q "${POSTGRES_SERVICE:-postgres}" 2>/dev/null | grep -q .; then
+  RESOLVED_COMPOSE="compose.dist.yml"
 elif [ -f "compose.prod.yml" ] && docker compose -f "compose.prod.yml" ps -q "${POSTGRES_SERVICE:-postgres}" 2>/dev/null | grep -q .; then
   RESOLVED_COMPOSE="compose.prod.yml"
 elif [ -f "compose.dev.yml" ] && docker compose -f "compose.dev.yml" ps -q "${POSTGRES_SERVICE:-postgres}" 2>/dev/null | grep -q .; then
   RESOLVED_COMPOSE="compose.dev.yml"
+elif [ -f "compose.dist.yml" ] && { [ ! -f "compose.prod.yml" ] || { [ -f ".env" ] && grep -q '^VIBRESS_API_DIGEST=' .env; }; }; then
+  RESOLVED_COMPOSE="compose.dist.yml"
 elif [ -f "compose.prod.yml" ]; then
   RESOLVED_COMPOSE="compose.prod.yml"
+elif [ -f "compose.dist.yml" ]; then
+  RESOLVED_COMPOSE="compose.dist.yml"
 elif [ -f "compose.dev.yml" ]; then
   RESOLVED_COMPOSE="compose.dev.yml"
 fi

@@ -26,11 +26,20 @@ function maskSecret(key: string, value: string): string {
   return '********';
 }
 
-function runCompose(installDir: string, args: string[], inherit = true): number {
-  const composeFile = path.join(installDir, 'compose.prod.yml');
-  if (!fs.existsSync(composeFile)) {
-    throw new Error(`Missing compose.prod.yml in ${installDir}`);
+function resolveComposeFile(installDir: string): string {
+  const distFile = path.join(installDir, 'compose.dist.yml');
+  const prodFile = path.join(installDir, 'compose.prod.yml');
+  const envPath = path.join(installDir, '.env');
+  if (fs.existsSync(distFile) && (!fs.existsSync(prodFile) || (fs.existsSync(envPath) && fs.readFileSync(envPath, 'utf8').includes('VIBRESS_API_DIGEST=')))) {
+    return distFile;
   }
+  if (fs.existsSync(prodFile)) return prodFile;
+  if (fs.existsSync(distFile)) return distFile;
+  throw new Error(`Missing compose.dist.yml or compose.prod.yml in ${installDir}`);
+}
+
+function runCompose(installDir: string, args: string[], inherit = true): number {
+  const composeFile = resolveComposeFile(installDir);
   const res = spawnSync('docker', ['compose', '-f', composeFile, ...args], {
     cwd: installDir,
     stdio: inherit ? 'inherit' : 'pipe',
