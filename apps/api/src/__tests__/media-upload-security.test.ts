@@ -595,7 +595,8 @@ describe("API Security — F-009 upload completion bounds and signature verifica
     expect((await repo.findUploadSessionById(session.id))?.state).toBe(
       "failed",
     );
-    expect(readable.deleted).toContain(session.storageKey);
+    // ETag is unavailable when streaming aborts on size overflow; never delete unconditionally.
+    expect(readable.deleted).not.toContain(session.storageKey);
   });
 
   it("rejects a direct upload above the per-asset-type ceiling", async () => {
@@ -661,7 +662,8 @@ describe("API Security — F-009 upload completion bounds and signature verifica
     expect((await repo.findUploadSessionById(session.id))?.state).toBe(
       "failed",
     );
-    expect(headOnly.deleted).toContain(session.storageKey);
+    // Head-only providers lack ETag/deleteIfMatch verification; never delete unconditionally.
+    expect(headOnly.deleted).not.toContain(session.storageKey);
   });
 
   it("registers a verified direct upload within bounds", async () => {
@@ -732,7 +734,8 @@ describe("API Security — F-009 upload completion bounds and signature verifica
     expect((await repo.findUploadSessionById(session.id))?.state).toBe(
       "failed",
     );
-    expect(readable.deleted).toContain(session.storageKey);
+    // ETag is unavailable when streaming aborts on size overflow; never delete unconditionally.
+    expect(readable.deleted).not.toContain(session.storageKey);
   });
 
   it("rejects a multipart upload whose bytes do not match the declared MIME", async () => {

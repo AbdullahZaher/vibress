@@ -163,10 +163,14 @@ async function finalizeUpload(
     }
     const rejectStaged = async (errorCode: string, message: string, etag?: string) => {
       await repo.updateUploadSessionState(id, "failed");
-      if (etag && provider.deleteIfMatch) {
+      if (
+        etag &&
+        provider.deleteIfMatch &&
+        session.storageKey.startsWith("media/.upload-staging/") &&
+        !(await assets.findByStorageKey(session.storageKey, undefined, { includeDeleted: true })) &&
+        !(await assets.findByStorageKey(finalKey, undefined, { includeDeleted: true }))
+      ) {
         await provider.deleteIfMatch(session.storageKey, etag).catch(() => {});
-      } else {
-        await provider.delete(session.storageKey).catch(() => {});
       }
       return uploadError(req, 400, errorCode, message);
     };
