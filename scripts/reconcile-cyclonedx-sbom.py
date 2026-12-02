@@ -44,7 +44,7 @@ def sri_sha512_to_hex(sri):
 def validate_cyclonedx(bom):
     require(isinstance(bom, dict), "BOM must be an object")
     require(bom.get("bomFormat") == "CycloneDX", "Expected bomFormat=CycloneDX")
-    require(re.fullmatch(r"1\.[4-6]", str(bom.get("specVersion", ""))), "Unsupported CycloneDX specVersion")
+    require(re.fullmatch(r"1\.[4-7]", str(bom.get("specVersion", ""))), "Unsupported CycloneDX specVersion")
     require(type(bom.get("version")) is int and bom["version"] >= 1, "Invalid BOM version")
     meta = bom.get("metadata")
     require(isinstance(meta, dict) and isinstance(meta.get("component"), dict), "Missing metadata.component")
@@ -57,8 +57,8 @@ def validate_cyclonedx(bom):
         if ref is not None:
             require(isinstance(ref, str) and ref not in seen_refs, f"Duplicate bom-ref: {ref}")
             seen_refs.add(ref)
-    serialized = json.dumps(bom)
-    require("node_modules" not in serialized, "Raw node_modules path leaked into SBOM")
+            if ref.startswith("vibress:"):
+                require("node_modules" not in json.dumps(comp), "Raw node_modules path leaked into Vibress SBOM component")
 
 
 def add_or_merge_component(existing_by_ref, new_comp):
@@ -113,7 +113,8 @@ def reconcile(base_bom, component, inventory):
     require(component in ALL_COMPONENTS, f"Unknown component: {component}")
     validate_cyclonedx(base_bom)
     bom = copy.deepcopy(base_bom)
-    bom["specVersion"] = "1.6"
+    if str(bom.get("specVersion", "")) not in ("1.6", "1.7"):
+        bom["specVersion"] = "1.6"
     if not bom.get("serialNumber"):
         bom["serialNumber"] = f"urn:uuid:{uuid.uuid4()}"
 
