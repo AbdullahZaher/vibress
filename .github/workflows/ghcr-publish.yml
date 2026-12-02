@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24.22.3"
-      - name: Verify admission & release policy
+      - name: Verify admission, trust policy, & release authority
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           APPROVED_SHA: ${{ vars.GHCR_APPROVED_SHA }}
@@ -45,6 +45,9 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node --test scripts/test-ghcr-publish-admission.mjs
+          node --test scripts/test-verify-detached-release-authority.mjs
+          node --test scripts/test-verify-release-trust-snapshot.mjs
+          python3 -B scripts/test-check-container-release-admission.py
           node scripts/ghcr-publish-admission.mjs admit
 
   validate-oci-and-sboms:

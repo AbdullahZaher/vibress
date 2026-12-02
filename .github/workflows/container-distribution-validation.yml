@@ -3,6 +3,7 @@ name: OCI supply chain evidence
 # Candidate-only validation. This workflow must never publish images or releases.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
