@@ -48,9 +48,19 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# 1. Validate inputs
+# 1. Validate inputs (reject multi-line / control characters)
+case "$SITE_URL" in
+  *$'\n'*|*$'\r'*) echo "Invalid --site-url: control characters not allowed" >&2; exit 2 ;;
+esac
 if ! printf '%s' "$SITE_URL" | grep -Eq '^https?://[A-Za-z0-9._:-]+(/.*)?$'; then
   echo "Invalid --site-url: $SITE_URL" >&2
+  exit 2
+fi
+case "$RELEASE_VERSION" in
+  *$'\n'*|*$'\r'*) echo "Invalid --version: control characters not allowed" >&2; exit 2 ;;
+esac
+if ! printf '%s' "$RELEASE_VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
+  echo "Invalid --version: $RELEASE_VERSION" >&2
   exit 2
 fi
 
@@ -130,9 +140,23 @@ if [ "$VERIFY_SIGNATURES" = "true" ]; then
     echo "cosign is required when --verify-signatures is enabled." >&2
     exit 4
   fi
-  if [ -z "$MANIFEST_FILE" ] || [ ! -f "${MANIFEST_FILE}.sig" ]; then
+  if [ -z "$MANIFEST_FILE" ] || [ ! -f "$MANIFEST_FILE" ] || [ ! -f "${MANIFEST_FILE}.sig" ]; then
     echo "Missing signed release manifest or detached signature." >&2
     exit 1
+  fi
+  if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+    cosign verify-blob --key "$COSIGN_PUBLIC_KEY" --signature "${MANIFEST_FILE}.sig" "$MANIFEST_FILE"
+  else
+    if [ ! -f "${MANIFEST_FILE}.pem" ]; then
+      echo "Missing Cosign certificate (${MANIFEST_FILE}.pem) for keyless verification." >&2
+      exit 1
+    fi
+    cosign verify-blob \
+      --certificate "${MANIFEST_FILE}.pem" \
+      --signature "${MANIFEST_FILE}.sig" \
+      --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/(heads/main|tags/v.*)$" \
+      --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+      "$MANIFEST_FILE"
   fi
 fi
 
@@ -153,6 +177,7 @@ POSTGRES_APP_USER=vibress_app
 POSTGRES_DB=vibress
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)
+POSTGRES_WORKER_PASSWORD=$(openssl rand -hex 24)
 VIBRESS_ENCRYPTION_KEY=$(openssl rand -hex 32)
 NEWSLETTER_UNSUBSCRIBE_SECRET=$(openssl rand -hex 32)
 VIBRESS_SETUP_TOKEN=$(openssl rand -hex 32)

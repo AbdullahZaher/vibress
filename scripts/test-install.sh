@@ -50,4 +50,14 @@ if bash "$INSTALLER" --dir "${TMP_BASE}/nosig" --verify-signatures --manifest "$
   exit 1
 fi
 
+echo "7. Multi-line --site-url and invalid --version fail closed"
+if bash "$INSTALLER" --dir "${TMP_BASE}/inj" --site-url $'https://press.example.org\nVIBRESS_ENCRYPTION_KEY=evil' --non-interactive --dry-run 2>/dev/null; then
+  echo "Expected multi-line site-url to fail" >&2
+  exit 1
+fi
+if bash "$INSTALLER" --dir "${TMP_BASE}/badver" --version "1.2.0;id" --non-interactive --dry-run 2>/dev/null; then
+  echo "Expected invalid version to fail" >&2
+  exit 1
+fi
+
 echo "All installer verification matrix checks passed."

@@ -14,13 +14,16 @@ export const EXIT_USAGE = 2;
 export const EXIT_LOCK = 3;
 export const EXIT_PREFLIGHT = 4;
 
-const SECRET_KEY_RE = /(PASSWORD|SECRET|KEY|TOKEN|PASS)$/i;
+const SECRET_KEY_RE = /(PASSWORD|SECRET|KEY|TOKEN|PASS|ACCESS_KEY_ID|URI|DSN)$/i;
+const URL_CRED_KEY_RE = /(DATABASE_URL|REDIS_URL|URL|URI|DSN)$/i;
 const CLI_VERSION = '1.2.0';
 
 function maskSecret(key: string, value: string): string {
+  if (URL_CRED_KEY_RE.test(key)) {
+    return value.replace(/:\/\/([^:@/\s]+):([^@/\s]+)@/g, '://$1:********@');
+  }
   if (!SECRET_KEY_RE.test(key)) return value;
-  if (value.length <= 8) return '********';
-  return `${value.slice(0, 4)}****${value.slice(-4)}`;
+  return '********';
 }
 
 function runCompose(installDir: string, args: string[], inherit = true): number {
@@ -143,6 +146,10 @@ export function runCli(argv: string[]): number {
           const existing = fs.existsSync(envPath) ? parseEnvFile(fs.readFileSync(envPath, 'utf8')) : {};
           const template = fs.existsSync(examplePath) ? parseEnvFile(fs.readFileSync(examplePath, 'utf8')) : {};
           const siteUrl = typeof values['site-url'] === 'string' ? values['site-url'] : existing.SITE_URL ?? 'http://localhost:8080';
+          if (/[\r\n\0]/.test(siteUrl)) {
+            console.error('Invalid --site-url: control characters not allowed');
+            return EXIT_USAGE;
+          }
 
           const merged: Record<string, string> = {
             ...template,
@@ -152,6 +159,7 @@ export function runCli(argv: string[]): number {
             PORTAL_ORIGIN: existing.PORTAL_ORIGIN ?? siteUrl,
             POSTGRES_PASSWORD: existing.POSTGRES_PASSWORD || randomBytes(24).toString('hex'),
             POSTGRES_APP_PASSWORD: existing.POSTGRES_APP_PASSWORD || randomBytes(24).toString('hex'),
+            POSTGRES_WORKER_PASSWORD: existing.POSTGRES_WORKER_PASSWORD || randomBytes(24).toString('hex'),
             VIBRESS_ENCRYPTION_KEY: existing.VIBRESS_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
             NEWSLETTER_UNSUBSCRIBE_SECRET: existing.NEWSLETTER_UNSUBSCRIBE_SECRET || randomBytes(32).toString('hex'),
             VIBRESS_SETUP_TOKEN: existing.VIBRESS_SETUP_TOKEN || randomBytes(32).toString('hex'),
@@ -187,11 +195,12 @@ export function runCli(argv: string[]): number {
         if (sub === 'set') {
           const key = positionals[2];
           const val = positionals[3];
-          if (!key || val === undefined || !/^[A-Z0-9_]+$/.test(key)) return EXIT_USAGE;
+          if (!key || val === undefined || !/^[A-Z0-9_]+$/.test(key) || /[\r\n\0]/.test(val)) return EXIT_USAGE;
           return withLock(installDir, 'config-set', () => {
             env[key] = val;
             const lines = Object.entries(env).map(([k, v]) => `${k}=${v}`);
             fs.writeFileSync(envPath, `${lines.join('\n')}\n`, { mode: 0o600 });
+            fs.chmodSync(envPath, 0o600);
             emit({ ok: true, key }, `Updated ${key}`);
             return EXIT_OK;
           });
@@ -233,7 +242,7 @@ export function runCli(argv: string[]): number {
         return withLock(installDir, 'restore', () => {
           const script = path.join(installDir, 'scripts', 'restore.sh');
           if (!fs.existsSync(script)) throw new Error(`Missing ${script}`);
-          execFileSync('bash', [script, archive], { cwd: installDir, stdio: 'inherit' });
+          execFileSync('bash', [script, '--confirm', archive], { cwd: installDir, stdio: 'inherit' });
           return EXIT_OK;
         });
       }
@@ -249,7 +258,7 @@ export function runCli(argv: string[]): number {
           const latestArchive = archives[0];
           if (!latestArchive) throw new Error('No backup archive available for rollback');
           const script = path.join(installDir, 'scripts', 'restore.sh');
-          execFileSync('bash', [script, path.join(backupDir, latestArchive)], { cwd: installDir, stdio: 'inherit' });
+          execFileSync('bash', [script, '--confirm', path.join(backupDir, latestArchive)], { cwd: installDir, stdio: 'inherit' });
           return EXIT_OK;
         });
       }

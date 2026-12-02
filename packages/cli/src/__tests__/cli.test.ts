@@ -29,7 +29,9 @@ test('setup creates 0600 .env and config masks secrets', () => {
     assert.equal(runCli(['config', 'validate', '--dir', dir, '--json']), EXIT_OK);
     assert.equal(runCli(['config', 'get', 'POSTGRES_PASSWORD', '--dir', dir, '--json']), EXIT_OK);
     assert.equal(runCli(['config', 'set', 'SITE_NAME', 'MyPress', '--dir', dir]), EXIT_OK);
+    assert.equal(runCli(['config', 'set', 'SITE_NAME', 'bad\nINJECTED=1', '--dir', dir]), EXIT_USAGE);
     assert.ok(fs.readFileSync(envPath, 'utf8').includes('SITE_NAME=MyPress'));
+    assert.ok(!fs.readFileSync(envPath, 'utf8').includes('INJECTED=1'));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

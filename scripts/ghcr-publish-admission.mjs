@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Fail-closed admission and promotion plan verifier for GHCR publication (#239 / Phase 15).
 import fs from 'node:fs';
-import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -24,6 +23,7 @@ export function verifyPublishAdmission({
   environmentSha,
   publishEnabled,
   releaseTag,
+  packageVersion,
   dryRun = false,
 }) {
   requireCondition(repository === 'vibress/vibress', 'unexpected repository');
@@ -32,6 +32,10 @@ export function verifyPublishAdmission({
   requireCondition(SHA_RE.test(expectedSha ?? ''), 'invalid expectedSha');
   requireCondition(githubSha === expectedSha, 'githubSha != expectedSha');
   requireCondition(SEMVER_TAG_RE.test(releaseTag ?? ''), 'invalid semver releaseTag');
+
+  if (packageVersion !== undefined) {
+    requireCondition(releaseTag.slice(1) === packageVersion, `releaseTag ${releaseTag} does not match package.json version ${packageVersion}`);
+  }
 
   if (!dryRun) {
     requireCondition(refProtected === 'true', 'unprotected ref cannot publish');
@@ -55,13 +59,16 @@ export function verifyPublishAdmission({
   };
 }
 
-export function verifyPromotionArtifacts({ planPath, sbomEvidencePath, expectedRevision }) {
+export function verifyPromotionArtifacts({ planPath, sbomEvidencePath, expectedRevision, expectedVersion }) {
   requireCondition(SHA_RE.test(expectedRevision ?? ''), 'invalid expectedRevision');
   const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
   const sbom = JSON.parse(fs.readFileSync(sbomEvidencePath, 'utf8'));
 
   requireCondition(plan.schemaVersion === 1 && plan.revision === expectedRevision, 'promotion plan revision mismatch');
   requireCondition(sbom.schemaVersion === 1 && sbom.revision === expectedRevision, 'sbom evidence revision mismatch');
+  if (expectedVersion !== undefined) {
+    requireCondition(plan.version === expectedVersion && sbom.version === expectedVersion, 'plan/sbom version mismatch');
+  }
 
   const planSha = `sha256:${createHash('sha256').update(fs.readFileSync(planPath)).digest('hex')}`;
   requireCondition(sbom.promotionPlan === planSha, 'sbom evidence not bound to promotion plan');
@@ -69,27 +76,45 @@ export function verifyPromotionArtifacts({ planPath, sbomEvidencePath, expectedR
   const images = plan.images ?? [];
   requireCondition(images.length === COMPONENTS.length, 'incomplete image set in promotion plan');
   const seenComponents = new Set();
+  const expectedBindings = new Set();
+
   for (const img of images) {
     requireCondition(COMPONENTS.includes(img.component) && !seenComponents.has(img.component), `invalid/duplicate component: ${img.component}`);
     seenComponents.add(img.component);
     requireCondition(img.proposedRepository === `ghcr.io/vibress/${img.component}`, `unexpected repository: ${img.proposedRepository}`);
     requireCondition(DIGEST_RE.test(img.index ?? ''), `invalid index digest for ${img.component}`);
-    const archs = new Set((img.manifests ?? []).map((m) => m.platform?.architecture));
-    requireCondition(archs.size === ARCHITECTURES.length && ARCHITECTURES.every((a) => archs.has(a)), `missing architecture for ${img.component}`);
+    const manifests = img.manifests ?? [];
+    requireCondition(manifests.length === ARCHITECTURES.length, `incomplete manifests for ${img.component}`);
+    const archs = new Set();
+    for (const m of manifests) {
+      requireCondition(m.platform?.os === 'linux' && ARCHITECTURES.includes(m.platform?.architecture), `invalid platform for ${img.component}`);
+      requireCondition(DIGEST_RE.test(m.digest ?? ''), `invalid manifest digest for ${img.component}`);
+      archs.add(m.platform.architecture);
+      expectedBindings.add(`${img.component}|linux/${m.platform.architecture}|${m.digest}`);
+    }
+    requireCondition(archs.size === ARCHITECTURES.length, `duplicate architecture for ${img.component}`);
   }
 
-  requireCondition(Array.isArray(sbom.platformEvidence) && sbom.platformEvidence.length === 12, 'expected 12 platform SBOM bindings');
+  const evidenceList = sbom.platformEvidence ?? [];
+  requireCondition(Array.isArray(evidenceList) && evidenceList.length === 12, 'expected 12 platform SBOM bindings');
+  const actualBindings = new Set(evidenceList.map((e) => `${e.component}|${e.platform}|${e.manifest}`));
+  requireCondition(
+    actualBindings.size === 12 && [...expectedBindings].every((b) => actualBindings.has(b)),
+    'platformEvidence does not match promotion plan manifests 1-to-1',
+  );
+
   return {
     verified: true,
     revision: expectedRevision,
     promotionPlanDigest: planSha,
     imageCount: images.length,
-    platformSbomCount: sbom.platformEvidence.length,
+    platformSbomCount: evidenceList.length,
   };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const mode = process.argv[2];
+  const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
   if (mode === 'admit') {
     const result = verifyPublishAdmission({
       repository: process.env.GITHUB_REPOSITORY,
@@ -101,12 +126,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       environmentSha: process.env.ENVIRONMENT_SHA,
       publishEnabled: process.env.GHCR_PUBLISH_ENABLED,
       releaseTag: process.env.RELEASE_TAG,
+      packageVersion: pkgVersion,
       dryRun: process.env.DRY_RUN === 'true',
     });
     console.log(JSON.stringify(result, null, 2));
   } else if (mode === 'verify-plan') {
     const [, , , planPath, sbomEvidencePath, expectedRevision] = process.argv;
-    const result = verifyPromotionArtifacts({ planPath, sbomEvidencePath, expectedRevision });
+    const result = verifyPromotionArtifacts({
+      planPath,
+      sbomEvidencePath,
+      expectedRevision,
+      expectedVersion: pkgVersion,
+    });
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.error('Usage: node scripts/ghcr-publish-admission.mjs <admit|verify-plan> ...');

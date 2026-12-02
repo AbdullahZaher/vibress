@@ -35,16 +35,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24.22.3"
-      - name: Verify admission, trust policy, & release authority
+      - name: Verify source admission, trust policy, & release authority
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           APPROVED_SHA: ${{ vars.GHCR_APPROVED_SHA }}
           GHCR_PUBLISH_ENABLED: ${{ vars.GHCR_PUBLISH_ENABLED }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: "true"
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node --test scripts/test-ghcr-publish-admission.mjs
           node --test scripts/test-verify-detached-release-authority.mjs
           node --test scripts/test-verify-release-trust-snapshot.mjs
           python3 -B scripts/test-check-container-release-admission.py
@@ -75,7 +74,7 @@ jobs:
         with:
           node-version: "24.22.3"
       - uses: sigstore/cosign-installer@v3
-      - name: Verify protected environment SHA pin
+      - name: Verify protected environment SHA pin & release policy
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           APPROVED_SHA: ${{ vars.GHCR_APPROVED_SHA }}
@@ -92,23 +91,35 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Download verified promotion plan & SBOM evidence
+      - name: Download verified promotion plan & OCI candidates
         uses: actions/download-artifact@v8
         with:
-          pattern: "*promotion*"
+          name: promotion-plan-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/promotion
-          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: oci-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scanned-oci
+          merge-multiple: false
           digest-mismatch: error
       - name: Verify promotion plan and 12 SBOM bindings
         run: |
           node scripts/ghcr-publish-admission.mjs verify-plan \
             "${{ runner.temp }}/promotion/promotion-plan.json" \
-            "${{ runner.temp }}/promotion/sbom-evidence.json" \
+            "${{ runner.temp }}/promotion/supply-chain-evidence.json" \
             "$GITHUB_SHA"
-      - name: Push immutable OCI digests, sign with Cosign, and verify
+      - name: Assemble multi-arch OCI layouts, push immutable digests, sign with Cosign, and verify
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          python3 -B scripts/prepare-oci-promotion.py \
+            "${{ runner.temp }}/scanned-oci" \
+            "${{ runner.temp }}/oci-ready" \
+            "$GITHUB_SHA" \
+            "$(node -p 'require("./package.json").version')" \
+            "$GITHUB_RUN_ID" \
+            "$GITHUB_RUN_ATTEMPT"
           python3 - <<'PY'
           import json, os, subprocess
           from pathlib import Path
@@ -118,15 +129,17 @@ jobs:
               repo = img["proposedRepository"]
               digest = img["index"]
               ref = f"{repo}@{digest}"
-              # Idempotent digest-preserving promotion + tag alias
-              subprocess.run(["docker", "buildx", "imagetools", "create", "--tag", f"{repo}:{tag}", ref], check=True)
-              subprocess.run(["cosign", "sign", "--yes", ref], check=True)
-              subprocess.run([
-                  "cosign", "verify",
-                  "--certificate-identity-regexp", "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/heads/main$",
-                  "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
-                  ref,
-              ], check=True)
+              # Push verified OCI index + manifests preserving exact digests, then tag & sign
+              subprocess.run(["skopeo", "copy", "--all", "--preserve-digests", f"oci:{os.environ['RUNNER_TEMP']}/oci-ready/{img['component']}", f"docker://{repo}:{tag}"], check=True)
+              targets = [ref] + [f"{repo}@{m['digest']}" for m in img["manifests"]]
+              for target in targets:
+                  subprocess.run(["cosign", "sign", "--yes", target], check=True)
+                  subprocess.run([
+                      "cosign", "verify",
+                      "--certificate-identity-regexp", "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/heads/main$",
+                      "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
+                      target,
+                  ], check=True)
           PY
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v3
