@@ -12,9 +12,9 @@
 ## Summary
 
 - Applications: 6
-- Packages: 71
-- Private packages: 71
-- Packages with a build script: 40
+- Packages: 72
+- Private packages: 72
+- Packages with a build script: 41
 - Migrations: 68 (journal 68, latest 0068_media_upload_intents)
 - Migration digest: `bf738bbf6faf9efee172981a6e70eaf94ed2a9d6bb82a1b78e721e4fbccbd0d1`
 - Boundary violations: 0
