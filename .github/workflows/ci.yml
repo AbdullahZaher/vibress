@@ -312,7 +312,7 @@ jobs:
     needs: build
     # An audit finding still fails build and blocks merging. Run the browser
     # smoke gate to collect independent functional evidence in that case.
-    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request') && (needs.build.result == 'success' || needs.build.result == 'failure')
+    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (needs.build.result == 'success' || needs.build.result == 'failure')
 
     steps:
       - uses: actions/checkout@v7.0.1

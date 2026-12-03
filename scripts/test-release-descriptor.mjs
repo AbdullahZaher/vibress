@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,6 +31,8 @@ test('builds and verifies cryptographically bound release descriptor', (t) => {
 
   const bundlePath = path.join(dir, 'vibress-dist-v1.2.0.tar.gz');
   fs.writeFileSync(bundlePath, 'fake-tarball-content');
+  const cliArchivePath = path.join(dir, 'vibress-cli-v1.2.0.zip');
+  fs.writeFileSync(cliArchivePath, 'fake-cli-zip-content');
 
   const desc = buildReleaseDescriptor({
     planPath,
@@ -38,13 +41,29 @@ test('builds and verifies cryptographically bound release descriptor', (t) => {
     releaseTag: 'v1.2.0',
     readBackDigests: readBack,
     bundlePath,
+    cliArchivePath,
   });
   const descPath = path.join(dir, 'vibress-release-descriptor.json');
   fs.writeFileSync(descPath, JSON.stringify(desc, null, 2));
 
-  const verified = verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0', bundlePath });
+  const verified = verifyReleaseDescriptor({
+    descriptorPath: descPath,
+    composePath,
+    expectedVersion: '1.2.0',
+    bundlePath,
+    cliArchivePath,
+  });
   assert.equal(verified.images.api, readBack.api);
   assert.equal(verified.distBundleSha256, desc.distBundleSha256);
+  assert.equal(verified.cliArchive, 'vibress-cli-v1.2.0.zip');
+  assert.equal(verified.cliArchiveSha256, desc.cliArchiveSha256);
+
+  // Tamper CLI archive -> must fail closed
+  fs.writeFileSync(cliArchivePath, 'tampered-cli-zip-content');
+  assert.throws(
+    () => verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0', bundlePath, cliArchivePath }),
+    /CLI archive SHA-256 mismatch/,
+  );
 
   // Tamper bundle -> must fail closed
   fs.writeFileSync(bundlePath, 'tampered-tarball-content');
@@ -59,4 +78,19 @@ test('builds and verifies cryptographically bound release descriptor', (t) => {
     () => verifyReleaseDescriptor({ descriptorPath: descPath, composePath, expectedVersion: '1.2.0' }),
     /compose\.dist\.yml SHA-256 mismatch/,
   );
+});
+
+test('release-descriptor CLI executes from paths with spaces and Arabic characters', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel desc مسار '));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const scriptCopy = path.join(dir, 'release-descriptor.mjs');
+  fs.copyFileSync(path.resolve('scripts/release-descriptor.mjs'), scriptCopy);
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+  let exitCode = 0;
+  try {
+    execFileSync(process.execPath, [scriptCopy], { stdio: 'pipe' });
+  } catch (err) {
+    exitCode = err.status;
+  }
+  assert.equal(exitCode, 1);
 });
