@@ -90,6 +90,17 @@ if [ -f "${ENV_FILE}" ]; then
   done < "${ENV_FILE}"
 fi
 
+# Fail closed before creating directories or running pg_dump if S3 is required but dependencies are absent
+S3_PRECHECK_BUCKET="${S3_BUCKET:-${AWS_S3_BUCKET:-}}"
+if [ "${STORAGE_PROVIDER:-local}" = "s3" ] || [ "${WITH_S3:-0}" -eq 1 ] || { [ "${WITH_CONTENT:-0}" -eq 1 ] && [ -n "${S3_PRECHECK_BUCKET}" ]; }; then
+  SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+  REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+  if ! command -v pnpm >/dev/null 2>&1 || [ ! -f "${REPO_ROOT}/scripts/s3-backup.mjs" ] || [ ! -d "${REPO_ROOT}/packages/storage-s3/node_modules/@aws-sdk/client-s3" ]; then
+    echo "Error: S3 object-storage backup requires a full Core source checkout with pnpm and @aws-sdk/client-s3 installed. The binary distribution bundle supports local database and content backups only." >&2
+    exit 1
+  fi
+fi
+
 TIMESTAMP=$(date -u +"%Y%m%d_%H%M%S")
 FILENAME="vibress_backup_${TIMESTAMP}.sql.gz"
 TARGET_FILE="${BACKUP_DIR}/${FILENAME}"

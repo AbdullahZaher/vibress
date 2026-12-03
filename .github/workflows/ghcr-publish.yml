@@ -229,7 +229,7 @@ jobs:
         with:
           subject-path: ${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip
       - name: Upload durable workflow release assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vibress-release-assets-${{ inputs.release_tag }}
           if-no-files-found: error
@@ -261,7 +261,35 @@ jobs:
             "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.sha256"
           )
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "${ASSETS[@]}"
+            EXISTING_TARGET="$(gh release view "$RELEASE_TAG" --json targetCommitish --jq '.targetCommitish')"
+            if [ "$EXISTING_TARGET" != "$GITHUB_SHA" ]; then
+              TAG_COMMIT="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" --jq '.object.sha' 2>/dev/null || true)"
+              if [ "$TAG_COMMIT" != "$GITHUB_SHA" ]; then
+                echo "Refusing partial-publication recovery: existing release ${RELEASE_TAG} does not match ${GITHUB_SHA}." >&2
+                exit 1
+              fi
+            fi
+            VERIFY_DIR="${{ runner.temp }}/release-verify"
+            mkdir -p "$VERIFY_DIR"
+            EXISTING_NAMES="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+            MISSING=()
+            for asset in "${ASSETS[@]}"; do
+              name="$(basename "$asset")"
+              if printf '%s\n' "$EXISTING_NAMES" | grep -Fxq "$name"; then
+                gh release download "$RELEASE_TAG" --pattern "$name" --dir "$VERIFY_DIR"
+                local_sha="$(sha256sum "$asset" | awk '{print $1}')"
+                remote_sha="$(sha256sum "${VERIFY_DIR}/${name}" | awk '{print $1}')"
+                if [ "$local_sha" != "$remote_sha" ]; then
+                  echo "Refusing to overwrite immutable release asset ${name} (${remote_sha} != ${local_sha})." >&2
+                  exit 1
+                fi
+              else
+                MISSING+=("$asset")
+              fi
+            done
+            if [ "${#MISSING[@]}" -gt 0 ]; then
+              gh release upload "$RELEASE_TAG" "${MISSING[@]}"
+            fi
           else
             gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --target "$GITHUB_SHA" \

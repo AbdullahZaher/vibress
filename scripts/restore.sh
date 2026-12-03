@@ -142,6 +142,16 @@ if [ -f "${ENV_FILE}" ]; then
   done < "${ENV_FILE}"
 fi
 
+# Fail closed before any destructive stop/drop/wipe if S3 restore is requested without source-checkout dependencies
+if [ "${WITH_S3}" -eq 1 ]; then
+  SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+  REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+  if ! command -v pnpm >/dev/null 2>&1 || [ ! -f "${REPO_ROOT}/scripts/s3-restore.mjs" ] || [ ! -d "${REPO_ROOT}/packages/storage-s3/node_modules/@aws-sdk/client-s3" ]; then
+    echo "Error: S3 object-storage restore requires a full Core source checkout with pnpm and @aws-sdk/client-s3 installed. The binary distribution bundle supports local database and content restores only." >&2
+    exit 1
+  fi
+fi
+
 TARGET_DB="${TARGET_DB:-${POSTGRES_DB:-vibress}}"
 
 if [ "${CONFIRM_DESTRUCTIVE_RESTORE:-no}" = "yes" ] || [ "${CONFIRM_DESTRUCTIVE_RESTORE:-no}" = "true" ]; then
