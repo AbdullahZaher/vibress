@@ -11,6 +11,7 @@ MIN_DISK_GB="${VIBRESS_MIN_DISK_GB:-5}"
 MIN_MEM_MB="${VIBRESS_MIN_MEM_MB:-1536}"
 NON_INTERACTIVE="false"
 DRY_RUN="false"
+PREREQUISITES_ONLY="false"
 VERIFY_SIGNATURES="true"
 BUNDLE_DIR=""
 MANIFEST_FILE=""
@@ -34,6 +35,7 @@ Usage: install.sh [options]
                                        Disable signature check (for local/dev rehearsal only)
   --non-interactive                    Do not prompt for input
   --dry-run                            Validate prerequisites, signatures, and bundle in a temp dir without mutating --dir or starting containers
+  --prerequisites-only                 With --dry-run, check host prerequisites only without verifying release artifacts
   -h, --help                           Show help
 EOF
 }
@@ -53,10 +55,20 @@ while [ "$#" -gt 0 ]; do
     --insecure-skip-signature-verification) VERIFY_SIGNATURES="false"; shift ;;
     --non-interactive) NON_INTERACTIVE="true"; shift ;;
     --dry-run) DRY_RUN="true"; shift ;;
+    --prerequisites-only) PREREQUISITES_ONLY="true"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [ "$PREREQUISITES_ONLY" = "true" ] && [ "$DRY_RUN" != "true" ]; then
+  echo "--prerequisites-only requires --dry-run." >&2
+  exit 2
+fi
+if [ "$DRY_RUN" = "true" ] && [ "$PREREQUISITES_ONLY" = "false" ] && [ -z "$BUNDLE_DIR" ] && [ -z "$MANIFEST_FILE" ]; then
+  echo "Full dry-run verification requires --bundle-dir or --manifest; pass --prerequisites-only for host-only checks." >&2
+  exit 2
+fi
 
 # 1. Validate inputs (reject multi-line / control characters)
 case "$SITE_URL" in
@@ -154,6 +166,11 @@ if [ "$MEM_MB" -lt "$MIN_MEM_MB" ]; then
   exit 4
 fi
 
+if [ "$DRY_RUN" = "true" ] && [ "$PREREQUISITES_ONLY" = "true" ]; then
+  echo "Prerequisite-only dry-run checks succeeded for ${PLATFORM_OS}/${PLATFORM_ARCH} (artifacts not verified; ${INSTALL_DIR} untouched)."
+  exit 0
+fi
+
 # 4. Acquire release artifacts automatically if --bundle-dir / --manifest not provided for live install
 if [ "$DRY_RUN" = "false" ] && [ -z "$BUNDLE_DIR" ] && [ -z "$MANIFEST_FILE" ]; then
   BUNDLE_DIR="${INSTALL_DIR}/.release-staging/v${RELEASE_VERSION}"
@@ -184,58 +201,64 @@ if [ -n "$CHECKSUM_FILE" ]; then
   fi
 fi
 
+if [ -z "$MANIFEST_FILE" ] || [ ! -f "$MANIFEST_FILE" ]; then
+  echo "Signed release descriptor (--manifest or --bundle-dir) is required in full verification mode." >&2
+  exit 1
+fi
+
+DESC_REPO="$(sed -n 's/.*"repository": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+DESC_VERSION="$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+DESC_TAG="$(sed -n 's/.*"tag": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+if [ "$DESC_REPO" != "vibress/vibress" ] || [ "$DESC_VERSION" != "$RELEASE_VERSION" ] || [ "$DESC_TAG" != "v${RELEASE_VERSION}" ]; then
+  echo "Release descriptor identity mismatch (repo=${DESC_REPO}, version=${DESC_VERSION}, tag=${DESC_TAG}; expected vibress/vibress, ${RELEASE_VERSION}, v${RELEASE_VERSION})." >&2
+  exit 1
+fi
+
 if [ "$VERIFY_SIGNATURES" = "true" ]; then
-  if [ -z "$MANIFEST_FILE" ]; then
-    if [ "$DRY_RUN" = "true" ]; then
-      echo "Dry-run note: no --manifest/--bundle-dir provided; skipping signature check in dry-run."
-    else
-      echo "Signed release descriptor (--manifest or --bundle-dir) is required unless --insecure-skip-signature-verification is set." >&2
-      exit 1
-    fi
+  if ! command -v cosign >/dev/null 2>&1; then
+    echo "cosign is required for signature verification." >&2
+    exit 4
+  fi
+  if [ ! -f "${MANIFEST_FILE}.sig" ]; then
+    echo "Missing detached signature: ${MANIFEST_FILE}.sig" >&2
+    exit 1
+  fi
+  if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+    cosign verify-blob --key "$COSIGN_PUBLIC_KEY" --signature "${MANIFEST_FILE}.sig" "$MANIFEST_FILE"
   else
-    if ! command -v cosign >/dev/null 2>&1; then
-      echo "cosign is required for signature verification." >&2
-      exit 4
-    fi
-    if [ ! -f "$MANIFEST_FILE" ] || [ ! -f "${MANIFEST_FILE}.sig" ]; then
-      echo "Missing signed release descriptor or detached signature: $MANIFEST_FILE" >&2
+    if [ ! -f "${MANIFEST_FILE}.pem" ]; then
+      echo "Missing Cosign certificate (${MANIFEST_FILE}.pem) for keyless verification." >&2
       exit 1
     fi
-    if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
-      cosign verify-blob --key "$COSIGN_PUBLIC_KEY" --signature "${MANIFEST_FILE}.sig" "$MANIFEST_FILE"
-    else
-      if [ ! -f "${MANIFEST_FILE}.pem" ]; then
-        echo "Missing Cosign certificate (${MANIFEST_FILE}.pem) for keyless verification." >&2
-        exit 1
-      fi
-      cosign verify-blob \
-        --certificate "${MANIFEST_FILE}.pem" \
-        --signature "${MANIFEST_FILE}.sig" \
-        --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/(heads/main|tags/v.*)$" \
-        --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-        "$MANIFEST_FILE"
-    fi
+    cosign verify-blob \
+      --certificate "${MANIFEST_FILE}.pem" \
+      --signature "${MANIFEST_FILE}.sig" \
+      --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/(heads/main|tags/v.*)$" \
+      --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+      "$MANIFEST_FILE"
   fi
 fi
 
 # 6. Verify distribution bundle against signed descriptor BEFORE extracting, then verify compose.dist.yml
-if [ -n "$BUNDLE_DIR" ] && [ -f "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz" ]; then
+if [ -n "$BUNDLE_DIR" ]; then
   BUNDLE_TARBALL="${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.tar.gz"
-  if [ -n "$MANIFEST_FILE" ]; then
-    EXPECTED_BUNDLE_SHA="$(sed -n 's/.*"distBundleSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
-    if [ -z "$EXPECTED_BUNDLE_SHA" ]; then
-      echo "Signed release descriptor is missing required distBundleSha256." >&2
-      exit 1
-    fi
-    if command -v sha256sum >/dev/null 2>&1; then
-      ACTUAL_BUNDLE_SHA="sha256:$(sha256sum "$BUNDLE_TARBALL" | awk '{print $1}')"
-    else
-      ACTUAL_BUNDLE_SHA="sha256:$(shasum -a 256 "$BUNDLE_TARBALL" | awk '{print $1}')"
-    fi
-    if [ "$ACTUAL_BUNDLE_SHA" != "$EXPECTED_BUNDLE_SHA" ]; then
-      echo "Distribution bundle SHA-256 mismatch ($ACTUAL_BUNDLE_SHA != $EXPECTED_BUNDLE_SHA)" >&2
-      exit 1
-    fi
+  if [ ! -f "$BUNDLE_TARBALL" ]; then
+    echo "Missing distribution archive: $BUNDLE_TARBALL" >&2
+    exit 1
+  fi
+  EXPECTED_BUNDLE_SHA="$(sed -n 's/.*"distBundleSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+  if [ -z "$EXPECTED_BUNDLE_SHA" ]; then
+    echo "Signed release descriptor is missing required distBundleSha256." >&2
+    exit 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL_BUNDLE_SHA="sha256:$(sha256sum "$BUNDLE_TARBALL" | awk '{print $1}')"
+  else
+    ACTUAL_BUNDLE_SHA="sha256:$(shasum -a 256 "$BUNDLE_TARBALL" | awk '{print $1}')"
+  fi
+  if [ "$ACTUAL_BUNDLE_SHA" != "$EXPECTED_BUNDLE_SHA" ]; then
+    echo "Distribution bundle SHA-256 mismatch ($ACTUAL_BUNDLE_SHA != $EXPECTED_BUNDLE_SHA)" >&2
+    exit 1
   fi
   if [ "$DRY_RUN" = "true" ]; then
     DRY_RUN_STAGE="$(mktemp -d)"
@@ -249,21 +272,23 @@ else
   EXTRACT_DIR="$INSTALL_DIR"
 fi
 
-if [ -n "$MANIFEST_FILE" ] && [ -f "${EXTRACT_DIR}/compose.dist.yml" ]; then
-  EXPECTED_COMPOSE_SHA="$(sed -n 's/.*"composeSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
-  if [ -z "$EXPECTED_COMPOSE_SHA" ]; then
-    echo "Signed release descriptor is missing required composeSha256." >&2
-    exit 1
-  fi
-  if command -v sha256sum >/dev/null 2>&1; then
-    ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
-  else
-    ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
-  fi
-  if [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
-    echo "compose.dist.yml SHA-256 mismatch ($ACTUAL_COMPOSE_SHA != $EXPECTED_COMPOSE_SHA)" >&2
-    exit 1
-  fi
+if [ ! -f "${EXTRACT_DIR}/compose.dist.yml" ]; then
+  echo "Missing required compose.dist.yml in ${EXTRACT_DIR}." >&2
+  exit 1
+fi
+EXPECTED_COMPOSE_SHA="$(sed -n 's/.*"composeSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
+if [ -z "$EXPECTED_COMPOSE_SHA" ]; then
+  echo "Signed release descriptor is missing required composeSha256." >&2
+  exit 1
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
+else
+  ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
+fi
+if [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
+  echo "compose.dist.yml SHA-256 mismatch ($ACTUAL_COMPOSE_SHA != $EXPECTED_COMPOSE_SHA)" >&2
+  exit 1
 fi
 
 if [ "$DRY_RUN" = "true" ]; then
