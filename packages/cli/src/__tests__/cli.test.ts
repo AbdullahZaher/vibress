@@ -61,13 +61,17 @@ test('concurrent operation lock prevents overlapping mutations', () => {
 });
 
 test('compiled CLI entrypoint emits version JSON on ordinary, spaced, #, %, and Arabic paths', () => {
-  const distCli = path.resolve(import.meta.dirname, '../../dist/cli.js');
-  if (!fs.existsSync(distCli)) {
-    throw new Error(`Missing built CLI entrypoint at ${distCli}; run pnpm --filter @vibress/cli build first`);
-  }
-  const distDir = path.dirname(distCli);
+  const cliPkgDir = path.resolve(import.meta.dirname, '../..');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vibress-cli-paths-'));
   try {
+    let distDir = path.join(cliPkgDir, 'dist');
+    if (!fs.existsSync(path.join(distDir, 'cli.js'))) {
+      distDir = path.join(root, 'compiled-dist');
+      const tscBin = path.resolve(cliPkgDir, '../../node_modules/typescript/bin/tsc');
+      execFileSync(process.execPath, [tscBin, '-p', path.join(cliPkgDir, 'tsconfig.json'), '--outDir', distDir], {
+        encoding: 'utf8',
+      });
+    }
     for (const label of ['ordinary', 'with spaces', 'hash#and%pct', 'مسار عربي']) {
       const stage = path.join(root, label);
       const stageDist = path.join(stage, 'dist');
