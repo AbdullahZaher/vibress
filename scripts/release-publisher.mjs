@@ -22,6 +22,13 @@ function requireCond(condition, message) {
   }
 }
 
+function isConfirmedNotFoundError(err) {
+  if (!err) return false;
+  if (err.status === 404 || err.statusCode === 404) return true;
+  const text = `${err.message ?? ''}\n${err.stderr ?? ''}`;
+  return /\bHTTP 404\b/i.test(text) || /\b404\b.*Not Found/i.test(text) || /"status"\s*:\s*"404"/.test(text);
+}
+
 export function expectedAssetNames(releaseTag) {
   return [
     'vibress-release-descriptor.json',
@@ -36,8 +43,17 @@ export function expectedAssetNames(releaseTag) {
   ];
 }
 
-export function resolveTagCommitSha({ repo, releaseTag, apiGetJson }) {
-  const ref = apiGetJson(`repos/${repo}/git/ref/tags/${releaseTag}`);
+export function lookupTagCommitSha({ repo, releaseTag, apiGetJson }) {
+  let ref;
+  try {
+    ref = apiGetJson(`repos/${repo}/git/ref/tags/${releaseTag}`);
+  } catch (err) {
+    if (isConfirmedNotFoundError(err)) {
+      return null;
+    }
+    throw new Error(`Tag lookup failed for ${releaseTag}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
   let obj = ref?.object;
   let depth = 0;
   while (obj && obj.type === 'tag') {
@@ -51,9 +67,22 @@ export function resolveTagCommitSha({ repo, releaseTag, apiGetJson }) {
   return obj.sha;
 }
 
+export function resolveTagCommitSha({ repo, releaseTag, apiGetJson }) {
+  const commit = lookupTagCommitSha({ repo, releaseTag, apiGetJson });
+  requireCond(commit !== null, `tag ${releaseTag} does not exist`);
+  return commit;
+}
+
 function defaultGhJson(args) {
-  const out = execFileSync('gh', args, { encoding: 'utf8' });
-  return JSON.parse(out);
+  try {
+    const out = execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return JSON.parse(out);
+  } catch (err) {
+    const stderr = err?.stderr ? String(err.stderr) : '';
+    const wrapped = new Error(`${err instanceof Error ? err.message : String(err)}${stderr ? `\n${stderr}` : ''}`);
+    wrapped.stderr = stderr;
+    throw wrapped;
+  }
 }
 
 function defaultApiGetJson(endpoint) {
@@ -79,6 +108,20 @@ function defaultVerifyCosignBlob({ filePath, certPath, sigPath }) {
   );
 }
 
+function reverifyPublishedRelease({ repo, releaseTag, expectedSha, assetNames, getRelease, apiGetJson }) {
+  const verifiedTagCommit = resolveTagCommitSha({ repo, releaseTag, apiGetJson });
+  requireCond(
+    verifiedTagCommit === expectedSha,
+    `post-publish tag ${releaseTag} resolved to ${verifiedTagCommit}, expected ${expectedSha}`,
+  );
+  const published = getRelease(releaseTag);
+  requireCond(published !== null, `post-publish release ${releaseTag} not found`);
+  const publishedNames = new Set((published.assets ?? []).map((a) => a.name));
+  for (const name of assetNames) {
+    requireCond(publishedNames.has(name), `post-publish release ${releaseTag} missing asset ${name}`);
+  }
+}
+
 export function reconcileAndPublishRelease({
   repo,
   releaseTag,
@@ -86,7 +129,8 @@ export function reconcileAndPublishRelease({
   expectedVersion,
   composePath,
   stageDir,
-  buildFreshAssets,
+  recoveryDir = null,
+  buildFreshAssets = null,
   getRelease,
   apiGetJson = defaultApiGetJson,
   downloadAsset,
@@ -99,12 +143,25 @@ export function reconcileAndPublishRelease({
   const existing = getRelease(releaseTag);
 
   if (!existing) {
-    buildFreshAssets(stageDir);
+    // DIST-R02: Check existing tag identity before fresh release creation.
+    // Distinguishes confirmed 404 absence from auth/network failures; never force-updates tags.
+    const existingTagCommit = lookupTagCommitSha({ repo, releaseTag, apiGetJson });
+    if (existingTagCommit !== null) {
+      requireCond(
+        existingTagCommit === expectedSha,
+        `existing tag ${releaseTag} points to unauthorized commit ${existingTagCommit}, expected ${expectedSha}`,
+      );
+    }
+
+    if (buildFreshAssets) {
+      buildFreshAssets(stageDir);
+    }
     const assetPaths = assetNames.map((name) => path.join(stageDir, name));
     for (const p of assetPaths) {
-      requireCond(fs.existsSync(p), `missing freshly built asset: ${path.basename(p)}`);
+      requireCond(fs.existsSync(p), `missing staged asset: ${path.basename(p)}`);
     }
     createRelease(releaseTag, assetPaths);
+    reverifyPublishedRelease({ repo, releaseTag, expectedSha, assetNames, getRelease, apiGetJson });
     return { mode: 'fresh', uploaded: assetNames };
   }
 
@@ -121,7 +178,8 @@ export function reconcileAndPublishRelease({
     );
   }
 
-  // DIST-R01: Resume using ONLY the original immutable signed asset set.
+  // DIST-R01: Resume using ONLY the original immutable signed asset set
+  // (from the release itself and/or the pre-publication durable recoveryDir).
   // Never regenerate timestamps, certificates, or signatures during recovery.
   const existingNames = new Set((existing.assets ?? []).map((a) => a.name));
   const mandatorySigned = [
@@ -133,18 +191,33 @@ export function reconcileAndPublishRelease({
     `vibress-cli-${releaseTag}.zip.pem`,
     `vibress-cli-${releaseTag}.zip.sig`,
   ];
-  for (const name of mandatorySigned) {
-    requireCond(
-      existingNames.has(name),
-      `cannot resume interrupted release ${releaseTag}: missing immutable signed asset ${name}`,
-    );
-  }
 
   fs.mkdirSync(stageDir, { recursive: true });
+  const missingSignedToUpload = [];
+
   for (const name of assetNames) {
+    const stagePath = path.join(stageDir, name);
+    const recoveryPath = recoveryDir ? path.join(recoveryDir, name) : null;
+    const hasRecovery = Boolean(recoveryPath && fs.existsSync(recoveryPath));
+
     if (existingNames.has(name)) {
       downloadAsset(releaseTag, name, stageDir);
-      requireCond(fs.existsSync(path.join(stageDir, name)), `failed to download existing asset ${name}`);
+      requireCond(fs.existsSync(stagePath), `failed to download existing asset ${name}`);
+      if (hasRecovery) {
+        requireCond(
+          sha256Hex(stagePath) === sha256Hex(recoveryPath),
+          `existing release asset ${name} does not match original immutable artifact`,
+        );
+      }
+    } else if (hasRecovery) {
+      fs.copyFileSync(recoveryPath, stagePath);
+      if (mandatorySigned.includes(name)) {
+        missingSignedToUpload.push(stagePath);
+      }
+    } else if (mandatorySigned.includes(name)) {
+      throw new Error(
+        `Release publisher error: cannot resume interrupted release ${releaseTag}: missing immutable signed asset ${name}`,
+      );
     }
   }
 
@@ -178,11 +251,15 @@ export function reconcileAndPublishRelease({
   const sumsPath = path.join(stageDir, 'SHA256SUMS');
   const cliSumPath = path.join(stageDir, `vibress-cli-${releaseTag}.zip.sha256`);
 
-  const missingToUpload = [];
+  const missingToUpload = [...missingSignedToUpload];
   if (existingNames.has('SHA256SUMS')) {
     requireCond(fs.readFileSync(sumsPath, 'utf8') === expectedSums, 'existing SHA256SUMS does not match verified immutable assets');
   } else {
-    fs.writeFileSync(sumsPath, expectedSums, 'utf8');
+    if (fs.existsSync(sumsPath)) {
+      requireCond(fs.readFileSync(sumsPath, 'utf8') === expectedSums, 'recovered SHA256SUMS does not match verified immutable assets');
+    } else {
+      fs.writeFileSync(sumsPath, expectedSums, 'utf8');
+    }
     missingToUpload.push(sumsPath);
   }
 
@@ -192,13 +269,21 @@ export function reconcileAndPublishRelease({
       `existing vibress-cli-${releaseTag}.zip.sha256 does not match verified CLI archive`,
     );
   } else {
-    fs.writeFileSync(cliSumPath, expectedCliSum, 'utf8');
+    if (fs.existsSync(cliSumPath)) {
+      requireCond(
+        fs.readFileSync(cliSumPath, 'utf8') === expectedCliSum,
+        `recovered vibress-cli-${releaseTag}.zip.sha256 does not match verified CLI archive`,
+      );
+    } else {
+      fs.writeFileSync(cliSumPath, expectedCliSum, 'utf8');
+    }
     missingToUpload.push(cliSumPath);
   }
 
   if (missingToUpload.length > 0) {
     uploadAssets(releaseTag, missingToUpload);
   }
+  reverifyPublishedRelease({ repo, releaseTag, expectedSha, assetNames, getRelease, apiGetJson });
   return { mode: 'resumed', uploaded: missingToUpload.map((p) => path.basename(p)) };
 }
 
@@ -212,20 +297,21 @@ function isMainModule(metaUrl, entryArg) {
 }
 
 if (isMainModule(import.meta.url, process.argv[1])) {
-  const [, , mode, releaseTag, expectedSha, composePath, stageDir] = process.argv;
+  const [, , mode, releaseTag, expectedSha, composePath, stageDir, recoveryDirArg] = process.argv;
   const repo = process.env.GITHUB_REPOSITORY || 'vibress/vibress';
-  if (mode === 'check-resume') {
-    const existing = (() => {
-      try {
-        return defaultGhJson(['release', 'view', releaseTag, '--json', 'targetCommitish,assets']);
-      } catch {
+  const getRelease = (tag) => {
+    try {
+      return defaultGhJson(['release', 'view', tag, '--json', 'targetCommitish,assets']);
+    } catch (err) {
+      const text = `${err?.message ?? ''}\n${err?.stderr ?? ''}`;
+      if (/release not found/i.test(text) || isConfirmedNotFoundError(err)) {
         return null;
       }
-    })();
-    if (!existing) {
-      console.log('FRESH_RELEASE_REQUIRED');
-      process.exit(0);
+      throw err;
     }
+  };
+
+  if (mode === 'publish') {
     const result = reconcileAndPublishRelease({
       repo,
       releaseTag,
@@ -233,44 +319,36 @@ if (isMainModule(import.meta.url, process.argv[1])) {
       expectedVersion: releaseTag.replace(/^v/, ''),
       composePath,
       stageDir,
-      buildFreshAssets: () => {
-        throw new Error('Unexpected buildFreshAssets call during recovery');
-      },
-      getRelease: () => existing,
+      recoveryDir: recoveryDirArg || stageDir,
+      getRelease,
       downloadAsset: (tag, name, dir) => {
         execFileSync('gh', ['release', 'download', tag, '--pattern', name, '--dir', dir], { stdio: 'inherit' });
       },
-      createRelease: () => {
-        throw new Error('Unexpected createRelease call during recovery');
+      createRelease: (tag, assetPaths) => {
+        execFileSync(
+          'gh',
+          [
+            'release',
+            'create',
+            tag,
+            ...assetPaths,
+            '--target',
+            expectedSha,
+            '--title',
+            `Vibress ${tag}`,
+            '--notes',
+            `Signed release assets for ${tag} (${expectedSha}).`,
+          ],
+          { stdio: 'inherit' },
+        );
       },
       uploadAssets: (tag, paths) => {
         execFileSync('gh', ['release', 'upload', tag, ...paths], { stdio: 'inherit' });
       },
     });
     console.log(JSON.stringify(result));
-  } else if (mode === 'publish-fresh') {
-    const assetPaths = expectedAssetNames(releaseTag).map((name) => path.join(stageDir, name));
-    for (const p of assetPaths) {
-      requireCond(fs.existsSync(p), `missing freshly built asset: ${path.basename(p)}`);
-    }
-    execFileSync(
-      'gh',
-      [
-        'release',
-        'create',
-        releaseTag,
-        ...assetPaths,
-        '--target',
-        expectedSha,
-        '--title',
-        `Vibress ${releaseTag}`,
-        '--notes',
-        `Signed release assets for ${releaseTag} (${expectedSha}).`,
-      ],
-      { stdio: 'inherit' },
-    );
   } else {
-    console.error('Usage: node scripts/release-publisher.mjs <check-resume|publish-fresh> <tag> <sha> <composePath> <stageDir>');
+    console.error('Usage: node scripts/release-publisher.mjs publish <tag> <sha> <composePath> <stageDir> [recoveryDir]');
     process.exit(2);
   }
 }

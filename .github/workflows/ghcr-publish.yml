@@ -16,6 +16,11 @@ on:
         required: false
         type: boolean
         default: true
+      recovery_run_id:
+        description: Optional prior ghcr-publish run ID to recover immutable signed assets from
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -184,55 +189,63 @@ jobs:
                   subprocess.run(["cosign", "attest", "--yes", "--type", "cyclonedx", "--predicate", str(sbom_path), f"{repo}@{m['digest']}"], check=True)
           (runner_temp / "read-back-digests.json").write_text(json.dumps(read_back))
           PY
-      - name: Reconcile or build, sign, and publish release assets
+      - name: Download prior immutable release assets for recovery (if recovery_run_id set)
+        if: inputs.recovery_run_id != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          RECOVERY_RUN_ID: ${{ inputs.recovery_run_id }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          RESUME_STATUS="$(node scripts/release-publisher.mjs check-resume "$RELEASE_TAG" "$GITHUB_SHA" compose.dist.yml "${{ runner.temp }}")"
-          if [ "$RESUME_STATUS" = "FRESH_RELEASE_REQUIRED" ]; then
-            pnpm install --frozen-lockfile --ignore-scripts
-            pnpm --filter @vibress/cli build
-            python3 -B scripts/package-cli.py \
-              --core . \
-              --version "${RELEASE_TAG#v}" \
-              --revision "$GITHUB_SHA" \
-              --output "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
-            cosign sign-blob --yes \
-              --output-certificate "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.pem" \
-              --output-signature "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.sig" \
-              "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
-            cosign verify-blob \
-              --certificate "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.pem" \
-              --signature "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.sig" \
-              --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/heads/main$" \
-              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-              "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
+          mkdir -p "${{ runner.temp }}/recovery"
+          gh run download "$RECOVERY_RUN_ID" \
+            --name "vibress-release-assets-${RELEASE_TAG}" \
+            --dir "${{ runner.temp }}/recovery"
+          cp "${{ runner.temp }}/recovery/"* "${{ runner.temp }}/"
+      - name: Build and sign complete release assets (fresh run)
+        if: inputs.recovery_run_id == ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter @vibress/cli build
+          python3 -B scripts/package-cli.py \
+            --core . \
+            --version "${RELEASE_TAG#v}" \
+            --revision "$GITHUB_SHA" \
+            --output "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
+          cosign sign-blob --yes \
+            --output-certificate "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.pem" \
+            --output-signature "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.sig" \
+            "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
+          cosign verify-blob \
+            --certificate "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.pem" \
+            --signature "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip.sig" \
+            --certificate-identity-regexp "^https://github.com/vibress/vibress/.github/workflows/ghcr-publish.yml@refs/heads/main$" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
 
-            mkdir -p "${{ runner.temp }}/release-dist/scripts" "${{ runner.temp }}/release-dist/infrastructure"
-            cp compose.dist.yml "${{ runner.temp }}/release-dist/"
-            cp scripts/install.sh scripts/backup.sh scripts/restore.sh scripts/backup-database.sh scripts/restore-database.sh "${{ runner.temp }}/release-dist/scripts/"
-            cp infrastructure/env.prod.example "${{ runner.temp }}/release-dist/infrastructure/"
-            tar -C "${{ runner.temp }}/release-dist" -czf "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz" .
-            node scripts/release-descriptor.mjs build \
-              "${{ runner.temp }}/promotion/promotion-plan.json" \
-              "${{ runner.temp }}/promotion/supply-chain-evidence.json" \
-              compose.dist.yml \
-              "$RELEASE_TAG" \
-              "${{ runner.temp }}/vibress-release-descriptor.json" \
-              "${{ runner.temp }}/read-back-digests.json" \
-              "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz" \
-              "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
-            cosign sign-blob --yes \
-              --output-certificate "${{ runner.temp }}/vibress-release-descriptor.json.pem" \
-              --output-signature "${{ runner.temp }}/vibress-release-descriptor.json.sig" \
-              "${{ runner.temp }}/vibress-release-descriptor.json"
-            (cd "${{ runner.temp }}" && sha256sum "vibress-dist-${RELEASE_TAG}.tar.gz" "vibress-release-descriptor.json" > SHA256SUMS)
-            (cd "${{ runner.temp }}" && sha256sum "vibress-cli-${RELEASE_TAG}.zip" > "vibress-cli-${RELEASE_TAG}.zip.sha256")
-            node scripts/release-publisher.mjs publish-fresh "$RELEASE_TAG" "$GITHUB_SHA" compose.dist.yml "${{ runner.temp }}"
-          else
-            echo "Resumed existing release using verified immutable assets: $RESUME_STATUS"
-          fi
+          mkdir -p "${{ runner.temp }}/release-dist/scripts" "${{ runner.temp }}/release-dist/infrastructure"
+          cp compose.dist.yml "${{ runner.temp }}/release-dist/"
+          cp scripts/install.sh scripts/backup.sh scripts/restore.sh scripts/backup-database.sh scripts/restore-database.sh "${{ runner.temp }}/release-dist/scripts/"
+          cp infrastructure/env.prod.example "${{ runner.temp }}/release-dist/infrastructure/"
+          tar -C "${{ runner.temp }}/release-dist" -czf "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz" .
+          node scripts/release-descriptor.mjs build \
+            "${{ runner.temp }}/promotion/promotion-plan.json" \
+            "${{ runner.temp }}/promotion/supply-chain-evidence.json" \
+            compose.dist.yml \
+            "$RELEASE_TAG" \
+            "${{ runner.temp }}/vibress-release-descriptor.json" \
+            "${{ runner.temp }}/read-back-digests.json" \
+            "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz" \
+            "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"
+          cosign sign-blob --yes \
+            --output-certificate "${{ runner.temp }}/vibress-release-descriptor.json.pem" \
+            --output-signature "${{ runner.temp }}/vibress-release-descriptor.json.sig" \
+            "${{ runner.temp }}/vibress-release-descriptor.json"
+          (cd "${{ runner.temp }}" && sha256sum "vibress-dist-${RELEASE_TAG}.tar.gz" "vibress-release-descriptor.json" > SHA256SUMS)
+          (cd "${{ runner.temp }}" && sha256sum "vibress-cli-${RELEASE_TAG}.zip" > "vibress-cli-${RELEASE_TAG}.zip.sha256")
+          mkdir -p "${{ runner.temp }}/recovery"
+          cp "${{ runner.temp }}/vibress-release-descriptor.json"* "${{ runner.temp }}/vibress-dist-${RELEASE_TAG}.tar.gz" "${{ runner.temp }}/SHA256SUMS" "${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip"* "${{ runner.temp }}/recovery/"
       - name: Attest build provenance (release descriptor)
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
@@ -241,7 +254,7 @@ jobs:
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: ${{ runner.temp }}/vibress-cli-${RELEASE_TAG}.zip
-      - name: Upload durable workflow release assets
+      - name: Persist immutable signed asset set before external publication
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vibress-release-assets-${{ inputs.release_tag }}
@@ -257,3 +270,14 @@ jobs:
             ${{ runner.temp }}/vibress-cli-${{ inputs.release_tag }}.zip.pem
             ${{ runner.temp }}/vibress-cli-${{ inputs.release_tag }}.zip.sig
             ${{ runner.temp }}/vibress-cli-${{ inputs.release_tag }}.zip.sha256
+      - name: Publish or resume signed assets on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          node scripts/release-publisher.mjs publish \
+            "$RELEASE_TAG" \
+            "$GITHUB_SHA" \
+            compose.dist.yml \
+            "${{ runner.temp }}" \
+            "${{ runner.temp }}/recovery"

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { buildReleaseDescriptor } from './release-descriptor.mjs';
-import { expectedAssetNames, reconcileAndPublishRelease, resolveTagCommitSha } from './release-publisher.mjs';
+import { expectedAssetNames, lookupTagCommitSha, reconcileAndPublishRelease, resolveTagCommitSha } from './release-publisher.mjs';
 
 const REV = 'a'.repeat(40);
 const OTHER_REV = 'b'.repeat(40);
@@ -65,7 +65,7 @@ function makeFixture(dir) {
   return { composePath, originDir };
 }
 
-test('DIST-R02: resolves lightweight and annotated tags to underlying commit SHA', () => {
+test('DIST-R02: resolves lightweight, annotated, nested tags, and distinguishes 404 from network/auth errors', () => {
   assert.equal(
     resolveTagCommitSha({
       repo: 'vibress/vibress',
@@ -75,69 +75,138 @@ test('DIST-R02: resolves lightweight and annotated tags to underlying commit SHA
     REV,
   );
 
-  const tagObjSha = 'c'.repeat(40);
+  // Nested annotated tags (tag -> tag -> commit)
+  const tag1 = 'c'.repeat(40);
+  const tag2 = 'd'.repeat(40);
   assert.equal(
     resolveTagCommitSha({
       repo: 'vibress/vibress',
       releaseTag: 'v1.2.0',
       apiGetJson: (endpoint) => {
-        if (endpoint.includes('/git/ref/tags/')) return { object: { type: 'tag', sha: tagObjSha } };
-        if (endpoint.endsWith(tagObjSha)) return { object: { type: 'commit', sha: REV } };
+        if (endpoint.includes('/git/ref/tags/')) return { object: { type: 'tag', sha: tag1 } };
+        if (endpoint.endsWith(tag1)) return { object: { type: 'tag', sha: tag2 } };
+        if (endpoint.endsWith(tag2)) return { object: { type: 'commit', sha: REV } };
         throw new Error(`unexpected endpoint: ${endpoint}`);
       },
     }),
     REV,
   );
+
+  // Confirmed 404 returns null
+  assert.equal(
+    lookupTagCommitSha({
+      repo: 'vibress/vibress',
+      releaseTag: 'v1.2.0',
+      apiGetJson: () => {
+        const err = new Error('HTTP 404: Not Found');
+        err.status = 404;
+        throw err;
+      },
+    }),
+    null,
+  );
+
+  // Network / auth 403 / 500 error MUST throw (never treated as absent tag)
+  assert.throws(
+    () =>
+      lookupTagCommitSha({
+        repo: 'vibress/vibress',
+        releaseTag: 'v1.2.0',
+        apiGetJson: () => {
+          throw new Error('HTTP 403: Resource not accessible by integration');
+        },
+      }),
+    /Tag lookup failed/,
+  );
 });
 
-test('DIST-R01: interrupted release resumes using original immutable signed assets without regenerating', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel-pub-resume-'));
+test('DIST-R02: fresh publication checks existing tag identity and rejects unauthorized commit without creating release', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel-pub-fresh-tag-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const { composePath, originDir } = makeFixture(dir);
-  const stageDir = path.join(dir, 'stage');
+  let created = false;
 
-  // Simulate partial upload: signed assets exist on release, but SHA256SUMS & cli.sha256 were interrupted.
-  const onRelease = new Set(
-    expectedAssetNames('v1.2.0').filter((n) => n !== 'SHA256SUMS' && n !== 'vibress-cli-v1.2.0.zip.sha256'),
+  assert.throws(
+    () =>
+      reconcileAndPublishRelease({
+        repo: 'vibress/vibress',
+        releaseTag: 'v1.2.0',
+        expectedSha: REV,
+        expectedVersion: '1.2.0',
+        composePath,
+        stageDir: originDir,
+        getRelease: () => null,
+        apiGetJson: () => ({ object: { type: 'commit', sha: OTHER_REV } }),
+        createRelease: () => {
+          created = true;
+        },
+        uploadAssets: () => {},
+        downloadAsset: () => {},
+        verifyCosignBlob: () => {},
+      }),
+    /points to unauthorized commit/,
   );
-  const uploaded = [];
-  const result = reconcileAndPublishRelease({
-    repo: 'vibress/vibress',
-    releaseTag: 'v1.2.0',
-    expectedSha: REV,
-    expectedVersion: '1.2.0',
-    composePath,
-    stageDir,
-    buildFreshAssets: () => {
-      throw new Error('Must NOT regenerate descriptor/certs/sigs on resume');
-    },
-    getRelease: () => ({ targetCommitish: REV, assets: [...onRelease].map((name) => ({ name })) }),
-    apiGetJson: (ep) =>
-      ep.includes('/git/ref/tags/')
-        ? { object: { type: 'tag', sha: 'd'.repeat(40) } }
-        : { object: { type: 'commit', sha: REV } },
-    downloadAsset: (_tag, name, outDir) => fs.copyFileSync(path.join(originDir, name), path.join(outDir, name)),
-    createRelease: () => {
-      throw new Error('Must NOT recreate existing release');
-    },
-    uploadAssets: (_tag, paths) => uploaded.push(...paths.map((p) => path.basename(p))),
-    verifyCosignBlob: () => {},
-  });
-  assert.equal(result.mode, 'resumed');
-  assert.deepEqual(uploaded.sort(), ['SHA256SUMS', 'vibress-cli-v1.2.0.zip.sha256']);
-  // Original descriptor bytes preserved verbatim
-  assert.equal(
-    fs.readFileSync(path.join(stageDir, 'vibress-release-descriptor.json'), 'utf8'),
-    fs.readFileSync(path.join(originDir, 'vibress-release-descriptor.json'), 'utf8'),
-  );
+  assert.equal(created, false);
 });
 
-test('DIST-R01/R02: rejects missing immutable signed asset, tampered checksum, and wrong annotated tag SHA', (t) => {
+test('DIST-R01: interrupted upload after any boundary recovers from pre-persisted original immutable assets', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel-pub-recovery-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { composePath, originDir } = makeFixture(dir);
+  const all = expectedAssetNames('v1.2.0');
+
+  // Test interruption after 0, 1, 3, and 7 uploaded assets
+  for (const count of [0, 1, 3, 7]) {
+    const releaseAssets = new Set(all.slice(0, count));
+    const stageDir = path.join(dir, `stage-${count}`);
+    const uploaded = [];
+    let tagCalls = 0;
+
+    const result = reconcileAndPublishRelease({
+      repo: 'vibress/vibress',
+      releaseTag: 'v1.2.0',
+      expectedSha: REV,
+      expectedVersion: '1.2.0',
+      composePath,
+      stageDir,
+      recoveryDir: originDir,
+      buildFreshAssets: () => {
+        throw new Error('Must NOT regenerate descriptor/certs/sigs on resume');
+      },
+      getRelease: () => ({ targetCommitish: REV, assets: [...releaseAssets].map((name) => ({ name })) }),
+      apiGetJson: (ep) => {
+        tagCalls += 1;
+        return ep.includes('/git/ref/tags/')
+          ? { object: { type: 'tag', sha: 'e'.repeat(40) } }
+          : { object: { type: 'commit', sha: REV } };
+      },
+      downloadAsset: (_tag, name, outDir) => fs.copyFileSync(path.join(originDir, name), path.join(outDir, name)),
+      createRelease: () => {
+        throw new Error('Must NOT recreate existing release');
+      },
+      uploadAssets: (_tag, paths) => {
+        for (const p of paths) {
+          const name = path.basename(p);
+          uploaded.push(name);
+          releaseAssets.add(name);
+        }
+      },
+      verifyCosignBlob: () => {},
+    });
+
+    assert.equal(result.mode, 'resumed');
+    assert.deepEqual(uploaded.sort(), all.slice(count).sort());
+    assert.equal(releaseAssets.size, all.length);
+    assert.ok(tagCalls >= 4, 'Must verify tag before and after recovery');
+  }
+});
+
+test('DIST-R01/R02: rejects missing asset without recoveryDir, tampered existing asset, and wrong annotated tag SHA', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel-pub-fail-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const { composePath, originDir } = makeFixture(dir);
 
-  // 1. Wrong annotated tag commit SHA
+  // 1. Missing signed asset when no recoveryDir is available -> fail closed
   assert.throws(
     () =>
       reconcileAndPublishRelease({
@@ -147,7 +216,63 @@ test('DIST-R01/R02: rejects missing immutable signed asset, tampered checksum, a
         expectedVersion: '1.2.0',
         composePath,
         stageDir: path.join(dir, 's1'),
-        buildFreshAssets: () => {},
+        recoveryDir: null,
+        getRelease: () => ({
+          targetCommitish: REV,
+          assets: expectedAssetNames('v1.2.0')
+            .filter((n) => n !== 'vibress-cli-v1.2.0.zip.sig')
+            .map((name) => ({ name })),
+        }),
+        apiGetJson: () => ({ object: { type: 'commit', sha: REV } }),
+        downloadAsset: (_tag, name, outDir) => fs.copyFileSync(path.join(originDir, name), path.join(outDir, name)),
+        createRelease: () => {},
+        uploadAssets: () => {},
+        verifyCosignBlob: () => {},
+      }),
+    /missing immutable signed asset vibress-cli-v1\.2\.0\.zip\.sig/,
+  );
+
+  // 2. Tampered existing asset on release vs recoveryDir -> fail closed without overwriting
+  assert.throws(
+    () =>
+      reconcileAndPublishRelease({
+        repo: 'vibress/vibress',
+        releaseTag: 'v1.2.0',
+        expectedSha: REV,
+        expectedVersion: '1.2.0',
+        composePath,
+        stageDir: path.join(dir, 's2'),
+        recoveryDir: originDir,
+        getRelease: () => ({
+          targetCommitish: REV,
+          assets: expectedAssetNames('v1.2.0').map((name) => ({ name })),
+        }),
+        apiGetJson: () => ({ object: { type: 'commit', sha: REV } }),
+        downloadAsset: (_tag, name, outDir) => {
+          if (name === 'vibress-cli-v1.2.0.zip') {
+            fs.writeFileSync(path.join(outDir, name), 'tampered-cli-bytes');
+          } else {
+            fs.copyFileSync(path.join(originDir, name), path.join(outDir, name));
+          }
+        },
+        createRelease: () => {},
+        uploadAssets: () => {},
+        verifyCosignBlob: () => {},
+      }),
+    /does not match original immutable artifact/,
+  );
+
+  // 3. Wrong annotated tag commit SHA
+  assert.throws(
+    () =>
+      reconcileAndPublishRelease({
+        repo: 'vibress/vibress',
+        releaseTag: 'v1.2.0',
+        expectedSha: REV,
+        expectedVersion: '1.2.0',
+        composePath,
+        stageDir: path.join(dir, 's3'),
+        recoveryDir: originDir,
         getRelease: () => ({ targetCommitish: 'main', assets: [] }),
         apiGetJson: (ep) =>
           ep.includes('/git/ref/tags/')
@@ -159,61 +284,5 @@ test('DIST-R01/R02: rejects missing immutable signed asset, tampered checksum, a
         verifyCosignBlob: () => {},
       }),
     /resolves to b{40}, expected a{40}/,
-  );
-
-  // 2. Missing immutable signed asset (.sig)
-  assert.throws(
-    () =>
-      reconcileAndPublishRelease({
-        repo: 'vibress/vibress',
-        releaseTag: 'v1.2.0',
-        expectedSha: REV,
-        expectedVersion: '1.2.0',
-        composePath,
-        stageDir: path.join(dir, 's2'),
-        buildFreshAssets: () => {},
-        getRelease: () => ({
-          targetCommitish: REV,
-          assets: expectedAssetNames('v1.2.0')
-            .filter((n) => n !== 'vibress-cli-v1.2.0.zip.sig')
-            .map((name) => ({ name })),
-        }),
-        apiGetJson: () => ({ object: { type: 'commit', sha: REV } }),
-        downloadAsset: () => {},
-        createRelease: () => {},
-        uploadAssets: () => {},
-        verifyCosignBlob: () => {},
-      }),
-    /missing immutable signed asset vibress-cli-v1\.2\.0\.zip\.sig/,
-  );
-
-  // 3. Mismatched existing SHA256SUMS rejected without overwriting
-  assert.throws(
-    () =>
-      reconcileAndPublishRelease({
-        repo: 'vibress/vibress',
-        releaseTag: 'v1.2.0',
-        expectedSha: REV,
-        expectedVersion: '1.2.0',
-        composePath,
-        stageDir: path.join(dir, 's3'),
-        buildFreshAssets: () => {},
-        getRelease: () => ({
-          targetCommitish: REV,
-          assets: expectedAssetNames('v1.2.0').map((name) => ({ name })),
-        }),
-        apiGetJson: () => ({ object: { type: 'commit', sha: REV } }),
-        downloadAsset: (_tag, name, outDir) => {
-          if (name === 'SHA256SUMS') {
-            fs.writeFileSync(path.join(outDir, name), '0'.repeat(64) + '  evil\n');
-          } else {
-            fs.copyFileSync(path.join(originDir, name), path.join(outDir, name));
-          }
-        },
-        createRelease: () => {},
-        uploadAssets: () => {},
-        verifyCosignBlob: () => {},
-      }),
-    /existing SHA256SUMS does not match/,
   );
 });
