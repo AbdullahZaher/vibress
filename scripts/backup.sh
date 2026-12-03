@@ -444,6 +444,12 @@ if [ "${S3_REQUIRED}" -eq 1 ] || { [ "${WITH_CONTENT}" -eq 1 ] && [ -n "${S3_BUC
       exit 1
     fi
   else
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+    REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+    if ! command -v pnpm >/dev/null 2>&1 || [ ! -f "${REPO_ROOT}/scripts/s3-backup.mjs" ] || [ ! -d "${REPO_ROOT}/packages/storage-s3/node_modules/@aws-sdk/client-s3" ]; then
+      echo "Error: S3 object-storage backup requires a full Core source checkout with pnpm and @aws-sdk/client-s3 installed. The binary distribution bundle supports local database and content backups only." >&2
+      exit 1
+    fi
     # CRITICAL SECURITY FIX (P1-3): Never pass credentials as CLI arguments!
     # Pass access key and secret key strictly through the subprocess environment.
     S3_FILENAME="vibress_s3_${TIMESTAMP}.tar.gz"

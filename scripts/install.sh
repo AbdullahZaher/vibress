@@ -33,7 +33,7 @@ Usage: install.sh [options]
   --insecure-skip-signature-verification
                                        Disable signature check (for local/dev rehearsal only)
   --non-interactive                    Do not prompt for input
-  --dry-run                            Validate prerequisites, artifacts, and config without starting containers
+  --dry-run                            Validate prerequisites, signatures, and bundle in a temp dir without mutating --dir or starting containers
   -h, --help                           Show help
 EOF
 }
@@ -104,15 +104,38 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 4
 fi
 
-mkdir -p "$INSTALL_DIR"
-LOCK_FILE="${INSTALL_DIR}/.vibress-install.lock"
-if ! ( set -o noclobber; printf '%s\n' "$$" > "$LOCK_FILE" ) 2>/dev/null; then
-  echo "Another installation is already in progress ($LOCK_FILE)." >&2
-  exit 3
-fi
-trap 'rm -f "$LOCK_FILE"' EXIT INT TERM
+DRY_RUN_STAGE=""
+LOCK_FILE=""
+cleanup_install() {
+  if [ -n "$LOCK_FILE" ] && [ -f "$LOCK_FILE" ]; then
+    rm -f "$LOCK_FILE"
+  fi
+  if [ -n "$DRY_RUN_STAGE" ] && [ -d "$DRY_RUN_STAGE" ]; then
+    rm -rf "$DRY_RUN_STAGE"
+  fi
+}
+trap cleanup_install EXIT INT TERM
 
-FREE_KB="$(df -Pk "$INSTALL_DIR" | awk 'NR==2 {print $4}')"
+if [ "$DRY_RUN" = "true" ]; then
+  DISK_CHECK_DIR="$INSTALL_DIR"
+  while [ ! -d "$DISK_CHECK_DIR" ]; do
+    PARENT_DIR="$(dirname "$DISK_CHECK_DIR")"
+    if [ "$PARENT_DIR" = "$DISK_CHECK_DIR" ]; then
+      break
+    fi
+    DISK_CHECK_DIR="$PARENT_DIR"
+  done
+else
+  mkdir -p "$INSTALL_DIR"
+  LOCK_FILE="${INSTALL_DIR}/.vibress-install.lock"
+  if ! ( set -o noclobber; printf '%s\n' "$$" > "$LOCK_FILE" ) 2>/dev/null; then
+    echo "Another installation is already in progress ($LOCK_FILE)." >&2
+    exit 3
+  fi
+  DISK_CHECK_DIR="$INSTALL_DIR"
+fi
+
+FREE_KB="$(df -Pk "$DISK_CHECK_DIR" | awk 'NR==2 {print $4}')"
 FREE_GB="$((FREE_KB / 1024 / 1024))"
 if [ "$FREE_GB" -lt "$MIN_DISK_GB" ]; then
   echo "Insufficient disk space: ${FREE_GB} GiB available, ${MIN_DISK_GB} GiB required." >&2
@@ -214,24 +237,47 @@ if [ -n "$BUNDLE_DIR" ] && [ -f "${BUNDLE_DIR}/vibress-dist-v${RELEASE_VERSION}.
       exit 1
     fi
   fi
-  tar -xzf "$BUNDLE_TARBALL" -C "$INSTALL_DIR"
+  if [ "$DRY_RUN" = "true" ]; then
+    DRY_RUN_STAGE="$(mktemp -d)"
+    tar -xzf "$BUNDLE_TARBALL" -C "$DRY_RUN_STAGE"
+    EXTRACT_DIR="$DRY_RUN_STAGE"
+  else
+    tar -xzf "$BUNDLE_TARBALL" -C "$INSTALL_DIR"
+    EXTRACT_DIR="$INSTALL_DIR"
+  fi
+else
+  EXTRACT_DIR="$INSTALL_DIR"
 fi
 
-if [ -n "$MANIFEST_FILE" ] && [ -f "${INSTALL_DIR}/compose.dist.yml" ]; then
+if [ -n "$MANIFEST_FILE" ] && [ -f "${EXTRACT_DIR}/compose.dist.yml" ]; then
   EXPECTED_COMPOSE_SHA="$(sed -n 's/.*"composeSha256": "\([^"]*\)".*/\1/p' "$MANIFEST_FILE" | head -n1)"
   if [ -z "$EXPECTED_COMPOSE_SHA" ]; then
     echo "Signed release descriptor is missing required composeSha256." >&2
     exit 1
   fi
   if command -v sha256sum >/dev/null 2>&1; then
-    ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
+    ACTUAL_COMPOSE_SHA="sha256:$(sha256sum "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
   else
-    ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${INSTALL_DIR}/compose.dist.yml" | awk '{print $1}')"
+    ACTUAL_COMPOSE_SHA="sha256:$(shasum -a 256 "${EXTRACT_DIR}/compose.dist.yml" | awk '{print $1}')"
   fi
   if [ "$ACTUAL_COMPOSE_SHA" != "$EXPECTED_COMPOSE_SHA" ]; then
     echo "compose.dist.yml SHA-256 mismatch ($ACTUAL_COMPOSE_SHA != $EXPECTED_COMPOSE_SHA)" >&2
     exit 1
   fi
+fi
+
+if [ "$DRY_RUN" = "true" ]; then
+  if [ -n "$MANIFEST_FILE" ] && [ -f "$MANIFEST_FILE" ]; then
+    for comp in api worker web admin portal gateway; do
+      DIGEST_VAL="$(sed -n "s/.*\"${comp}\": \"\(sha256:[0-9a-f]\{64\}\)\".*/\1/p" "$MANIFEST_FILE" | head -n1)"
+      if [ -z "$DIGEST_VAL" ]; then
+        echo "Signed release descriptor is missing digest for ${comp}." >&2
+        exit 1
+      fi
+    done
+  fi
+  echo "Dry-run installation checks succeeded for ${PLATFORM_OS}/${PLATFORM_ARCH} (non-mutating; ${INSTALL_DIR} untouched)."
+  exit 0
 fi
 
 # 7. Configure .env idempotently (preserving existing secrets) + pin immutable image digests
@@ -276,11 +322,6 @@ if [ -n "$MANIFEST_FILE" ] && [ -f "$MANIFEST_FILE" ]; then
     fi
   done
   chmod 600 "$ENV_FILE"
-fi
-
-if [ "$DRY_RUN" = "true" ]; then
-  echo "Dry-run installation checks succeeded for ${PLATFORM_OS}/${PLATFORM_ARCH} in ${INSTALL_DIR}."
-  exit 0
 fi
 
 # 8. Pull immutable verified images, run migrations, and start stack

@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parseEnvFile, runDoctor } from './doctor.js';
 import { resolveLocale, t } from './i18n.js';
@@ -340,6 +341,15 @@ export function runCli(argv: string[]): number {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function isMainModule(metaUrl: string, entryArg: string | undefined): boolean {
+  if (!entryArg) return false;
+  try {
+    return metaUrl === pathToFileURL(fs.realpathSync(entryArg)).href;
+  } catch {
+    return metaUrl === pathToFileURL(path.resolve(entryArg)).href;
+  }
+}
+
+if (isMainModule(import.meta.url, process.argv[1])) {
   process.exitCode = runCli(process.argv.slice(2));
 }

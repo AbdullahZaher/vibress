@@ -2,7 +2,9 @@
 // Generates and verifies cryptographic bindings between the signed release descriptor,
 // compose.dist.yml, promotion-plan.json, supply-chain-evidence.json, and OCI image digests.
 import fs from 'node:fs';
+import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
@@ -24,6 +26,7 @@ export function buildReleaseDescriptor({
   releaseTag,
   readBackDigests,
   bundlePath,
+  cliArchivePath,
 }) {
   requireCondition(SEMVER_TAG_RE.test(releaseTag ?? ''), 'invalid semver releaseTag');
   const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
@@ -52,13 +55,16 @@ export function buildReleaseDescriptor({
     composeFile: 'compose.dist.yml',
     composeSha256: sha256File(composePath),
     ...(bundlePath ? { distBundleSha256: sha256File(bundlePath) } : {}),
+    ...(cliArchivePath
+      ? { cliArchive: path.basename(cliArchivePath), cliArchiveSha256: sha256File(cliArchivePath) }
+      : {}),
     promotionPlanSha256: sha256File(planPath),
     supplyChainEvidenceSha256: sha256File(sbomEvidencePath),
     images,
   };
 }
 
-export function verifyReleaseDescriptor({ descriptorPath, composePath, expectedVersion, bundlePath }) {
+export function verifyReleaseDescriptor({ descriptorPath, composePath, expectedVersion, bundlePath, cliArchivePath }) {
   const desc = JSON.parse(fs.readFileSync(descriptorPath, 'utf8'));
   requireCondition(desc.schemaVersion === 1, 'unsupported descriptor schemaVersion');
   requireCondition(desc.repository === 'vibress/vibress', 'unexpected repository');
@@ -74,23 +80,37 @@ export function verifyReleaseDescriptor({ descriptorPath, composePath, expectedV
     requireCondition(DIGEST_RE.test(desc.distBundleSha256 ?? ''), 'invalid distBundleSha256');
     requireCondition(sha256File(bundlePath) === desc.distBundleSha256, 'distribution bundle SHA-256 mismatch');
   }
+  if (cliArchivePath !== undefined) {
+    requireCondition(typeof desc.cliArchive === 'string' && desc.cliArchive.length > 0, 'missing cliArchive');
+    requireCondition(DIGEST_RE.test(desc.cliArchiveSha256 ?? ''), 'invalid cliArchiveSha256');
+    requireCondition(sha256File(cliArchivePath) === desc.cliArchiveSha256, 'CLI archive SHA-256 mismatch');
+  }
   for (const component of COMPONENTS) {
     requireCondition(DIGEST_RE.test(desc.images?.[component] ?? ''), `missing/invalid image digest for ${component}`);
   }
   return desc;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function isMainModule(metaUrl, entryArg) {
+  if (!entryArg) return false;
+  try {
+    return metaUrl === pathToFileURL(fs.realpathSync(entryArg)).href;
+  } catch {
+    return metaUrl === pathToFileURL(path.resolve(entryArg)).href;
+  }
+}
+
+if (isMainModule(import.meta.url, process.argv[1])) {
   const cmd = process.argv[2];
   if (cmd === 'build') {
-    const [, , , planPath, sbomEvidencePath, composePath, releaseTag, outPath, readBackJsonPath, bundlePath] = process.argv;
+    const [, , , planPath, sbomEvidencePath, composePath, releaseTag, outPath, readBackJsonPath, bundlePath, cliArchivePath] = process.argv;
     const readBackDigests = readBackJsonPath ? JSON.parse(fs.readFileSync(readBackJsonPath, 'utf8')) : undefined;
-    const desc = buildReleaseDescriptor({ planPath, sbomEvidencePath, composePath, releaseTag, readBackDigests, bundlePath });
+    const desc = buildReleaseDescriptor({ planPath, sbomEvidencePath, composePath, releaseTag, readBackDigests, bundlePath, cliArchivePath });
     fs.writeFileSync(outPath, `${JSON.stringify(desc, null, 2)}\n`, { flag: 'wx' });
     console.log(`Release descriptor written: ${outPath}`);
   } else if (cmd === 'verify') {
-    const [, , , descriptorPath, composePath, expectedVersion, bundlePath] = process.argv;
-    const desc = verifyReleaseDescriptor({ descriptorPath, composePath, expectedVersion, bundlePath });
+    const [, , , descriptorPath, composePath, expectedVersion, bundlePath, cliArchivePath] = process.argv;
+    const desc = verifyReleaseDescriptor({ descriptorPath, composePath, expectedVersion, bundlePath, cliArchivePath });
     console.log(JSON.stringify(desc));
   } else {
     console.error('Usage: node scripts/release-descriptor.mjs <build|verify> ...');
